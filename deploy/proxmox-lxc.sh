@@ -173,13 +173,12 @@ id goveelights &>/dev/null || useradd --system --home-dir /opt/govee-lights \
 git config --global credential.helper store
 if [[ ! -d /opt/govee-lights-repo/.git ]]; then
     rm -rf /opt/govee-lights-repo
-    git clone --depth 1 --filter=blob:none --sparse -b "$BRANCH" \
+    git clone --depth 1 --filter=blob:none -b "$BRANCH" \
         "https://github.com/$GITHUB_REPO.git" /opt/govee-lights-repo
-    git -C /opt/govee-lights-repo sparse-checkout set govee-lights
 fi
-chmod +x /opt/govee-lights-repo/govee-lights/deploy/update.sh
+chmod +x /opt/govee-lights-repo/deploy/update.sh
 # /usr/bin: pct exec does not search /usr/local/bin
-ln -sf /opt/govee-lights-repo/govee-lights/deploy/update.sh /usr/bin/govee-lights-update
+ln -sf /opt/govee-lights-repo/deploy/update.sh /usr/bin/govee-lights-update
 
 /usr/bin/govee-lights-update
 EOF

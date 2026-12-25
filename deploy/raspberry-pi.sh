@@ -41,9 +41,8 @@ fi
 if [[ ! -d $REPO/.git ]]; then
     echo "==> Getting the app from $GITHUB_REPO"
     rm -rf "$REPO"
-    GIT_TERMINAL_PROMPT=0 git clone --depth 1 --filter=blob:none --sparse -b "$BRANCH" "https://github.com/$GITHUB_REPO.git" "$REPO" \
+    GIT_TERMINAL_PROMPT=0 git clone --depth 1 --filter=blob:none -b "$BRANCH" "https://github.com/$GITHUB_REPO.git" "$REPO" \
         || die "Couldn't get $GITHUB_REPO. For a private repo, pass GITHUB_TOKEN=..."
-    git -C "$REPO" sparse-checkout set govee-lights
 fi
 [[ -f /etc/govee-lights.env ]] || cat > /etc/govee-lights.env <<EOF
 # Govee Lights settings. After editing run: sudo govee-lights-update --local
@@ -51,8 +50,8 @@ REPO_DIR=$REPO
 BRANCH=$BRANCH
 GL_PORT=$GL_PORT
 EOF
-ln -sf "$REPO/govee-lights/deploy/update.sh" /usr/bin/govee-lights-update
-chmod +x "$REPO/govee-lights/deploy/update.sh"
+ln -sf "$REPO/deploy/update.sh" /usr/bin/govee-lights-update
+chmod +x "$REPO/deploy/update.sh"
 /usr/bin/govee-lights-update
 
 cat <<EOF

@@ -24,7 +24,7 @@ main() {
     local REPO_DIR="${REPO_DIR:-/opt/govee-lights-repo}"
     local BRANCH="${BRANCH:-main}"
     local PORT="${GL_PORT:-8080}"
-    local SRC="$REPO_DIR/govee-lights"
+    local SRC="$REPO_DIR"
     local SERVICE=govee-lights
     local BAD="$REPO_DIR/.git/govee-lights-bad"
     local STATE="${GL_STATE_DIR:-/var/lib/govee-lights}"
