@@ -1,11 +1,51 @@
-# Govee eave lights
+# Govee Light Builder
 
-![The app showing a rendered 3D house with a candy-cane look playing along the eaves, peaks and porch](docs/img/house.png)
+**Your own control app for Govee permanent outdoor lights.** Draw your house in 3D, put every light where it
+really hangs, and play effects that follow your peaks, corners and eaves. It runs on a small computer at home
+and talks to the lights over your own network: no Govee account, no cloud.
 
-Runs the Govee permanent outdoor lights on the house from a small container at home: effects
-that follow the shape of the roofline, playlists, shows, a sunset schedule, a holiday
-calendar, and game-day celebrations. It talks to the lights over the home network (LAN
-Control); no Govee cloud or account is needed.
+![A 3D house at night with a colour gradient flowing along the eaves and peaks](docs/img/hero.png)
+
+[See it](#see-it) · [Install on Proxmox](#install-and-update-proxmox) · [Install on a Raspberry Pi](#install-and-update-raspberry-pi) · [First run](#first-run-setup) · [Troubleshooting](#troubleshooting)
+
+## See it
+
+*Every picture is the app itself, playing on a rendered house.*
+
+### Live effects that know your roofline
+
+Rain runs down from the peaks, fireworks burst across the gables, candy stripes travel along the eaves. The
+picture at the top of the app shows what every light is doing, and you can turn the house with a finger.
+
+| Candy cane | Fireworks |
+|---|---|
+| ![Red and white candy stripes along the roofline](docs/img/effect-candy.png) | ![Fireworks bursting across the roofline](docs/img/effect-fireworks.png) |
+
+### Draw your house, place every light
+
+Tap a roof edge where the lights start and where they end, and the app spaces them for you. Then drag, add or
+delete single lights until it matches the real thing. Mark which end has the control box and where the power
+injectors are, and add porch bulbs to the same picture.
+
+![The house editor with lights placed along the eaves](docs/img/builder.png)
+
+### Pick a look or build your own
+
+Ready-made looks show a preview on your own house. In **Create**, stack effects, choose which part of the
+house each one plays on, and change colours, speed and timing while you watch.
+
+| Browse | Create |
+|---|---|
+| ![The gallery of ready-made looks](docs/img/looks.png) | ![The effect editor](docs/img/create.png) |
+
+### Let it run itself
+
+On at sunset, off when you say. A calendar with holiday looks, countdowns and shows, and celebrations when
+your team scores.
+
+![The schedule calendar](docs/img/schedule.png)
+
+## About
 
 Started from [breathecounseling/GoveeLightsController](https://github.com/breathecounseling/GoveeLightsController)
 (MIT, see [LICENSE](LICENSE)) and cut down to the eave lights. Removed: hologram fans, WLED,
@@ -13,7 +53,7 @@ FM radio, the visitor page, music sync, and words, numbers and pictures on the r
 The untouched original is commit `71b4019`.
 
 Per-bulb effects use **undocumented LAN commands**; a Govee firmware update could change or
-block them. The lights go back to the Govee app whenever this one stops.
+block them. **Stop** switches the lights off; *Release to Govee app* in the power menu hands them back.
 
 ## Install and update (Proxmox)
 
@@ -25,7 +65,7 @@ block them. The lights go back to the Govee app whenever this one stops.
 ## Install and update (Raspberry Pi)
 
 * **Install:** copy [`deploy/raspberry-pi.sh`](deploy/raspberry-pi.sh) to the Pi and run
-  `sudo bash raspberry-pi.sh`. Its options (which repo and branch, a token for a private repo) are at the top.
+  `sudo bash raspberry-pi.sh`. Its options are at the top.
 * **By hand:** `sudo govee-lights-update`
 
 ## Updates
@@ -286,7 +326,7 @@ report (`GET /api/report`), with IPs and MACs cut to their last part and no loca
 password, remote address or keys.
 
 **The Govee app shows the lights as busy.** The app holds the lights while it is live.
-Stop, or quit the app (Ctrl+C), and the lights go back to the Govee app.
+Use *Release to Govee app* in the power menu, or quit the app, and the Govee app has them again.
 
 ## Diagnostics (More → Open diagnostics, or `python -m goveelights diag`)
 
