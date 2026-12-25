@@ -344,7 +344,7 @@ function cues(box){
   const rows = box.querySelectorAll(builtin ? '.cuero' : '#cues .cue');
   rows.forEach((el, k) => {
     const c = cs[k]; if (!c || el.querySelector('.cuego')) return;
-    const b = h(`<button class="sm cuego"><span aria-hidden="true">▶</span> From here</button>`);
+    const b = h(`<button class="sm cuego" style="padding:5px 6px"><span aria-hidden="true">▶</span> From here</button>`);
     b.setAttribute('aria-label', `Play the show from cue ${k + 1}`); b.onclick = go(k);
     if (builtin){ if (c.only) el.querySelector('.grow span').textContent += ` · only on ${c.only}`; el.appendChild(b); return }
     if (!c.countdown_to){

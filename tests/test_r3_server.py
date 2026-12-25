@@ -60,6 +60,16 @@ class _ServerCase(unittest.TestCase):
         return out
 
 
+class LockOutTests(_ServerCase):
+    def test_home_login_cannot_be_required_before_there_is_a_password(self):
+        self.auth.data["password"] = None
+        self.auth._save()
+        out = self.raw(b"POST /api/auth/lan HTTP/1.1\r\nHost: localhost\r\nX-Requested-With: lights\r\nConnection: close\r\n"
+                       b"Content-Type: application/json\r\nContent-Length: 13\r\n\r\n{\"on\":false}\n")
+        self.assertIn(b" 400 ", out.split(b"\r\n")[0] + b" ", out)
+        self.assertTrue(self.auth.data["lan_without_login"])
+
+
 class SmugglingTests(_ServerCase):
     EMBED = (b"POST /api/auth/lan HTTP/1.1\r\nHost: x\r\nX-Requested-With: lights\r\n"
              b"Content-Type: application/json\r\nContent-Length: 13\r\n\r\n{\"on\":false}\n")

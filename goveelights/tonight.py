@@ -656,7 +656,7 @@ def _device_checks(ctl, now: datetime) -> list[dict]:
         # ignores commands): the counted runs still light up, so it is not a failure
         out.append(_check("counts", WARN, "A box isn't in the show yet",
                           f"{', '.join(nocount)}: no bulb count, so it stays dark. The show plays on {lit} bulbs.",
-                          "More → Fourth run: check it and add it", "fourth"))
+                          "More → Add a light box: check it and add it", "fourth"))
     elif nocount:
         out.append(_check("counts", FAIL, "Bulb count unknown", ", ".join(nocount) + " won't light up",
                           "Count the bulbs in diagnostics", "devices"))

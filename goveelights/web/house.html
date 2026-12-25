@@ -218,9 +218,9 @@ function colours(){
   return c;
 }
 function matrix(w, h){
-  const low = Math.asin(Math.max(-.9, Math.min(0, (.8 - (cam.t || cam.c)[1])*cam.zoom/(cam.r*Math.max(1, 1.62*h/w)*1.26))))*180/Math.PI;   // no lower than the foot of the house
+  const low = Math.asin(Math.max(-.9, Math.min(0, (.8 - (cam.t || cam.c)[1])*cam.zoom/(cam.r*Math.max(1, 1.95*h/w)*1.26))))*180/Math.PI;   // no lower than the foot of the house
   cam.pitch = Math.max(low, cam.pitch); const y = cam.yaw*Math.PI/180, x = cam.pitch*Math.PI/180, cy = Math.cos(y), sy = Math.sin(y), cx = Math.cos(x), sx = Math.sin(x);
-  const f = 1/Math.tan(16*Math.PI/180), a = w/h, d0 = cam.r*Math.max(1, 1.62/a)*1.26, d = d0/cam.zoom, [ox, oy, oz] = cam.t || cam.c;
+  const f = 1/Math.tan(16*Math.PI/180), a = w/h, d0 = cam.r*Math.max(1, 1.95/a)*1.26, d = d0/cam.zoom, [ox, oy, oz] = cam.t || cam.c;
   // eye space: turn about the house, then tilt; z grows away from the street
   const X = [cy, 0, sy], Z = [-sy*cx, -sx, cy*cx], Y = [-sy*sx, cx, cy*sx], dot = v => v[0]*ox + v[1]*oy + v[2]*oz;
   const n = d*.05, F = d0*8, A = (F+n)/(F-n), Bz = -2*F*n/(F-n), tz = d - dot(Z);
@@ -550,7 +550,9 @@ async function tabTo(t){ if (draft) endDraw(false); if (lamp) lampEnd(); if (fix
   for (const k of ['edit', 'looks']) $('t-' + k).hidden = k !== t; $('say').textContent = say(); if (t === 'looks') drawLooks(); drawEdit(); dirty = true }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => tabTo(b.dataset.t));
 $('use').onclick = async () => { if (walking) await shine(false); if (await save()) toast('Saved. Every look now follows your lights as you placed them.') };
-function stream(){ const es = new EventSource('/api/stream'); es.onmessage = e => { hex = e.data; if (tab === 'looks') dirty = true }; es.onerror = () => { es.close(); setTimeout(stream, 2000) } }
+function stream(){
+  if (VIEW && parent !== self) return parent.addEventListener('frame', e => { hex = e.detail; dirty = true });      // in the app: its frames, not a second stream
+  const es = new EventSource('/api/stream'); es.onmessage = e => { hex = e.data; if (tab === 'looks') dirty = true }; es.onerror = () => { es.close(); setTimeout(stream, 2000) } }
 (async () => {
   H = DEMO ? DEMO.view : await get('house').catch(() => null); MODEL = DEMO ? DEMO.model : await get('house/model').catch(() => ({}));
   if (!H || !H.runs){ $('say').textContent = 'Can\'t reach the lights\' computer. Reload to try again.'; return }

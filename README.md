@@ -95,7 +95,7 @@ The first time you open the app it walks you through:
 
 1. **Find your light boxes:** *Search* finds boxes that have LAN Control on (or add one by
    IP address). Name each one (e.g. *Roof*, *Gable*, *Porch*), enter its number of bulbs
-   (shown in the Govee app) and put them in the order they run along the house. *Blink*
+   (count them: the number in the Govee app can be wrong) and put them in the order they run along the house. *Blink*
    makes a box flash so you can tell them apart. Each box becomes a straight line in the
    app; map the real shape later (below).
 2. **Where is the house:** *Use this phone's location* (needs an `https://` or `localhost`
@@ -234,7 +234,7 @@ Know your wiring already? Open **Colour order of each run** in the same card and
 (R-G-B is normal; R-B-G is green and blue swapped, G-R-B red and green, B-G-R red and
 blue). It is stored per box as `"color_order"` (RGB, RBG, GRB, GBR, BRG or BGR) and applied
 at the very last step of everything sent to that box: the show's frames, the Govee cloud's
-colours, and the test colours in the Fourth run card and diagnostics. A box without
+colours, and the test colours in the Add a light box card and diagnostics. A box without
 it sends exactly what it always did. **Reset all runs** does not change it (wiring, not
 taste); *Take it out* on an added run puts it back as it was before the run was added, and
 *Change* keeps it.
@@ -309,7 +309,7 @@ firewall. With several network adapters (VPN, Hyper-V, Docker), start with
 **A box is found but nothing lights up.** Open diagnostics (More → *Open diagnostics*),
 tap *Check* on the box: "ignores commands" means it answers discovery but not control
 (seen on an H705E with older firmware). Power-cycle the box and try *Enable realtime*
-twice. Please report the model and firmware. More → *Fourth run* has a phone checklist
+twice. Please report the model and firmware. More → *Add a light box* has a phone checklist
 (LAN Control switch, firmware, Wi-Fi, power-cycle), a one-tap *Is it answering now?* and,
 as a last resort, a slow Govee-cloud output: [docs/FOURTH_RUN.md](docs/FOURTH_RUN.md).
 

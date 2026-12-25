@@ -1519,7 +1519,7 @@ def summary(layout, secs: list[dict], f: dict) -> list[str]:
     for r in layout.runs:
         ss = [s for s in secs if s["mac"] == r.mac]
         if not ss:
-            out.append(f"{r.name}: no drawing yet. Map it with the camera, or add it with Fourth run.")
+            out.append(f"{r.name}: no drawing yet. Map it with the camera, or add it under More, Add a light box.")
             continue
         n = sum(s["to"] - s["from"] for s in ss) or 1
         good = sum(s["to"] - s["from"] for s in ss if s["grade"] == "good")

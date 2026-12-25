@@ -584,7 +584,7 @@ class CloudRunOutput:
 
     def _error(self, now: float, e: CloudError):
         if e.status in (401, 403):
-            self.stopped_reason = "Govee rejected the API key: paste it again (More -> Fourth run)"
+            self.stopped_reason = "Govee rejected the API key: paste it again (More -> Add a light box)"
             self.last_error = self.stopped_reason
             log.warning("Govee cloud: API key rejected (HTTP %s); cloud runs paused", e.status)
             return

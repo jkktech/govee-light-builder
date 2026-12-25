@@ -713,6 +713,8 @@ def make_handler(ctl: Controller, on_quit, auth: Auth):
                     auth.set_password(str(b.get("new", "")))
                     return self._json({"ok": True})
                 if path == "/api/auth/lan":
+                    if not b.get("on") and not auth.password_set:      # nobody could get in again
+                        return self._json({"ok": False, "error": "set a password first, or nobody could open the app"}, 400)
                     with auth.lock:
                         auth.data["lan_without_login"] = bool(b.get("on"))
                         auth._save()

@@ -44,7 +44,7 @@ header{position:sticky;top:0;z-index:20;background:var(--bg)}
 .hd h1 span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow:hidden;font-size:15px;line-height:1.2;overflow-wrap:anywhere}
 .hd h1 span.on::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:6px;vertical-align:1px;box-shadow:0 0 6px var(--acc)}
 .hd h1 span.show::before{background:var(--warn);box-shadow:0 0 6px var(--warn)}
-.hd h1 span.tappable{cursor:pointer;text-decoration:underline dotted var(--dim);text-underline-offset:3px}
+.hd h1 span.tappable{padding:9px 0;margin:-9px 0;cursor:pointer;text-decoration:underline dotted var(--dim);text-underline-offset:3px}
 .npstop{flex:none;font-weight:700}
 .npstop.arm{background:#3b1517;border-color:var(--bad);color:#fecaca}
 #stage{position:relative;overflow:hidden}
@@ -66,6 +66,8 @@ header.mini #stage{cursor:pointer}
 header.h3.ed:not(.mini) #h3{height:clamp(150px,24vh,300px)}
 @media (max-width:999px){#s-create:not(.starting) .edgrid{display:flex;flex-direction:column}#s-create .edcol{display:contents}#s-create .edcol:first-child>*+*{order:2}#s-create .edcol>*{min-width:0}}
 @media (min-width:1000px){#s-create:not(.starting) .edgrid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;align-items:start}header.h3.ed:not(.mini) #h3{height:clamp(210px,34vh,380px)}}
+/* a phone on its side: the house leaves room to work */
+@media (max-height:480px){header.h3:not(.mini) #h3{height:150px}header.h3.ed:not(.mini) #h3{height:110px}}
 /* Schedule, playlists, extras */
 #s-shows .seg{margin-bottom:12px}
 .shv[hidden]{display:none}
@@ -302,7 +304,7 @@ h2 .sp{flex:1}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--p1);border-top:1px solid var(--line);border-radius:18px 18px 0 0;max-height:82vh;overflow:auto;transform:translateY(105%);transition:transform .22s;padding:6px 14px calc(16px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
 .sheet.on{transform:none}
 .sheet .grab{width:40px;height:5px;border-radius:99px;background:var(--line);margin:4px auto 10px}
-.sheet h3{margin:0;font-size:16px;display:flex;align-items:center;position:sticky;top:0;z-index:2;background:var(--p1);padding:4px 0 10px}
+.sheet h3{margin:0;font-size:16px;display:flex;align-items:center;position:sticky;top:-6px;z-index:2;background:var(--p1);padding:10px 0}
 .sheet h3 span{flex:1}
 .sheet h3 button{min-height:44px;min-width:56px}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -417,6 +419,7 @@ h2 .sp{flex:1}
 .tl li i{width:10px;height:10px;border-radius:50%;margin-top:4px;background:var(--line);display:block;justify-self:center}
 .tl li.on i{background:var(--acc);box-shadow:0 0 6px var(--acc)}.tl li.program i{background:var(--blue)}.tl li.show i{background:var(--mod)}
 .tl li.event i{background:var(--warn)}.tl li.game i{background:#fb923c}.tl li.dim i{background:#64748b}.tl li.off i{background:#0b0e13;border:2px solid var(--dim)}
+.upnext{display:block;width:100%;text-align:left;font-weight:400}.upnext[hidden]{display:none}.upnext>b{display:flex;font-size:16px}.upnext>b span{flex:1}.upnext>b i{font-style:normal;color:var(--dim)}.upnext .tl{margin-top:6px}.upnext .tl li{grid-template-columns:76px 14px 1fr}.upnext p{margin:6px 0 0}
 .tl li small{display:block;color:var(--dim);font-size:11.5px}
 .ck{display:flex;gap:9px;align-items:flex-start;width:100%;text-align:left;background:none;border:none;border-radius:10px;padding:7px 4px;min-height:40px}
 button.ck:active{background:var(--p2)}
@@ -622,6 +625,7 @@ body.hvon{overflow:hidden}
 
 <!-- PLAY -->
 <section id="s-play" class="on">
+  <button class="card upnext" id="upNext" onclick="tabTo('shows');segTo('sched')" hidden></button>
   <div class="card" id="featured" style="display:none">
     <h2><span class="sp" id="featT">Featured</span><span class="dim" style="font-size:12px;font-weight:400">the big scenes · swipe</span></h2>
     <div class="fstrip" id="featStrip"></div>
@@ -631,10 +635,10 @@ body.hvon{overflow:hidden}
       <div id="nowName" style="font-size:19px;font-weight:700">Nothing</div><div id="nowSub" class="dim" style="font-size:12.5px"></div></div>
       <div class="row nowbtns" style="gap:6px"><button class="sm" id="evoBtn" onclick="toggleEvolve()" title="Keep crossfading into fresh variations of this preset">✨ Evolve</button><button class="sm" id="csNowBtn" onclick="coloursNow()" title="Change the colours of what's playing">🎨 Colours</button><button class="sm" onclick="editCurrent()">Edit</button><button class="sm" id="aplBtn" style="display:none" onclick="addToPlaylist(ST.playing && ST.playing.id)" title="Add what's playing to a playlist">+ Playlist</button></div></div>
     <div style="margin-top:8px">
-      <div class="knob"><label>Brightness</label><input id="kBri" type="range" min="0" max="1" step="0.01"><output id="oBri"></output></div>
+      <div class="knob"><label for="kBri">Brightness</label><input id="kBri" type="range" min="0" max="1" step="0.01"><output id="oBri"></output></div>
       <div class="knob lks"><label for="kSpd">Speed of this look</label><input id="kSpd" type="range" min="0" max="3" step="0.05" aria-describedby="spdHelp"><output id="oSpd"></output></div>
       <div class="lksr"><p class="help" id="spdHelp">Remembered for this look only.</p><button class="sm" id="spdReset" hidden onclick="lookSpeedReset()">Reset</button></div>
-      <div class="knob"><label>Hue</label><input id="kHue" class="huetrack" type="range" min="0" max="1" step="0.005"><output id="oHue"></output></div>
+      <div class="knob"><label for="kHue">Hue</label><input id="kHue" class="huetrack" type="range" min="0" max="1" step="0.005"><output id="oHue"></output></div>
       <div class="knob"><label>Tempo</label><div class="row"><button class="sm grow" id="tapBtn" onclick="tap()">Tap tempo</button><button class="sm" onclick="nudgeBpm(-1)">−</button><button class="sm" onclick="nudgeBpm(1)">+</button></div><output id="oBpm"></output></div>
     </div>
     <div class="huechip" id="hueChip" hidden><span>Colours shifted (hue <b id="hueDeg">0°</b>): reds can look pink</span><button class="sm" id="hueReset" onclick="hueReset()">Reset</button></div>
@@ -642,9 +646,9 @@ body.hvon{overflow:hidden}
     <div id="palChips" class="chips"></div>
   </div>
   <div class="card">
-    <h2><span class="sp">Performance pad</span><span class="dim" style="font-size:12px;font-weight:400">purple = hold</span></h2>
+    <h2><span class="sp">Performance pad</span><span class="dim" style="font-size:12px;font-weight:400">straight to the house · purple = hold</span></h2>
     <div class="pad" id="pad"></div>
-    <div class="row" style="margin-top:8px"><span class="dim" style="font-size:13px">Wash colour</span><input type="color" id="washC" value="#ff2000"></div>
+    <div class="row" style="margin-top:8px"><span class="dim" style="font-size:13px">Wash colour</span><input type="color" id="washC" aria-label="Wash colour" value="#ff2000"></div>
   </div>
   <div class="chips" id="filters" style="margin-bottom:10px"></div>
   <div id="presetGrid" class="grid"></div>
@@ -726,7 +730,7 @@ body.hvon{overflow:hidden}
   </div>
   <div class="shv" id="v-dim" hidden><div class="card">
     <label class="bigsw"><b>Dim the lights late at night</b><input type="checkbox" role="switch" id="dmEn"></label>
-    <div class="srow"><span>Starting at</span><input type="time" id="dmFrom" oninput="dimUI()"></div>
+    <div class="srow"><span>Starting at</span><input type="time" id="dmFrom" aria-label="Dim starting at" oninput="dimUI()"></div>
     <div class="knob dmk"><label for="dmLvl">How dim</label><input type="range" id="dmLvl" min="5" max="100" step="1" value="50" oninput="dimUI()"><output id="dmLvlO" for="dmLvl">50%</output></div>
     <div class="knob dmk"><label for="dmFade">Fade over</label><input type="range" id="dmFade" min="0" max="120" step="1" value="30" oninput="dimUI()"><output id="dmFadeO" for="dmFade">30 min</output></div>
     <p class="help" id="dmHelp"></p>
@@ -734,7 +738,7 @@ body.hvon{overflow:hidden}
   </div></div>
   <div class="shv" id="v-morning" hidden><div class="card">
     <label class="bigsw"><b>Also on in the morning</b><input type="checkbox" role="switch" id="mnEn"></label>
-    <div class="srow"><span>Lights on</span><input type="time" id="mnOn"></div>
+    <div class="srow"><span>Lights on</span><input type="time" id="mnOn" aria-label="Morning lights on"></div>
     <div class="srow"><span>Lights off</span><select id="mnOff" onchange="mnUI()"><option value="sunrise">At sunrise</option><option value="time">At a set time</option></select><input type="time" id="mnOffT" aria-label="Morning off at"></div>
   </div></div>
   <div class="shv" id="v-sky" hidden><div class="card">
@@ -788,7 +792,7 @@ body.hvon{overflow:hidden}
       <div class="tgt" id="wKinds"></div>
       <div id="wStatus" class="help" style="margin-top:8px"></div>
       <div class="grp">Try it</div>
-      <div class="row wrap"><button class="sm" onclick="post('live/test',{kind:'snow'})">Snow</button><button class="sm" onclick="post('live/test',{kind:'rain'})">Rain</button><button class="sm" onclick="post('live/test',{kind:'storm'})">Lightning</button><button class="sm" onclick="post('live/test',{kind:'wind'})">Wind</button></div></div>
+      <div class="row wrap"><button class="sm" onclick="tryIt({kind:'snow'}, 'Snow in the picture for a minute')">Snow</button><button class="sm" onclick="tryIt({kind:'rain'}, 'Rain in the picture for a minute')">Rain</button><button class="sm" onclick="tryIt({kind:'storm'}, 'Lightning in the picture for a minute')">Lightning</button><button class="sm" onclick="tryIt({kind:'wind'}, 'Wind in the picture for a minute')">Wind</button></div></div>
   </div>
 </section>
 
@@ -813,8 +817,8 @@ body.hvon{overflow:hidden}
     <p class="help">A whole run the wrong colour (every red pinkish, orange pink, blue green)? That's not a bulb: <button class="sm" id="bcToCt" onclick="jumpTo('colours')">Colours look wrong?</button></p>
   </div>
   <div class="card fr" id="fourthCard">
-    <h2>Fourth run</h2>
-    <p class="help">A box on the network that isn't in the show yet (no bulb count, or it ignores commands). Check it, fix it from the ladder, then add it as a new run. The other runs, zones and presets stay as they are.</p>
+    <h2>Add a light box</h2>
+    <p class="help">For a Govee box that isn't in the app yet, or one that doesn't answer. Check it here, then add it. Everything you have now stays as it is.</p>
     <div id="frBoxes"><p class="help">Loading…</p></div>
     <details id="frLadder"><summary><b>Ladder checklist</b> <span class="dim">(tick as you go)</span></summary>
       <div class="grp">Before you climb</div>
@@ -854,7 +858,7 @@ body.hvon{overflow:hidden}
     <div class="knob"><label>Frame rate</label><select id="fps" onchange="post('settings',{fps:+this.value})"><option>10</option><option>15</option><option>20</option><option>25</option><option>30</option></select><span></span></div>
     <p class="help" id="govInfo"></p>
     <label class="row"><input type="checkbox" id="govEn" onchange="post('settings',{auto_fps:this.checked})"> <span>Slow down automatically if this computer can't keep up (20 → 15 → 12 fps, back up when it can)</span></label>
-    <div class="knob"><label>Gamma</label><input id="gamma" type="range" min="1" max="2.8" step="0.1"><output id="oGamma"></output></div>
+    <div class="knob"><label for="gamma">Gamma</label><input id="gamma" type="range" min="1" max="2.8" step="0.1"><output id="oGamma"></output></div>
     <p class="help">Gamma 1.0 = off; ~2.2 if mid colours look washed out on the bulbs.</p>
     <label class="row" style="margin-top:8px"><input type="checkbox" id="dthEn" onchange="post('settings',{dither:this.checked})"> <span>Smooth dim fades (tiny flicker between brightness steps hides banding)</span></label>
     <label class="row" style="margin-top:8px"><input type="checkbox" id="shEn" onchange="post('settings',{self_heal:this.checked})"> <span>Self-healing: re-take control if a box drops out (power blip, Govee app)</span></label>
@@ -941,7 +945,7 @@ body.hvon{overflow:hidden}
   <p class="help">A few quick steps. You can change all of it later.</p>
   <div class="card">
     <h3>1. Find your light boxes</h3>
-    <p class="help">In the Govee app, turn on <b>LAN Control</b> for each box, and keep this PC on the same Wi-Fi. Then search. Give each box a name and its number of bulbs (the Govee app shows it), in the order they run along the house.</p>
+    <p class="help">In the Govee app, turn on <b>LAN Control</b> for each box, and keep this PC on the same Wi-Fi. Then search. Give each box a name and its number of bulbs, in the order they run along the house. Count the bulbs you can see: the number in the Govee app can be wrong.</p>
     <div class="row" style="margin-bottom:8px"><button class="pri grow" id="suScan" onclick="setupScan()">Search for boxes</button></div>
     <div id="suBoxes"></div>
     <details><summary class="dim">Not found? Add one by its IP address</summary>
@@ -1007,7 +1011,7 @@ async function post(p, body={}){
   if (STAGED.has(p) && !('blackout' in body)) body = {...body, stage: true};      // only the preview changes, until Push to LIVE
   const r = await fetch('/api/'+p,{method:'POST',headers:{'Content-Type':'application/json','X-Requested-With':'lights'},body:JSON.stringify(body)});
   if (authFail(r)) return null;
-  const j = await r.json().catch(()=>({})); if(!r.ok||j.ok===false){ toast('Error: '+(j.error||r.status)); return null } if (j.staged !== undefined) pushUI(j.staged || !ST.live); return j;
+  const j = await r.json().catch(()=>({})); if(!r.ok||j.ok===false){ const m = String(j.error || `That didn't work (${r.status})`); toast(m[0].toUpperCase() + m.slice(1), 3500); return null } if (j.staged !== undefined) pushUI(j.staged || !ST.live); return j;
 }
 const store = { get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:v }catch(e){ return d } }, set(k,v){ try{ localStorage.setItem(k,v) }catch(e){} } };
 
@@ -1019,7 +1023,7 @@ function tabTo(t, fromEditor){
   // Create shows what the house is playing, or asks when you have unsaved changes (houseCheck);
   // the editor's own loads (editPreset, Edit) come here with fromEditor and skip the check
   if (t === 'create'){ if (!fxTextOk) fxText(); if (!fromEditor) draftLoading = draft ? houseCheck() : editCurrent(true) }
-  if (t === 'shows') loadTonight();
+  if (t === 'shows' || t === 'play') loadTonight();
   if (t === 'more'){ upLoad(); loadFourth(); loadBulbs() }
   else if (MT.mine || MT.starting) matchStop();        // leaving More ends the colour test this phone started (or one starting)
 }
@@ -1087,7 +1091,7 @@ $('stage').addEventListener('click', e => {
 if (window.ResizeObserver) new ResizeObserver(() => { if ($('s-create').classList.contains('on')) document.documentElement.style.setProperty('--hdh', document.querySelector('header').offsetHeight + 'px') }).observe(document.querySelector('header'));
 /* In Create, a tap on the preview opens the big house view. */
 cv.addEventListener('click', () => { if (!painting && draft && document.querySelector('#s-create').classList.contains('on')) hvOpen('look') });
-function openStream(){ const es = new EventSource('/api/stream'); es.onmessage = e => draw(e.data); es.onerror = () => { es.close(); setTimeout(openStream, 2000) } }
+function openStream(){ const es = new EventSource('/api/stream'); es.onmessage = e => { draw(e.data); dispatchEvent(new CustomEvent('frame', {detail: e.data})) }; es.onerror = () => { es.close(); setTimeout(openStream, 2000) } }
 
 // ------------------------------------------------------------- thumbnails
 /* Draw one frame of a mini house preview into a canvas. */
@@ -1489,8 +1493,8 @@ async function loadPresets(){
   if (filter === '_mine') list.sort((a, b) => (b.mtime||0) - (a.mtime||0));      // the newest of yours first
   drawFeatured();
   $('presetGrid').innerHTML = '';
+  if (!list.length) $('presetGrid').innerHTML = `<p class="help" style="grid-column:1/-1">${filter === '★' ? 'No favourites yet. Tap the ★ on a look to keep it here.' : 'Nothing here yet.'}</p>`;
   list.forEach(p => { const el = presetCard(p); $('presetGrid').appendChild(el); thumbs.observe(el, p.id) });
-  if (!list.length) $('presetGrid').innerHTML = '<p class="help">Nothing here yet.</p>';
   thumbs.prune();          // forget the cards just replaced (the same cards open in a sheet keep animating)
   refresh();
 }
@@ -1571,6 +1575,7 @@ async function toggleEvolve(){ const p = ST.playing; if (!p) return;
   if (p.kind === 'evolve') { await post('play', {preset: p.id}); toast('Evolve off') }
   else if (p.kind === 'preset') { await post('play', {evolve: p.id, minutes: 3}); toast('Evolving: a fresh variation every 3 minutes') }
   refresh() }
+const tryIt = (b, say) => post('live/test', b).then(r => { if (r) toast(say, 3000); refresh() });
 async function playPreset(id){ await post('play', {preset:id}); refresh() }
 function playlistChips(){ $('playlistChips').innerHTML = Object.keys(PL).map(n => `<button class="chip" data-pl="${esc(n)}">▶ ${esc(n)}</button>`).join('') || '<p class="help">None yet. Make one in Shows.</p>';
   $('playlistChips').querySelectorAll('[data-pl]').forEach(b => b.onclick = () => post('play', {playlist:b.dataset.pl}).then(refresh)) }
@@ -2481,7 +2486,7 @@ function plSelect(){ if (plCur && !PL[plCur]) plCur = null; plCards(); playlistC
 function plCards(){
   const box = $('plCards'); box.innerHTML = '';
   Object.keys(PL).forEach(n => { const pl = PL[n], used = plUsed(n);
-    const el = h(`<div class="card plc"><div class="hd3"><div><h2>${esc(n)}</h2><span class="dim">${plSay(pl)}</span></div><button class="pri" data-a="play">▶ Play</button><button data-a="edit">Edit</button></div>
+    const el = h(`<div class="card plc"><div class="hd3"><div><h2>${esc(n)}</h2><span class="dim">${plSay(pl)}</span></div><button class="pri" data-a="play">▶ Preview</button><button data-a="edit">Edit</button></div>
       <div class="plth"></div>${used.length ? `<p class="help">Plays by itself: ${esc(used.slice(0, 3).join(', '))}${used.length > 3 ? ` and ${used.length - 3} more` : ''}</p>` : ''}</div>`);
     const th = el.querySelector('.plth'); (pl.items || []).slice(0, 6).forEach(it => th.appendChild(thumbOf(it.preset, presetName(it.preset))));
     el.querySelector('[data-a=play]').onclick = () => post('play', {playlist: n}).then(r => { if (r) toast('Preview: ' + n); refresh() });
@@ -2525,7 +2530,7 @@ const FADES = [[0, 'Straight away'], [2, 'Quick fade'], [5, 'Slow fade'], [15, '
 function plEditor(){
   const box = $('plEd'), pl = PL[plCur]; if (!pl) return segTo('lists'); pl.items ||= [];
   const fade = +(pl.fade ?? 2);
-  box.innerHTML = `<div class="row"><p class="help grow" id="plSum" style="margin:0"></p><button class="pri" id="plPlay">▶ Play</button><button id="plName">Rename</button></div>
+  box.innerHTML = `<div class="row" style="padding-bottom:12px"><p class="help grow" id="plSum" style="margin:0"></p><button class="pri" id="plPlay">▶ Preview</button><button id="plName">Rename</button></div>
     <div id="plItems"></div><button class="wide1" id="plAdd" style="margin-top:8px">+ Add looks</button>
     <div class="srow" style="margin-top:12px"><span>Change from look to look</span><select id="plFade">${(FADES.some(f => f[0] === fade) ? FADES : [...FADES, [fade, `Over ${fade} seconds`]]).map(([v, l]) => opt(v, l, v === fade)).join('')}</select></div>
     <label class="srow"><span>Mix up the order</span><input type="checkbox" role="switch" id="plShuf" ${pl.shuffle ? 'checked' : ''}></label>
@@ -2716,7 +2721,19 @@ async function loadTonight(){
   try { TN = await get('tonight') } catch(e){ if ($('tnBody').dataset.ok !== '1') $('tnBody').textContent = ''; return } finally { tnBusy = false }
   drawTonight();
 }
+/* The top of Play: what is on, and what comes next. */
+async function drawUpNext(){
+  const p = TN, el = $('upNext'); if (!p) return;
+  const hp = ST.house && ST.house.playing, it = ST.house && ST.house.interrupt, li = (t, k, l, d) => `<li class="${k}"><span class="t">${esc(t)}</span><i></i><span>${esc(l)}${d ? `<small>${esc(d)}</small>` : ''}</span></li>`;
+  const d = new Date(), p2 = n => String(n).padStart(2, '0'), day = k => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + k); return `${x.getFullYear()}-${p2(x.getMonth()+1)}-${p2(x.getDate())}` };
+  const ns = p.enabled ? (await get(`nights?from=${day(1)}&days=2`).catch(() => ({nights: []}))).nights : [];
+  const now = ST.live ? li('Now', 'on', it ? it.label : hp ? hp.name : 'Lights on') : li('Now', 'off', 'Lights off');
+  const next = p.enabled ? (p.timeline || []).filter(x => new Date(x.at) > d).slice(0, 4).map(x => li(x.time, x.kind, x.label, x.detail)).join('') : '';
+  const days = ns.map(n => li(new Date(n.date + 'T12:00').toLocaleDateString([], {weekday: 'long'}), n.program ? 'program' : 'off', progShort(n.program), n.program ? `${clockOf(n.on)} to ${clockOf(n.off)}` : '')).join('');
+  const html = `<b><span>What's on</span><i>›</i></b><ul class="tl">${now}${next}${days}</ul>${p.enabled ? '' : '<p class="help">Automatic lights are off. Tap to set when they come on by themselves.</p>'}`;
+  if (el._h !== html) el.innerHTML = el._h = html; el.hidden = false }
 function drawTonight(){
+  drawUpNext();
   const p = TN; if (!p) return; schedStatus(); const box = $('tnBody'); box.dataset.ok = '1';
   const bad = p.checks.filter(c => c.level !== 'ok' && c.id !== 'schedule');
   const tl = p.enabled ? (p.timeline||[]).map(x => `<li class="${esc(x.kind)}"><span class="t">${esc(x.time)}</span><i></i><div>${esc(x.label)}${x.detail?`<small>${esc(x.detail)}</small>`:''}</div></li>`).join('') : '';
@@ -2737,14 +2754,14 @@ function jumpTo(j){
   tabTo(t[0]); if (t[1]) segTo(t[1]);
   const card = $(t[2])?.closest('.card'); if (!card) return; card.closest('details')?.setAttribute('open', '');
   /* below the sticky header (house preview included), whatever its height */
-  const aim = () => Math.max(0, card.getBoundingClientRect().top + window.scrollY - document.querySelector('header').offsetHeight - 10);
+  const aim = () => Math.max(0, card.getBoundingClientRect().top + window.scrollY - document.querySelector('.hd').offsetHeight - 54);     // the header with the house shrunk
   setTimeout(() => { let top = aim(); window.scrollTo({top, behavior: 'smooth'});
     card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
     /* cards that fill in as the scroll passes them (the street map) push the target down: re-aim for a few seconds */
     let n = 0; const iv = setInterval(() => { const a = aim();
       if (Math.abs(a - top) > 30) { top = a; window.scrollTo({top, behavior: 'smooth'}) }
       if (++n >= 12) clearInterval(iv) }, 250) }, 60) }
-setInterval(() => { if (document.visibilityState === 'visible' && $('s-shows').classList.contains('on')) loadTonight() }, 60000);
+setInterval(() => { if (document.visibilityState === 'visible' && ($('s-shows').classList.contains('on') || $('s-play').classList.contains('on'))) loadTonight() }, 60000);
 
 // ------------------------------------------------------------- holiday calendar
 /* Preview the built-in calendar, then merge it into the schedule (after the user's own rules). */
@@ -3120,7 +3137,7 @@ function smDrawCard(){
   d.runs.forEach(run => {
     const offered = run.landmarks.filter(l => l.offer), marked = offered.filter(l => l.bulb != null).length, mine = secs.filter(q => q.mac === run.mac);
     const el = h(`<div class="smrun"><div class="row"><b class="grow">${esc(run.name)}</b><span class="dim">${run.nodrawing ? 'no drawing yet' : `${marked} of ${offered.length} corners marked`}</span></div>
-      ${run.nodrawing ? `<p class="help">This run sits on a placeholder line. Map it with the camera, or set where it hangs in Fourth run.</p>` : `
+      ${run.nodrawing ? `<p class="help">This run sits on a placeholder line. Map it with the camera, or set where it hangs in Add a light box.</p>` : `
       ${run.camera.length ? `<p class="help">The camera mapped bulbs ${run.camera.map(([a, b]) => `${a + 1}–${b + 1}`).join(', ')}: they stay where it put them.</p>` : ''}
       <details><summary class="dim">How sure each part is</summary>${mine.map(line).join('')}</details>
       <div class="row wrap"><button class="pri" data-a="walk">Find corners on ${esc(run.name)}</button></div>`}</div>`);
@@ -3426,7 +3443,7 @@ function drawPad(){
       const off = () => { if (!b.classList.contains('act')) return; b.classList.remove('act'); post('pad',{action:a, on:false}) };
       b.addEventListener('pointerdown', on); ['pointerup','pointerleave','pointercancel'].forEach(ev => b.addEventListener(ev, off));
       b.oncontextmenu = e => e.preventDefault();
-    } else b.onclick = () => post('pad', {action:a, color: $('washC').value});
+    } else b.onclick = () => ST.live ? post('pad', {action:a, color: $('washC').value}) : toast('The lights are off. Push a look to LIVE first', 3000);
     box.appendChild(b) });
 }
 
@@ -3481,7 +3498,7 @@ function shEditor(){
     box.innerHTML = `<div class="row" style="margin-bottom:6px"><span class="badge">Built-in</span><span class="dim" style="font-size:12.5px">${fmtDur(total)} · ${sh.end === 'loop' ? 'loops until you end it' : 'then back to what was playing'}</span></div>
       ${sh.description ? `<p class="help" style="margin-top:0">${esc(sh.description)}</p>` : ''}
       <div class="cuelist">${cues.map(cueLine).join('')}</div>
-      <div class="row" style="margin-top:10px"><button class="pri grow" id="shPlay">▶ Play now</button><button class="grow" id="shCopy">Make my own version</button></div>
+      <div class="row" style="margin-top:10px"><button class="pri grow" id="shPlay">▶ Preview</button><button class="grow" id="shCopy">Make my own version</button></div>
       <p class="help">Your own version can be changed: its looks, their order, and how long each one stays.</p>`;
     box.querySelector('#shPlay').onclick = () => post('show/play', {name: shCur}).then(r => { if (r) toast('Preview: ' + shCur); refresh() });
     box.querySelector('#shCopy').onclick = () => shCopy(shCur);
@@ -3492,14 +3509,14 @@ function shEditor(){
   box.innerHTML = `<div id="cues"></div><button class="wide1" id="cAdd">+ Add a look</button>
     <div class="row" style="margin-top:10px"><span class="dim" style="font-size:13px">When it ends</span><select id="shEnd" style="width:auto">${opt('resume','go back to what was playing',sh.end!=='loop')}${opt('loop','loop forever',sh.end==='loop')}</select></div>
     <p class="help">Total ${fmtDur(total)}</p>
-    <div class="row"><button class="pri" id="shPlay">▶ Play now</button><button class="sm" id="shDup">Copy</button><button class="bad sm" id="shDel" style="margin-left:auto">Delete</button></div>`;
+    <div class="row"><button class="pri" id="shPlay">▶ Preview</button><button class="sm" id="shDup">Copy</button><button class="bad sm" id="shDel" style="margin-left:auto">Delete</button></div>`;
   const cb = box.querySelector('#cues');
   sh.cues.forEach((c, k) => { const el = h(`<div class="cue">${c.countdown_to
         ? `<div class="full row"><b class="grow">Countdown to</b><input type="time" data-f="countdown_to" value="${esc(c.countdown_to)}" style="width:auto"></div>`
         : `<select class="full" data-f="preset">${c.preset ? '' : '<option value="" selected disabled>(pick a preset)</option>'}${presetOptions(c.preset)}</select>`}
       <div class="full row"><div class="grow"><label class="dim" style="font-size:11px">${k+1}. Comes in with</label><select data-f="transition">${(EXTRAS.transitions||[]).map(t => opt(t, TRANS_LABEL[t]||t, t===(c.transition||'crossfade'))).join('')}</select></div>
-        <div style="width:70px"><label class="dim" style="font-size:11px">taking (s)</label><input type="number" data-f="fade" min="0" max="10" step="0.5" value="${c.fade??1.5}"></div>
-        <div style="width:70px"><label class="dim" style="font-size:11px">stays (s)</label><input type="number" data-f="seconds" min="${c.countdown_to?3:2}" max="${c.countdown_to?99:600}" step="1" value="${c.countdown_to?cueSecs(c):c.seconds??20}"></div></div>
+        <div style="width:70px"><label class="dim" style="font-size:11px">taking (s)</label><input type="number" aria-label="Seconds it takes to come in" data-f="fade" min="0" max="10" step="0.5" value="${c.fade??1.5}"></div>
+        <div style="width:70px"><label class="dim" style="font-size:11px">stays (s)</label><input type="number" aria-label="Seconds it stays" data-f="seconds" min="${c.countdown_to?3:2}" max="${c.countdown_to?99:600}" step="1" value="${c.countdown_to?cueSecs(c):c.seconds??20}"></div></div>
       <div class="row full"><span class="grow"></span>${c.countdown_to ? '' : '<button class="sm" data-a="look">✎ Edit look</button>'}<button class="sm" data-a="up" ${k?'':'disabled'} aria-label="Move up">↑</button><button class="sm" data-a="down" ${k<sh.cues.length-1?'':'disabled'} aria-label="Move down">↓</button><button class="sm bad" data-a="del" aria-label="Remove cue">✕</button></div></div>`);
     el.querySelectorAll('[data-f]').forEach(i => i.onchange = () => { const f = i.dataset.f;
       if (f === 'countdown_to' && !i.value){ i.value = c.countdown_to; return toast('Pick a time') }   // a blank time would drop the cue
@@ -3570,8 +3587,8 @@ function drawBulbs(){
       ${r.rehung.map(([a, b]) => `<div class="frb" style="margin:8px 0 0"><div class="help" style="margin-top:0">Re-hung: <b>${bcRange(a, b)}</b>. Check the spacing, then re-map just this part with the camera.</div>
         <div class="row wrap"><button data-gap="${a},${b}">Gap check</button><button data-map="${a},${b}">Re-map it</button><button class="ghost" data-unhung="${a},${b}">Clear</button></div></div>`).join('')}
       <details><summary class="dim">Type bulb numbers</summary>
-        <div class="row"><input type="text" inputmode="numeric" placeholder="Broken, e.g. 12, 57" data-i="dead" class="grow"><button data-a="setdead">Mark</button></div>
-        <div class="row" style="margin-top:8px"><input type="number" inputmode="numeric" min="1" placeholder="Re-hung from" data-i="from"><input type="number" inputmode="numeric" min="1" placeholder="to" data-i="to"><button data-a="hung">Mark</button></div>
+        <div class="row"><input type="text" inputmode="numeric" placeholder="Broken, e.g. 12, 57" aria-label="Broken bulbs" data-i="dead" class="grow"><button data-a="setdead">Mark</button></div>
+        <div class="row" style="margin-top:8px"><input type="number" inputmode="numeric" min="1" placeholder="Re-hung from" aria-label="Re-hung from bulb" data-i="from"><input type="number" inputmode="numeric" min="1" placeholder="to" aria-label="to bulb" data-i="to"><button data-a="hung">Mark</button></div>
         <p class="help">Bulb 1 is the one next to the box.</p></details></div>`);
     const q = s => el.querySelector(s);
     q('[data-a=walk]').onclick = () => bcStart(r.mac, 'groups');
@@ -3807,7 +3824,7 @@ function frAdd(b){
   const drawOut = () => { radios.forEach(r => r.checked = r.value === out); const cp = el.querySelector('#frCloudPick'); cp.innerHTML = '';
     el.querySelector('#frFind').disabled = out === 'cloud' || b.realtime === false;
     if (out !== 'cloud') return;
-    if (!C.key_set){ cp.innerHTML = '<p class="help" style="color:var(--warn)">Save a Govee API key first (Fourth run card → Govee cloud).</p>'; return }
+    if (!C.key_set){ cp.innerHTML = '<p class="help" style="color:var(--warn)">Save a Govee API key first (Add a light box → Govee cloud).</p>'; return }
     const pick = h('<div><button style="width:100%" id="frLoadC">Pick the light in your Govee account</button><div id="frCList"></div></div>'); cp.appendChild(pick);
     pick.querySelector('#frLoadC').onclick = async () => { const r = await post('cloud/devices'); if (!r) return;
       const L = pick.querySelector('#frCList'); L.innerHTML = '';
@@ -3881,7 +3898,7 @@ function drawCloud(){
   const el = h(C.key_set ? `<div><p class="help">API key saved (<code>${esc(C.key)}</code>), kept in its own file next to the config, never in it.</p>${use}
       <button class="bad" id="frKeyDel">Remove the key</button></div>`
     : `<div><p class="help">Only if the box never answers on the LAN. Get a key in the Govee Home app: Profile → ⚙ Settings → <b>Apply for API Key</b> (it arrives by email). The run then follows the show's colours a few times a minute: slow, but part of it.</p>
-      <div class="row"><input type="password" id="frKey" placeholder="Paste the API key" autocomplete="off" class="grow"><button class="pri" id="frKeySave">Save</button></div></div>`);
+      <div class="row"><input type="password" id="frKey" aria-label="Govee API key" placeholder="Paste the API key" autocomplete="off" class="grow"><button class="pri" id="frKeySave">Save</button></div></div>`);
   box.appendChild(el);
   const del = el.querySelector('#frKeyDel'), sv = el.querySelector('#frKeySave');
   if (del) del.onclick = async () => { if (!confirm('Remove the Govee API key? Cloud runs stop changing.')) return; const r = await post('cloud/key/clear'); if (r){ FOURTH.cloud = r.cloud; drawCloud() } };
@@ -4202,8 +4219,8 @@ async function security(){
     + '<br>' + (a.trusted ? 'You are on the home network.' : a.logged_in ? 'You are signed in remotely.' : '')
     + (a.sessions ? ` Signed-in devices: ${a.sessions}.` : '');
   const f = h(`<div>
-    ${a.password_set ? '<input type="password" id="pwCur" placeholder="Current password" autocomplete="current-password" style="margin-bottom:6px">' : ''}
-    <input type="password" id="pwNew" placeholder="${a.password_set?'New password':'Choose a password'} (10+ characters)" autocomplete="new-password" style="margin-bottom:6px">
+    ${a.password_set ? '<input type="password" aria-label="Current password" id="pwCur" placeholder="Current password" autocomplete="current-password" style="margin-bottom:6px">' : ''}
+    <input type="password" aria-label="New password" id="pwNew" placeholder="${a.password_set?'New password':'Choose a password'} (10+ characters)" autocomplete="new-password" style="margin-bottom:6px">
     <button class="pri" id="pwSet" style="width:100%">${a.password_set?'Change password':'Set password'}</button>
     <label class="row" style="margin-top:12px"><input type="checkbox" id="lanOk" ${a.lan_without_login?'checked':''}> <span>No login needed on home Wi-Fi</span></label>
     <div class="row" style="margin-top:10px">${a.sessions?'<button class="sm" id="revoke">Sign out all devices</button>':''}${a.logged_in?'<button class="sm" id="logout">Sign out</button>':''}</div>
@@ -4342,7 +4359,7 @@ async function setupFinish(){
     ST = await (PREFETCH.get('status') || get('status')).catch(() => null) || ST;   // with what is playing known (refresh() below reuses this reply)
     tabTo(t) }
   PL = await get('playlists'); SCH = await get('schedule');
-  drawPad(); await loadPresets(); CITIES = (await (PREFETCH.get('setup') || get('setup')).catch(() => null) || {}).cities || []; plSelect(); schedForm(); await loadExtras(); await refresh(); setInterval(refresh, 2000); security();
+  drawPad(); await loadPresets(); CITIES = (await (PREFETCH.get('setup') || get('setup')).catch(() => null) || {}).cities || []; plSelect(); schedForm(); await loadExtras(); await refresh(); setInterval(() => { if (!document.hidden) refresh() }, 2000); document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh() }); loadTonight(); security();
   segTo('sched'); get('house').then(v => { HOUSE3 = !!(v.used && v.model); house3(t) }).catch(() => {});
   if (t !== 'play' && t !== 'create') tabTo(t);
   const su = await get('setup').catch(() => null);           // first run: no boxes or no location yet

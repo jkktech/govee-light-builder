@@ -81,12 +81,12 @@ class TestAppExposesFeatures(unittest.TestCase):
     def test_schedule_and_game_settings_are_read_with_defaults_and_saved(self):
         self.assertIn('id="scDusk"', self.html)
         self.assertRegex(self.js, r"dusk_intro_minutes\s*\|\|\s*0")
-        self.assertRegex(self.js, r"dusk_intro_minutes:\s*Math\.max\(0")
+        self.assertRegex(self.js, r"dusk_intro_minutes:\s*\+\$\(")
 
     def test_builtin_shows_are_never_saved_into_the_config(self):
         self.assertIn("builtin_shows", self.js)
         self.assertRegex(self.js, r"which === 'shows' \? userShows\(\)")
-        self.assertIn("Copy to my shows", self.js)
+        self.assertIn("Make my own version", self.js)
         self.assertIn("Built-in", self.js)
 
     def test_header_has_stop_with_confirmation(self):

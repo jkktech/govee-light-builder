@@ -269,7 +269,7 @@ class ColourTest:
                     continue
                 if "other" in (r1, r2) or r3 == "other":
                     problems[mac] = ("it didn't show a clear red, green or blue: left as it was. "
-                                     "If it stayed dark, check it in the Fourth run card or diagnostics.")
+                                     "If it stayed dark, check it under More, Add a light box, or diagnostics.")
                     continue
                 try:
                     result[mac] = derive(r1, r2, r3)

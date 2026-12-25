@@ -145,7 +145,7 @@ scp govee_config.json govee_auth.json yourname@lights.local:~/GoveeLightsControl
 scp -r user_presets yourname@lights.local:~/GoveeLightsController/
 ```
 
-If you set up the cloud box (More → Fourth run), copy its key file too:
+If you set up the cloud box (More → Add a light box), copy its key file too:
 
 ```powershell
 scp govee_cloud.json yourname@lights.local:~/GoveeLightsController/

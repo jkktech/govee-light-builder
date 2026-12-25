@@ -2,7 +2,7 @@
 
 For a Govee box that the app finds on the network but that ignores commands, or one that
 has no bulb count yet (in this project the case seen was an H705E on Wi-Fi firmware 1.01.17
-next to H805A boxes on 1.02.06). In the app: **More → Fourth run**.
+next to H805A boxes on 1.02.06). In the app: **More → Add a light box**.
 
 The card lists every box that isn't in the show yet. For each one:
 
@@ -135,7 +135,7 @@ API (Govee Platform API v2):
 
 1. Get a key in the Govee Home app: Profile (👤) → ⚙ Settings → **Apply for API Key**; it
    arrives by email. Applying again replaces the old key.
-2. Paste it in **More → Fourth run → Govee cloud**. It's stored in `govee_cloud.json` next
+2. Paste it in **More → Add a light box → Govee cloud**. It's stored in `govee_cloud.json` next
    to the config (gitignored), never in `govee_config.json`, never logged, and the app
    only ever shows its last four characters. On Linux and macOS the file is made
    owner-only (chmod 600); on Windows that setting does nothing, so the file gets the
