@@ -1,0 +1,78 @@
+{
+  "name": "Thanksgiving harvest",
+  "tags": [
+    "Holiday",
+    "Thanksgiving"
+  ],
+  "layers": [
+    {
+      "effect": "gradient",
+      "opacity": 0.85,
+      "params": {
+        "colors": [
+          "#ff7a00",
+          "#ffb000",
+          "#ff1a00",
+          "#ff4a00"
+        ],
+        "length": 55,
+        "speed": 1
+      }
+    },
+    {
+      "effect": "fire",
+      "target": "Peak",
+      "blend": "lighten",
+      "params": {
+        "colors": [
+          "#a01000",
+          "#b01400",
+          "#ff3000",
+          "#ff6a00",
+          "#ffb020"
+        ],
+        "intensity": 1.3,
+        "scale": 4,
+        "speed": 1.2,
+        "rise": 0.25,
+        "axis": "y"
+      }
+    },
+    {
+      "effect": "embers",
+      "target": "Whole front gable",
+      "blend": "lighten",
+      "params": {
+        "colors": [
+          "#fff0a0",
+          "#ffd040",
+          "#ffb000",
+          "#ff7a00"
+        ],
+        "rate": 5,
+        "gravity": 6,
+        "life": 4,
+        "drift": 0.8,
+        "seed": 11
+      }
+    },
+    {
+      "effect": "twinkle",
+      "target": [
+        "Eaves",
+        "Lower roofline"
+      ],
+      "blend": "add",
+      "opacity": 0.6,
+      "params": {
+        "colors": [
+          "#ffd080",
+          "#ffb040"
+        ],
+        "density": 0.1,
+        "duration": 3,
+        "seed": 24
+      }
+    }
+  ]
+}

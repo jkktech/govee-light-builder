@@ -1,0 +1,69 @@
+{
+  "name": "Spring garden",
+  "tags": [
+    "Seasonal",
+    "Spring"
+  ],
+  "layers": [
+    {
+      "effect": "gradient",
+      "opacity": 0.85,
+      "params": {
+        "colors": [
+          "#20e040",
+          "#00d070",
+          "#80f020"
+        ],
+        "length": 40,
+        "speed": 1.5
+      }
+    },
+    {
+      "effect": "twinkle",
+      "target": [
+        "Lower roofline",
+        "Peak"
+      ],
+      "params": {
+        "colors": [
+          "#ff3a8a",
+          "#ffd000",
+          "#a050ff",
+          "#ff6a30",
+          "#ffffff"
+        ],
+        "background": "#10b028",
+        "density": 0.35,
+        "duration": 3,
+        "seed": 41
+      }
+    },
+    {
+      "effect": "fireflies",
+      "target": "Eaves",
+      "blend": "lighten",
+      "params": {
+        "colors": [
+          "#ffe000",
+          "#ffffff",
+          "#ffb000"
+        ],
+        "density": 0.2,
+        "life": 3,
+        "drift": 1.5,
+        "seed": 8
+      }
+    },
+    {
+      "effect": "breathe",
+      "target": "Front gable outline",
+      "params": {
+        "colors": [
+          "#ffa000"
+        ],
+        "period": 6,
+        "min": 0.82
+      }
+    }
+  ]
+}

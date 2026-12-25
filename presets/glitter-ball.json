@@ -1,0 +1,67 @@
+{
+  "name": "Glitter ball",
+  "tags": [
+    "Sparkle",
+    "Party"
+  ],
+  "layers": [
+    {
+      "effect": "chase",
+      "target": [
+        "Eaves",
+        "Accent"
+      ],
+      "params": {
+        "colors": [
+          "#ff00c0",
+          "#00c0ff",
+          "#ffb000",
+          "#ffffff",
+          "#7000ff"
+        ],
+        "background": "#22087c",
+        "spacing": 9,
+        "width": 2,
+        "speed": 7
+      },
+      "fx": [
+        {
+          "type": "glitter",
+          "params": {
+            "density": 0.3,
+            "decay": 0.25,
+            "base": 0.85,
+            "whiteness": 0.95,
+            "bloom": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "effect": "sweep",
+      "target": "Peak",
+      "params": {
+        "colors": [
+          "#ffffff",
+          "#00c0ff",
+          "#ff00c0",
+          "#ffb000"
+        ],
+        "arms": 3,
+        "speed": 25
+      },
+      "fx": [
+        {
+          "type": "glitter",
+          "params": {
+            "density": 0.5,
+            "decay": 0.25,
+            "base": 0.8,
+            "whiteness": 0.95,
+            "bloom": 0.4
+          }
+        }
+      ]
+    }
+  ]
+}

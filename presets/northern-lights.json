@@ -1,0 +1,30 @@
+{
+  "name": "Northern lights",
+  "tags": [
+    "Ambient"
+  ],
+  "layers": [
+    {
+      "effect": "solid",
+      "params": {
+        "color": "#001c0c"
+      }
+    },
+    {
+      "effect": "aurora",
+      "target": "all",
+      "params": {
+        "scale": 16,
+        "speed": 3,
+        "contrast": 2.0,
+        "colors": [
+          "#00ff70",
+          "#00e0b0",
+          "#2060ff",
+          "#a020ff"
+        ]
+      },
+      "blend": "lighten"
+    }
+  ]
+}

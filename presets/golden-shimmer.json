@@ -1,0 +1,33 @@
+{
+  "name": "Golden shimmer",
+  "tags": [
+    "Sparkle",
+    "Elegant"
+  ],
+  "layers": [
+    {
+      "effect": "solid",
+      "params": {
+        "color": "#ffb000"
+      },
+      "opacity": 0.75
+    },
+    {
+      "effect": "shimmer",
+      "blend": "add",
+      "params": {
+        "colors": [
+          "#ffd890",
+          "#ffc060",
+          "#ffe8c0"
+        ],
+        "level": 0,
+        "width": 16,
+        "spacing": 90,
+        "speed": 14,
+        "density": 4,
+        "axis": "x"
+      }
+    }
+  ]
+}

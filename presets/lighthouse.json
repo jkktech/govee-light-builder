@@ -1,0 +1,38 @@
+{
+  "name": "Lighthouse",
+  "tags": [
+    "Ambient"
+  ],
+  "layers": [
+    {
+      "effect": "solid",
+      "params": {
+        "color": "#0c2a80"
+      }
+    },
+    {
+      "effect": "sweep",
+      "params": {
+        "arms": 2,
+        "speed": 15,
+        "colors": [
+          "#ffe080",
+          "#ffa030",
+          "#0c2a80",
+          "#0c2a80",
+          "#0c2a80",
+          "#0c2a80",
+          "#ffa030"
+        ]
+      },
+      "fx": [
+        {
+          "type": "blur",
+          "params": {
+            "radius": 2
+          }
+        }
+      ]
+    }
+  ]
+}

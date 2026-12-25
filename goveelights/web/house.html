@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>My house</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0e13">
+<style>
+/* tokens: the app's own colours (app.html), then what they are for here */
+:root{color-scheme:dark;
+  --bg:#0b0e13;--p1:#141920;--p2:#1b212b;--p3:#232b37;--line:#2c3542;--text:#e8edf3;--dim:#9aa5b4;--blue:#60a5fa;--green:#1f7a43;--green2:#2f9e5a;--red:#ff5a5a;--mint:#4ade80;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--r:12px;--tap:48px;
+  --panel:var(--p1);--key:var(--p2);--key-on:#1e3a5f;--peak:var(--red);--corner:var(--mint)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:grid;grid-template:auto minmax(200px,42%) minmax(0,1fr)/minmax(0,1fr);overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{min-height:var(--tap);padding:0 var(--s3);background:var(--key);border:1px solid var(--line);border-radius:var(--r);cursor:pointer;touch-action:manipulation;transition:background .15s,border-color .15s}
+button:active{background:var(--p3)}
+@media(hover:hover){button:hover{border-color:#4a5870}}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button.main{background:var(--green);border-color:var(--green2);font-weight:650}
+button.quiet{background:none;border-color:transparent;color:var(--dim)}
+button:disabled{opacity:.45;cursor:default}
+input,select{min-height:var(--tap);width:100%;padding:0 var(--s3);background:var(--key);border:1px solid var(--line);border-radius:var(--r);font-size:16px}
+input[type=range]{padding:0;background:none;border:0;accent-color:var(--blue)}
+input[type=color]{padding:4px;width:56px;flex:none}
+h2{font-size:17px;margin:0 0 var(--s1)}p{margin:0}.help{color:var(--dim);font-size:14px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+/* top bar */
+#top{display:flex;align-items:center;gap:var(--s2);padding:calc(var(--s1) + env(safe-area-inset-top)) var(--s3) var(--s1);border-bottom:1px solid var(--line)}
+#top a{display:grid;place-items:center;width:var(--tap);height:var(--tap);color:var(--text);border-radius:var(--r)}
+#top h1{font-size:17px;margin:0;flex:1}
+/* the stage */
+#stage{position:relative;overflow:hidden;background:radial-gradient(60% 55% at 50% 52%,#161c26,var(--bg))}
+#gl{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+#gl:active{cursor:grabbing}
+#ring{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border:2px solid #fff;border-radius:50%;pointer-events:none;box-shadow:0 0 0 2px #0008}
+#views{position:absolute;left:var(--s3);bottom:var(--s3);display:flex;gap:2px;background:#0b0e13d9;border:1px solid var(--line);border-radius:var(--r);padding:2px}
+#views button{min-height:40px;border:0;background:none;border-radius:10px;font-size:14px;padding:0 10px;white-space:nowrap}
+#views button[aria-pressed=true]{background:var(--key-on)}
+#say{position:absolute;left:var(--s3);top:var(--s3);max-width:calc(100% - 136px);font-size:14px;color:#cdd6e2;text-shadow:0 1px 3px #000}
+/* only the house, live: the top of Play */
+body.view{display:block;background:none}body.view :is(#top,#panel,#views,#zoom,#say,#pop,#tags,#ring){display:none}body.view #stage{position:fixed;inset:0}body.view #gl{touch-action:pan-y}
+/* the panel */
+#panel{display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--panel);border-top:1px solid var(--line)}
+#tabs{display:grid;grid-template-columns:repeat(2,1fr);border-bottom:1px solid var(--line)}
+#tabs button{border:0;border-radius:0;background:none;color:var(--dim);border-bottom:2px solid transparent;font-weight:600}
+#tabs button[aria-selected=true]{color:var(--text);border-bottom-color:var(--blue)}
+.tab{overflow:auto;padding:var(--s4) var(--s4) calc(var(--s5) + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:var(--s4)}
+.tab[hidden]{display:none}
+/* the light you tapped, and drawing */
+#pop[hidden]{display:none}
+#pop{position:absolute;display:flex;gap:2px;background:#0b0e13e6;border:1px solid var(--line);border-radius:var(--r);padding:3px;box-shadow:0 6px 24px #000a}
+#pop button{min-height:44px;border:0;background:none;border-radius:10px;font-weight:650;font-size:14px;white-space:nowrap}#pop button:hover{background:var(--key)}#pop [data-p=del]{color:#ff8f8f}
+#tags span{position:absolute;transform:translate(-50%,14px);font-size:12px;font-weight:700;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;pointer-events:none}
+#tags i{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:2px solid #fff;background:var(--blue);box-shadow:0 0 0 2px #0008;pointer-events:none}#tags i.on{background:#ffc93c;transform:scale(1.25)}#tags i.far{opacity:.35}
+#zoom{position:absolute;right:var(--s3);top:var(--s3);display:flex;gap:6px}#zoom button{width:48px;padding:0;font-size:24px;background:#0b0e13d9}
+.now{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;gap:var(--s2)}.now b{display:block;font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums}.now span{color:var(--dim);font-size:14px}.now button{padding:0;display:grid;place-items:center}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}.two button,.wide{display:flex;align-items:center;justify-content:center;gap:var(--s2)}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2)}.three button[aria-pressed=true]{background:var(--key-on);border-color:var(--blue)}
+.wide{width:100%}.big{min-height:60px;font-size:17px}button.del{border-color:#8f3b3b;color:#ff9b9b}
+.how{margin:0;padding-left:20px;display:grid;gap:var(--s2);color:#c3ccd8}.how b{color:var(--text)}
+.count{font-size:17px;font-weight:650}.warn{color:#fbbf24}
+.inch{display:flex;align-items:center;gap:var(--s2)}.inch input{width:76px;text-align:center}
+.lines summary{min-height:44px;cursor:pointer;display:flex;align-items:center;color:var(--dim)}
+.line{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.line button{padding:0 10px;font-size:14px;min-height:44px}.line small{display:block;color:var(--dim)}
+.file{display:flex;align-items:center;justify-content:center;gap:var(--s2);min-height:var(--tap);border:1px dashed var(--line);border-radius:var(--r);cursor:pointer;color:var(--dim)}.file input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}.file:focus-within{outline:2px solid var(--blue)}
+/* looks */
+.looks{display:grid;gap:var(--s2)}
+.look{display:grid;grid-template-columns:44px 1fr;gap:var(--s3);align-items:center;text-align:left;min-height:64px;padding:var(--s2) var(--s3)}
+.look[aria-pressed=true]{border-color:var(--blue);background:var(--key-on)}
+.look i{display:block;height:36px;border-radius:9px}
+.look b,.look small{display:block}.look small{color:var(--dim);font-size:13px;line-height:1.3}
+.parts{display:grid;gap:var(--s2)}.parts label{display:flex;align-items:center;gap:var(--s3)}.parts span{flex:1}
+#toast{position:fixed;left:50%;top:calc(68px + env(safe-area-inset-top));transform:translate(-50%,-12px);background:var(--p3);border:1px solid var(--line);border-radius:var(--r);padding:var(--s3) var(--s4);opacity:0;pointer-events:none;transition:.2s;max-width:88vw;z-index:9}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media(min-width:900px),(orientation:landscape) and (min-width:700px){
+  body{grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(320px,400px)}
+  #top{grid-column:1/-1}#panel{border-top:0;border-left:1px solid var(--line)}
+  #views{left:50%;transform:translateX(-50%);bottom:var(--s5)}#say{left:var(--s5);top:var(--s4)}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header id="top"><a href="/" aria-label="Back to the lights"><svg class="i" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></a><h1>My house</h1><button id="undo" disabled>Undo</button><button class="main" id="use">Save to my lights</button></header>
+<main id="stage"><canvas id="gl" aria-label="Your house in 3D. Drag to turn it."></canvas><div id="ring" hidden></div><div id="tags"></div><p id="say" aria-live="polite"></p>
+  <div id="pop" role="toolbar" aria-label="This light" hidden><button data-p="before">Add before</button><button data-p="del">Delete</button><button data-p="after">Add after</button></div>
+  <div id="zoom" role="group" aria-label="Zoom"><button data-z="1.5" aria-label="Zoom in">+</button><button data-z="0.667" aria-label="Zoom out">−</button></div>
+  <div id="views" role="group" aria-label="Look from"><button data-v="0,1,1">Street</button><button data-v="-48,6,1">Left</button><button data-v="48,6,1">Right</button><button data-v="-20,42,1">Above</button><button data-v="-14,-26,4">Look up</button><button id="day" aria-pressed="false">Bright</button></div></main>
+<section id="panel">
+  <div id="tabs" role="tablist"><button role="tab" data-t="edit">Lights</button><button role="tab" data-t="looks">Try a look</button></div>
+  <div class="tab" id="t-edit" role="tabpanel"></div><div class="tab" id="t-looks" role="tabpanel" hidden></div>
+</section>
+<div id="toast" role="status"></div>
+<script>
+{
+const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const DEMO = window.HOUSE_DEMO;                      // the mock-up: a sample house and recorded frames, no server
+const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2600) };
+const login = r => { if (r.status === 401) location = '/login?next=/house'; return r };
+const get = async p => (await login(await fetch('/api/' + p))).json();
+const post = async (p, b = {}) => {
+  if (DEMO) return DEMO.post(p, b);
+  try {
+    const r = login(await fetch('/api/' + p, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Requested-With': 'lights'}, body: JSON.stringify(b)}));
+    const j = await r.json(); if (r.ok && j.ok !== false) return j; toast(j.error || 'That didn\'t work');
+  } catch (e) { toast('Can\'t reach the lights\' computer') }
+  return null };
+let H = null, MODEL = {}, mac = '', cur = -1, walking = false, tab = 'edit', look = '', hex = '', draft = null, fix = null, lamp = null, unsaved = false;
+const VIEW = !!window.HOUSE_VIEW || /[?&]view=1/.test(location.search); if (VIEW){ document.body.classList.add('view'); tab = 'looks' }
+const setH = v => { H = {...v, ...MODEL} };         // the lights as the lights' computer has them, on the house itself
+const run = () => H.runs.find(r => r.mac === mac), list = () => run() ? run().lights : [];
+const strand = () => (H.runs.find(r => !r.lamp) || H.runs[0] || {}).mac || '', isLamp = () => !!(run() && run().lamp);   // a porch light is a run of one bulb
+/* ------------------------------------------------------------------ 3D: plain WebGL */
+const gl = $('gl').getContext('webgl', {antialias: true, alpha: true});
+const cam = {yaw: -20, pitch: 4, zoom: 1, day: 0, c: [0, 0, 0], t: null, r: 20};
+// a colour (linear light comes later), times the picture of the same name when the house has one
+const COL = {wall: [.55, .45, .36], roof: [.45, .41, .37], stone: [.80, .72, .60], trim: [.86, .81, .73], soffit: [.74, .69, .62], lip: [.27, .25, .23],
+  course: [.55, .44, .35], shutter: [.27, .17, .13], puck: [.93, .93, .91], cable: [.80, .80, .78]};
+const fitView = () => { if (VIEW) cam.zoom = innerWidth > 2*innerHeight ? 1.3 : innerWidth > 1.4*innerHeight ? 1.12 : 1 }; fitView(); addEventListener('resize', fitView);
+const SUN = (v => { const l = Math.hypot(...v); return v.map(x => x/l) })([-.55, .72, -.62]), SM = 2048;
+let mat = null, tris = 0, nLights = 0, dirty = true;
+const prog = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]){ const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(p, x) } gl.linkProgram(p); return p };
+const P = {}; let B = {};
+if (gl){
+  // each light is its own lamp on the walls: places and colours go to the shader as a small picture
+  const K = P.K = gl.getExtension('OES_texture_float') && gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) > 2 ? 192 : 0;
+  P.f = prog('attribute vec3 p,n,c;attribute vec2 u;uniform mat4 m,sm;varying vec3 v,w,q,s;varying vec2 t;void main(){gl_Position=m*vec4(p,1.);v=c;w=n;q=p;t=u;s=(sm*vec4(p,1.)).xyz*.5+.5;}',
+    `precision highp float;varying vec3 v,w,q,s;varying vec2 t;uniform sampler2D x,sh;uniform float day,rear,under;uniform vec3 eye,sun;uniform sampler2D lamp;uniform float num;
+float seen(vec2 o,float b){return step(s.z-b,dot(texture2D(sh,s.xy+o/${SM}.),vec4(1.,1./255.,1./65025.,0.)));}
+void main(){float on=(1.-smoothstep(rear,rear+7.,q.z))*smoothstep(-.2,1.5,q.y);if(on<.01)discard;vec3 n=normalize(w);if(dot(n,eye-q)<0.)n=-n;vec3 c=v*texture2D(x,t).rgb;if(under*n.y<-.2)c=vec3(.66,.61,.54);c*=c;   // a roof from below is boards, not shingles
+float d=max(dot(n,sun),0.),l=0.,b=.0012+.003*(1.-d);if(d>0.){for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)l+=seen(vec2(i,j)*1.6,b);l*=d/9.;}
+float a=.62+.38*n.y;vec3 g=vec3(0.);
+${K ? `for(int i=0;i<${K};i++){float k=float(i);if(k>=num)break;float u=(k+.5)/${K}.;vec3 z=texture2D(lamp,vec2(u,.25)).xyz-q;float r=dot(z,z);if(r>150.)continue;vec4 yy=texture2D(lamp,vec2(u,.75));vec3 y=yy.rgb;z/=sqrt(r+1e-4);
+float f=dot(n,z);if(yy.a>.5){g+=y*(max(f+.15,0.)*3.2/(.25+r*.45));continue;}g+=y*(step(-.02,f)*(f*.55+.45)*smoothstep(.70,.92,z.y)*2.6/(.45+r*.42)+step(-.02,f)*exp(-r*9.)*.8+max(f+.3,0.)*.045/(1.+r*.12));}` : ''}
+float a0=.9;if(v.r>2.){gl_FragColor=vec4(sqrt(mix(vec3(dot(c,vec3(.33)))/9.*vec3(2.6,1.65,.85),c/9.*a0,day)),1.)*on;return;}
+vec3 e=c*mix(a*vec3(.085,.09,.105)+l*vec3(.21,.205,.20)+g,a*vec3(.62,.68,.78)+l*vec3(1.05,.95,.80),day);
+gl_FragColor=vec4(sqrt(e/(1.+e*.12)),1.)*on;}`);
+  P.s = prog('attribute vec3 p;uniform mat4 m;varying float z;void main(){gl_Position=m*vec4(p,1.);z=gl_Position.z*.5+.5;}',
+    'precision highp float;varying float z;void main(){vec3 e=fract(z*vec3(1.,255.,65025.));e.xy-=e.yz/255.;gl_FragColor=vec4(e,1.);}');
+  P.l = prog('attribute vec3 p,c;uniform mat4 m;uniform float s,b;varying vec3 v;void main(){gl_Position=m*vec4(p,1.);gl_Position.z-=b*gl_Position.w;gl_PointSize=s/gl_Position.w;v=c;}',
+    'precision mediump float;varying vec3 v;uniform float k;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;if(k>.5){float a=pow(1.-d,2.2);gl_FragColor=vec4(v,max(v.r,max(v.g,v.b)))*a*.55;}else{float e=smoothstep(1.,.65,d);float b=max(v.r,max(v.g,v.b));vec3 q=b<.06?vec3(.30,.34,.40):mix(v,vec3(1.),.45*b*(1.-d));gl_FragColor=vec4(q*e,e);}}');
+  P.e = prog('attribute vec3 p,o,c;attribute float s;uniform mat4 m;uniform vec2 px;uniform float b;varying vec3 v;varying float z;void main(){vec4 A=m*vec4(p,1.),O=m*vec4(o,1.);if(A.w<.1||O.w<.1){gl_Position=vec4(2.,2.,2.,1.);return;}vec2 d=normalize((O.xy/O.w-A.xy/A.w)/px+1e-5);gl_Position=A;gl_Position.xy+=vec2(-d.y,d.x)*px*s*A.w;gl_Position.z-=b*A.w;v=c;z=p.z;}',
+    'precision mediump float;varying vec3 v;varying float z;uniform float a,rear;void main(){float k=a*(1.-smoothstep(rear,rear+7.,z));gl_FragColor=vec4(v,1.)*k;}');
+  B = {e: gl.createBuffer(), f: gl.createBuffer(), g: gl.createBuffer(), lp: gl.createBuffer(), lc: gl.createBuffer(), tex: {}, sh: gl.createTexture(), fb: gl.createFramebuffer()};
+} else $('say').textContent = 'This browser can\'t draw the 3D view. Try another browser.';
+const sub = (a, b) => a.map((v, i) => v - b[i]), cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+/* A picture by name: "photo" is the house's own photos, the rest repeat (brick, stone, shingles). */
+function texture(name, src){
+  const t = B.tex[name] = gl.createTexture(), on = name === 'photo';
+  gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array(on ? [140, 115, 95] : [255, 255, 255]));
+  if (!src) return;
+  const i = new Image(); i.onload = () => { gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, i); t.ok = true;
+    if (!on) gl.generateMipmap(gl.TEXTURE_2D);
+    const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an && !on) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+    for (const [k, v] of [[gl.TEXTURE_WRAP_S, on ? gl.CLAMP_TO_EDGE : gl.REPEAT], [gl.TEXTURE_WRAP_T, on ? gl.CLAMP_TO_EDGE : gl.REPEAT], [gl.TEXTURE_MIN_FILTER, on ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); build() };
+  i.src = src;
+}
+function pictures(){ if (!gl) return; B.tex = {}; texture('flat'); texture('photo', H.photo); for (const [n, src] of Object.entries(H.tiles || {})) texture(n, src) }
+/* The house itself, without its garden or street: built once. */
+function build(){
+  dirty = true; const own = (H.faces || []).length > 0; if (!own || !gl) return place();
+  const faces = H.faces.filter(q => !/drive|street|joint|bed/.test(q.c)), seen = faces.flatMap(q => q.p), ext = f => [0, 1, 2].map(i => f(...seen.map(p => p[i]))), lo = ext(Math.min), hi = ext(Math.max);
+  cam.c = [(lo[0]+hi[0])/2, hi[1]/2 - .5, 6]; cam.r = Math.max(hi[0]-lo[0], hi[1]*1.3, 8);
+  const by = {};
+  const put = (name, ps, ns, c, uv) => { const v = by[name] ||= []; for (let i = 2; i < ps.length; i++) for (const k of [0, i-1, i]) v.push(...ps[k], ...ns, ...c, ...(uv ? uv[k] : [0, 0])) };
+  for (const f of faces){
+    let n = [0, 0, 0]; for (let i = 2; i < f.p.length; i++) cross(sub(f.p[i-1], f.p[0]), sub(f.p[i], f.p[0])).forEach((v, d) => { n[d] += v }); const l = Math.hypot(...n) || 1; n = n.map(x => x/l);
+    if (f.uv){ put('photo', f.p, n, f.c === 'lit' ? [3, 3, 3] : [1, 1, 1], f.uv); continue }
+    if (!(B.tex[f.c] && B.tex[f.c].ok)){ put('flat', f.p, n, COL[f.c] || COL.wall); continue }
+    // the picture covers 8 units: level lines run level on walls, and along the eave on roofs
+    const g = Math.hypot(n[0], n[2]), [hx, hz] = g > .05 ? [n[0]/g, n[2]/g] : [0, 1], flat = Math.abs(n[1]) > .3;
+    put(f.c, f.p, n, [1, 1, 1], f.p.map(p => [(p[0]*hz - p[2]*hx)/8, (flat ? (p[0]*hx + p[2]*hz)/Math.max(.2, Math.abs(n[1])) : -p[1])/8])) }
+  B.runs = []; const v = []; for (const [name, a] of Object.entries(by)){ B.runs.push([name, v.length/11, a.length/11]); for (const x of a) v.push(x) }
+  tris = v.length/11; gl.bindBuffer(gl.ARRAY_BUFFER, B.f); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+  B.solid = faces.flatMap(f => f.p.slice(2).map((p, i) => [f.p[0], f.p[i+1], p]));
+  shadows(); place();
+}
+/* Every eave line, with or without lights on it. */
+function eaves(){
+  if (!gl) return; const v = [];
+  (H.edges || []).forEach(([a, b], e) => { const c = fix && fix.e === e && fix.end == null ? [1, .79, .24] : [.30, .62, 1], n = Math.max(1, Math.ceil(dist(a, b)/1.5));
+    for (let i = 0; i < n; i++){ const p = mix(a, b, i/n), q = mix(a, b, (i+1)/n); for (const [x, y, k] of [[p, q, 1], [p, q, -1], [q, p, 1], [p, q, 1], [q, p, 1], [q, p, -1]]) v.push(...x, ...y, ...c, k) } });
+  B.ne = v.length/10; gl.bindBuffer(gl.ARRAY_BUFFER, B.e); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
+}
+/* The lights: a small round fitting each, the cable between them, and a lamp for the glow on the walls. */
+let spots = [];
+const same = (a, b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]) < .02;
+function place(){
+  dirty = true; if (!H) return; eaves();
+  spots = H.runs.flatMap(r => r.lights.map((x, j) => ({m: r.mac, j, p: x.p, first: x.new || !j, lamp: r.lamp, inj: x.inj}))).concat(draft ? draft.lights.map((p, j) => ({m: '', j, p, first: !j})) : []);
+  if (!gl) return; const v = [], quad = (ps, n, c) => { for (const k of [0, 1, 2, 0, 2, 3]) v.push(...ps[k], ...n, ...c, 0, 0) };
+  spots.forEach(({p, first, lamp}, s) => { if (lamp) return;
+    for (let i = 0; i < 8; i++){ const [a, b] = [i, i+1].map(j => [p[0] + Math.cos(j*.7854)*.085, p[2] + Math.sin(j*.7854)*.085]), m = i*.7854 + .39; quad([[a[0], p[1]+.02, a[1]], [b[0], p[1]+.02, b[1]], [b[0], p[1]+.10, b[1]], [a[0], p[1]+.10, a[1]]], [Math.cos(m), 0, Math.sin(m)], COL.puck) }
+    const q = !first && spots[s-1].p; if (q) quad([[q[0], q[1]+.085, q[2]], [p[0], p[1]+.085, p[2]], [p[0], p[1]+.105, p[2]], [q[0], q[1]+.105, q[2]]], [0, 0, -1], COL.cable) });
+  B.nfit = v.length/11; gl.bindBuffer(gl.ARRAY_BUFFER, B.g); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
+  const size = Math.ceil(spots.length/(P.K || 1)) || 1; B.lamps = []; for (let i = 0; i < spots.length; i += size){ const q = spots.slice(i, i+size); B.lamps.push({i: q.map((_, k) => i+k), p: q[0].p, round: q[0].lamp}) }
+  nLights = spots.length; gl.bindBuffer(gl.ARRAY_BUFFER, B.lp); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(spots.flatMap(q => q.p)), gl.DYNAMIC_DRAW);
+}
+const at = (pr, n, b, size, stride, off) => { const l = gl.getAttribLocation(pr, n); if (l < 0) return; gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, stride, off) };
+const uni = (pr, n) => gl.getUniformLocation(pr, n);
+/* The house as the sun (or moon) sees it, once per change: what it can't see is in shadow. */
+function shadows(){
+  const Z = SUN.map(v => -v), l = Math.hypot(Z[2], Z[0]), X = [Z[2]/l, 0, -Z[0]/l], Y = cross(Z, X), r = cam.r*.86, c = [cam.c[0], 5, cam.c[2] + 8], dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+  B.sm = new Float32Array([0, 1, 2].flatMap(i => [X[i]/r, Y[i]/r, Z[i]/(r*2), 0]).concat([-dot(X, c)/r, -dot(Y, c)/r, -dot(Z, c)/(r*2), 1]));
+  gl.bindTexture(gl.TEXTURE_2D, B.sh);
+  if (!B.sized){ B.sized = true; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SM, SM, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, B.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, B.sh, 0); const d = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, SM, SM); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d) }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, B.fb); gl.viewport(0, 0, SM, SM); gl.clearColor(1, 1, 1, 1); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(P.s); gl.uniformMatrix4fv(uni(P.s, 'm'), false, B.sm); at(P.s, 'p', B.f, 3, 44, 0); gl.drawArrays(gl.TRIANGLES, 0, tris); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+}
+/* What the lights show: the one you tapped white, peaks red, corners green; under Try a look, the house live. */
+function colours(){
+  const c = new Float32Array(spots.length*3), part = Object.fromEntries(H.runs.map(r => [r.mac, r.parts || []])), px = {}; if (tab === 'looks') H.pixels.forEach(([m, j], i) => { px[m + j] = i });
+  spots.forEach(({m, j, inj}, i) => { let q;
+    if (tab === 'looks'){ const k = px[m + j], n = k == null ? 0 : parseInt(hex.substr(k*6, 6) || '0', 16); q = [(n >> 16)/255, (n >> 8 & 255)/255, (n & 255)/255] }
+    else { const a = part[m] && part[m][j] || []; q = !m ? [.25, .6, 1] : m === mac && j === cur ? [1, 1, 1] : inj ? [1, .25, 1] : (j === 0 && !a.includes('porch')) ? [.2, .75, 1] : a.includes('peak') ? [1, .18, .16] : a.includes('corner') ? [.18, .9, .4] : a.includes('porch') ? [1, .72, .38] : [.80, .55, .28] }
+    c.set(q, i*3) });
+  return c;
+}
+function matrix(w, h){
+  const low = Math.asin(Math.max(-.9, Math.min(0, (.8 - (cam.t || cam.c)[1])*cam.zoom/(cam.r*Math.max(1, 1.62*h/w)*1.26))))*180/Math.PI;   // no lower than the foot of the house
+  cam.pitch = Math.max(low, cam.pitch); const y = cam.yaw*Math.PI/180, x = cam.pitch*Math.PI/180, cy = Math.cos(y), sy = Math.sin(y), cx = Math.cos(x), sx = Math.sin(x);
+  const f = 1/Math.tan(16*Math.PI/180), a = w/h, d0 = cam.r*Math.max(1, 1.62/a)*1.26, d = d0/cam.zoom, [ox, oy, oz] = cam.t || cam.c;
+  // eye space: turn about the house, then tilt; z grows away from the street
+  const X = [cy, 0, sy], Z = [-sy*cx, -sx, cy*cx], Y = [-sy*sx, cx, cy*sx], dot = v => v[0]*ox + v[1]*oy + v[2]*oz;
+  const n = d*.05, F = d0*8, A = (F+n)/(F-n), Bz = -2*F*n/(F-n), tz = d - dot(Z);
+  const out = new Float32Array([0, 1, 2].flatMap(i => [X[i]*f/a, Y[i]*f, Z[i]*A, Z[i]]).concat([-dot(X)*f/a, -dot(Y)*f, tz*A + Bz, tz])); out.eye = [ox, oy, oz].map((v, i) => v - Z[i]*d); Object.assign(out, {X, Y, Z, d, f}); return out;
+}
+const onScreen = (p, w, h) => { const q = [0, 1, 3].map(r => mat[r]*p[0] + mat[4+r]*p[1] + mat[8+r]*p[2] + mat[12+r]); return [(q[0]/q[2]*.5+.5)*w, (.5-q[1]/q[2]*.5)*h] };
+/* Can't p be seen? A light hangs behind its own roof edge, so the edge just above and around it counts as seeing it. */
+const hidden = p => blocked(p) && ![0, 1, 2, 3, 4, 5, 6, 7].some(k => !blocked([p[0] + Math.cos(k*.7854)*.75, p[1] + .62, p[2] + Math.sin(k*.7854)*.75], .3));
+function blocked(p, gap = 1.3){
+  if (!B.solid) return false; const e = mat.eye, full = Math.hypot(...sub(p, e)), d = sub(p, e).map(v => v/full);
+  return B.solid.some(([a, b, c]) => { const u = sub(b, a), v = sub(c, a), h = cross(d, v), det = u[0]*h[0] + u[1]*h[1] + u[2]*h[2]; if (Math.abs(det) < 1e-7) return false;
+    const s = sub(e, a), x = (s[0]*h[0] + s[1]*h[1] + s[2]*h[2])/det; if (x < 0 || x > 1) return false; const q = cross(s, u), y = (d[0]*q[0] + d[1]*q[1] + d[2]*q[2])/det; if (y < 0 || x + y > 1) return false;
+    const t = (v[0]*q[0] + v[1]*q[1] + v[2]*q[2])/det; return t > .1 && t < full - gap });
+}
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v)*t), dist = (a, b) => Math.hypot(...sub(a, b)), stage = () => [$('gl').clientWidth, $('gl').clientHeight];
+/* The light under the finger. */
+function lightAt(x, y, near){ const [w, h] = stage(); let best = null; for (const s of spots){ if (!s.m) continue; const [a, b] = onScreen(s.p, w, h), d = Math.hypot(a-x, b-y); if (d < near && !hidden(s.p)){ near = d; best = s } } return best }
+/* The place on a roof edge under the finger: {e: which edge, t: how far along it, p}. Corners pull a little. */
+function edgeAt(x, y, near, snap){
+  const [w, h] = stage(), tries = []; near = Math.max(near, 1.2*mat.f/mat.d*h/2);   // zoomed in, the whole depth of the roof edge counts
+  (H.edges || []).forEach(([a, b], e) => { let bt = 0, bd = 1e9; const n = Math.ceil(dist(a, b)*3), look = t => { const p = mix(a, b, t), q = mat[3]*p[0] + mat[7]*p[1] + mat[11]*p[2] + mat[15]; if (q < .1) return; const [u, v] = onScreen(p, w, h), d = Math.hypot(u-x, v-y); if (d < bd){ bd = d; bt = t } };
+    for (let i = 0; i <= n; i++) look(i/n); const c = bt; for (let i = -10; i <= 10; i++) look(Math.max(0, Math.min(1, c + i/n/10)));
+    if (snap) for (const t of [0, 1]){ const [u, v] = onScreen(mix(a, b, t), w, h); if (Math.hypot(u-x, v-y) < 14){ bt = t; bd -= 6 } }
+    if (bd < near) tries.push([bd, {e, t: bt, p: mix(a, b, bt)}]) });
+  tries.sort((a, b) => a[0] - b[0]); const ok = tries.find(q => !hidden(q[1].p)); return ok ? ok[1] : null;
+}
+/* The nearest place on any roof edge to a point of the house. */
+function onEdge(p){ let best = p, d = 1e9; for (const [a, b] of H.edges || []){ const u = sub(b, a), l = u[0]**2 + u[1]**2 + u[2]**2, t = Math.max(0, Math.min(1, ((p[0]-a[0])*u[0] + (p[1]-a[1])*u[1] + (p[2]-a[2])*u[2])/l)), q = mix(a, b, t); if (dist(p, q) < d){ d = dist(p, q); best = q } } return best }
+/* The way along the roof edges from A to B, corner by corner; null when they are on different roofs. */
+function way(A, B){
+  if (A.e === B.e) return [A.p, B.p]; const key = p => p.map(v => v.toFixed(2)).join(), go = {}, link = (p, q) => { (go[key(p)] ||= []).push(q); (go[key(q)] ||= []).push(p) };
+  H.edges.forEach(([a, b], e) => { const on = [A, B].filter(q => q.e === e).sort((p, q) => p.t - q.t).map(q => q.p), c = [a, ...on, b]; for (let i = 1; i < c.length; i++) if (dist(c[i-1], c[i]) > .02) link(c[i-1], c[i]); else go[key(c[i])] = go[key(c[i-1])] = (go[key(c[i-1])] || go[key(c[i])] || []) });
+  const len = {[key(A.p)]: 0}, from = {}, todo = [A.p], end = key(B.p);
+  while (todo.length){ todo.sort((p, q) => len[key(p)] - len[key(q)]); const p = todo.shift(), k = key(p); if (k === end) break; for (const q of go[k] || []){ const l = len[k] + dist(p, q), n = key(q); if (len[n] == null || l < len[n] - 1e-6){ len[n] = l; from[n] = p; todo.push(q) } } }
+  if (len[end] == null) return null; const out = [B.p]; let p = B.p; while (key(p) !== key(A.p)){ p = from[key(p)]; out.unshift(p) } return out;
+}
+/* A light every so many inches along a path (a unit of the house is 15 inches). */
+const inches = () => { let v = 20; try { v = +localStorage.getItem('house.inches') || 20 } catch (_) {} return v };
+function along(path, gap = inches()/15){ const out = [path[0]]; let need = gap; for (let i = 1; i < path.length; i++){ const a = path[i-1], b = path[i], l = dist(a, b); let at = need; while (at <= l + 1e-6){ out.push(mix(a, b, at/l)); at += gap } need = at - l } return out.map(p => p.map(v => +v.toFixed(3))) }
+
+/* Every change goes through here: shown at once, kept on the lights' computer, and one Undo away. */
+const past = []; let sent = 0, kept = null;
+const snap = () => JSON.stringify([mac, cur, H.runs.map(q => [q.mac, q.lights]), H.edges || [], H.lines || []]);
+const remember = q => { past.push(q || snap()); if (past.length > 100) past.shift() };
+async function change(next, sel = cur){ remember(); await keep(next, sel) }
+async function keep(next, sel){
+  run().lights = next; run().parts = []; cur = Math.min(sel, next.length - 1); unsaved = true; place(); drawEdit(); shine();
+  const me = ++sent, v = await post('house/lights', {mac, lights: next}); if (v && me === sent){ setH(v); place(); drawEdit() } }
+$('undo').onclick = () => { if (draft) return dropPoint(); const q = past.pop(); if (q) back(JSON.parse(q)) };
+async function back([m, c, runs, edges, lines]){
+  if (JSON.stringify([edges, lines]) !== JSON.stringify([H.edges || [], H.lines || []])) await keepEdges(edges, lines);
+  for (const [k, L] of runs) if (JSON.stringify(L) !== JSON.stringify(H.runs.find(q => q.mac === k).lights)){ mac = k; await keep(L, fix ? -1 : c) }
+  mac = m; if (fix){ fix.e = -1; fix.end = null } drawEdit(); place() }
+const copy = () => list().map(x => ({...x}));
+function add(after){                                 // halfway to its neighbour, or one spacing further on at the end of a line
+  const L = copy(), x = L[cur], o = after ? L[cur+1] : L[cur-1], joined = after ? o && !o.new : o && !x.new; let p;
+  if (joined) p = onEdge(mix(x.p, o.p, .5)); else { const b = after ? !x.new && L[cur-1] : L[cur+1] && !L[cur+1].new && L[cur+1]; const u = b ? sub(x.p, b.p) : [1, 0, 0], l = Math.hypot(...u) || 1; p = onEdge(x.p.map((v, i) => v + u[i]/l*inches()/15)); if (dist(p, x.p) < .3) p = onEdge(x.p.map((v, i) => v - u[i]/l*.6)) }
+  const n = {p: p.map(v => +v.toFixed(3))}; if (!after && x.new){ n.new = true; delete x.new } L.splice(after ? cur+1 : cur, 0, n); change(L, after ? cur+1 : cur) }
+function del(){ const L = copy(), [x] = L.splice(cur, 1); if (x.new && L[cur] && !L[cur].new) L[cur].new = true; change(L, Math.min(cur, L.length-1)) }
+function slide(d){                                   // toward the light before (-1) or after (+1)
+  const L = copy(), x = L[cur], joined = d > 0 ? L[cur+1] && !L[cur+1].new : L[cur-1] && !x.new, o = joined ? L[cur+d] : (d > 0 ? !x.new && L[cur-1] : L[cur+1] && !L[cur+1].new && L[cur+1]); if (!o) return;
+  const u = sub(o.p, x.p), l = Math.hypot(...u) || 1, k = (joined ? 1 : -1)*2/15/l; x.p = onEdge(x.p.map((v, i) => v + u[i]*k)).map(v => +v.toFixed(3)); change(L) }
+function choose(j){ cur = j; if (j < 0 && isLamp()) mac = strand(); $('say').textContent = say(); drawEdit(); isLamp() || shine(); dirty = true }
+
+/* Shine the chosen light on the real house. */
+let turns = Promise.resolve();
+function shine(on = walking){
+  const was = walking, at = on && cur >= 0 ? run().bulbs[cur] : null; if (!on && !was) return turns;
+  if (on && cur >= 0 && at == null) toast(`Your box only has ${run().bulbs.length} lights`);
+  walking = at != null; if (was !== walking) drawEdit(); const b = walking ? {action: 'start', mac, at} : {action: 'stop'};
+  return turns = turns.then(() => post('house/walk', b)).then(w => { if (!w && b.at != null && walking){ walking = false; drawEdit() } }) }   // one after the other, in the order you tapped
+
+/* Drawing: tap where a line starts, then along it; the lights follow the roof edge. */
+function startDraw(){ if (!(H.edges || []).length) return toast('Load your 3D house first'); cur = -1; draft = {stops: [], paths: [], lights: []}; $('say').textContent = say(); drawEdit(); place() }
+function redo(hover){ const paths = hover ? [...draft.paths, hover] : draft.paths, all = paths.flatMap((q, i) => i ? q.slice(1) : q); draft.lights = all.length > 1 ? along(all) : draft.stops.length ? [draft.stops[0].p] : []; place() }
+function tapDraw(x, y){
+  const q = edgeAt(x, y, 40, true); if (!q) return toast('Tap on a roof edge');
+  if (draft.stops.length){ const w = way(draft.stops[draft.stops.length-1], q); if (!w) return toast('That is a different roof. Press Done, then draw a new line there.'); if (dist(w[0], w[w.length-1]) < .3) return; draft.paths.push(w) }
+  draft.stops.push(q); redo(); $('say').textContent = say(); drawEdit() }
+function dropPoint(){ draft.stops.pop(); draft.paths.pop(); redo(); $('say').textContent = say(); drawEdit() }
+function endDraw(save){ const L = draft.lights; draft = null; if (save && L.length > 1) change([...copy(), ...L.map((p, i) => i ? {p} : {p, new: true})], -1); else { place(); drawEdit() } $('say').textContent = say() }
+
+/* Moving the eave lines themselves. */
+const corners = () => { const out = []; for (const e of H.edges || []) for (const c of e) if (!out.some(q => same(q, c))) out.push(c); return out };
+async function keepEdges(edges, lines){ MODEL.moved = true; MODEL.edges = H.edges = edges; MODEL.lines = H.lines = lines; place(); await post('house/edges', {edges, lines}) }
+function fixMode(on){ fix = on ? {e: -1, end: null, add: false, start: null} : null; cur = -1; shine(false); $('say').textContent = say(); drawEdit(); place() }
+/* Where the finger points: a point on a flat sheet through p that faces the way you are looking. */
+function sheet(x, y, p){
+  const [w, h] = stage(), a = (2*x/w - 1)*w/h/mat.f, b = (1 - 2*y/h)/mat.f, d = mat.Z.map((v, i) => v + mat.X[i]*a + mat.Y[i]*b), k = cam.pitch > 35 ? 1 : Math.abs(cam.yaw) > 45 ? 0 : 2;
+  const t = (p[k] - mat.eye[k])/d[k]; return mat.eye.map((v, i) => i === k ? p[k] : v + d[i]*t) }
+/* The corner, or else the line, under the finger. */
+function eaveAt(x, y){
+  const [w, h] = stage(); let best = null, bd = 24; const near = (p, far) => { const [a, b] = onScreen(p, w, h); return Math.hypot(a-x, b-y) + (far && hidden(p) ? 10 : 0) };
+  H.edges.forEach((q, e) => q.forEach((p, end) => { const d = near(p, true); if (d < bd){ bd = d; best = {e, end, p} } })); if (best) return best; bd = 16;
+  H.edges.forEach(([a, b], e) => { const n = Math.ceil(dist(a, b)*4); for (let i = 1; i < n; i++){ const p = mix(a, b, i/n), d = near(p); if (d < bd && !hidden(p)){ bd = d; best = {e, end: null, p} } } }); return best }
+/* The same lines with the chosen corner or line moved by u; whatever is joined to it, and every light on it, comes along. */
+function pushed(from, sel, u){
+  const pick = sel.end == null ? from.edges[sel.e] : [from.edges[sel.e][sel.end]], to = p => pick.some(q => same(p, q)) ? p.map((v, i) => +(v + u[i]).toFixed(3)) : p;
+  const edges = from.edges.map(q => q.map(to)), carry = p => { let bd = .3, out = p; from.edges.forEach(([a, b], e) => { const v = sub(b, a), l = v[0]**2 + v[1]**2 + v[2]**2 || 1, t = Math.max(0, Math.min(1, ((p[0]-a[0])*v[0] + (p[1]-a[1])*v[1] + (p[2]-a[2])*v[2])/l)), d = dist(p, mix(a, b, t)); if (d < bd - 1e-6){ bd = d; out = mix(edges[e][0], edges[e][1], t).map((q, i) => +(q + p[i] - mix(a, b, t)[i]).toFixed(3)) } }); return out };
+  return {edges, lines: from.lines.map(q => q.map(carry)), runs: from.runs.map(L => L.map(x => ({...x, p: carry(x.p)})))} }
+const now = () => ({edges: H.edges, lines: H.lines || [], runs: H.runs.map(q => q.lights)});
+const show = m => { H.edges = m.edges; H.lines = m.lines; H.runs.forEach((q, i) => { q.lights = m.runs[i] }); place() };
+async function settle(before){                         // send what changed
+  const old = JSON.parse(before); await keepEdges(H.edges, H.lines); const m = mac;
+  for (const q of H.runs) if (JSON.stringify(q.lights) !== JSON.stringify(old[2].find(o => o[0] === q.mac)[1])){ mac = q.mac; await keep(q.lights, -1) } mac = m; drawEdit(); place() }
+function shove(u){ if (!fix || fix.e < 0) return; const b = snap(); remember(b); show(pushed(now(), fix, u)); settle(b) }
+/* Put a corner in a line at p: two lines that still meet there. */
+function breakLine(e, p){ const [a, b] = H.edges[e], v = sub(b, a), l = v[0]**2 + v[1]**2 + v[2]**2 || 1, t = ((p[0]-a[0])*v[0] + (p[1]-a[1])*v[1] + (p[2]-a[2])*v[2])/l;
+  if (t*Math.sqrt(l) < .3 || (1-t)*Math.sqrt(l) < .3) return null; const c = mix(a, b, t).map(q => +q.toFixed(3)); return {c, edges: [...H.edges.slice(0, e), [a, c], [c, b], ...H.edges.slice(e+1)]} }
+/* The spot on the house under the finger, a hair off the wall. */
+function onWall(x, y){
+  const [w, h] = stage(), a = (2*x/w - 1)*w/h/mat.f, b = (1 - 2*y/h)/mat.f, d = mat.Z.map((v, i) => v + mat.X[i]*a + mat.Y[i]*b); let t0 = 1e9;
+  for (const [p, q, r] of B.solid || []){ const u = sub(q, p), v = sub(r, p), k = cross(d, v), det = u[0]*k[0] + u[1]*k[1] + u[2]*k[2]; if (Math.abs(det) < 1e-9) continue; const s = sub(mat.eye, p), m = (s[0]*k[0] + s[1]*k[1] + s[2]*k[2])/det; if (m < 0 || m > 1) continue;
+    const g = cross(s, u), n = (d[0]*g[0] + d[1]*g[1] + d[2]*g[2])/det; if (n < 0 || m + n > 1) continue; const t = (v[0]*g[0] + v[1]*g[1] + v[2]*g[2])/det; if (t > .1 && t < t0) t0 = t }
+  return t0 > 1e8 ? null : mat.eye.map((v, i) => +(v + d[i]*(t0 - .12)).toFixed(3)) }
+function tapFix(x, y){
+  const q = eaveAt(x, y);
+  if (!fix.add){ fix.e = q ? q.e : -1; fix.end = q ? q.end : null; fix.p = q ? q.p : null }
+  else { let p = q && q.end != null ? q.p : q ? null : onWall(x, y);
+    if (q && q.end == null){ const k = breakLine(q.e, q.p); if (!k) return; remember(); keepEdges(k.edges, H.lines || []); p = k.c }      // on a line: the two get a corner in common
+    if (!p) return toast('Tap on the house');
+    if (!fix.start) fix.start = p; else if (dist(p, fix.start) > .5){ remember(); keepEdges([...H.edges, [fix.start, p]], H.lines || []); fix = {e: H.edges.length-1, end: null, add: false, start: null} } }
+  $('say').textContent = say(); drawEdit(); place() }
+
+const say = () => lamp ? (lamp.mac ? 'Tap the house where this light hangs.' : 'Pick the light to add.') : fix ? (fix.add ? (fix.start ? 'Now tap where the new line ends.' : 'Tap where the new line starts.') : 'Drag a round corner, or drag a line.') : tab === 'looks' ? 'What the house is showing now.' : draft ? (draft.stops.length ? 'Now tap where the line ends. Keep tapping to go further.' : 'Tap the roof edge where the first light is.') : cur >= 0 ? 'Drag the white light to move it. Nothing else moves.' : list().length ? 'Tap a light to move it, delete it or add one next to it.' : 'Press Draw a line of lights to begin.';
+function draw(){
+  requestAnimationFrame(draw);
+  if (!dirty || !H) return; dirty = false;
+  const cv = $('gl'), dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+  mat = matrix(w, h);
+  const ring = $('ring'), pop = $('pop'), L = list(), p = tab === 'edit' && !draft && !fix && L[cur] && L[cur].p; ring.hidden = !p; pop.hidden = !p || drag || isLamp();
+  $('tags').innerHTML = fix ? corners().map(c => { const [x, y] = onScreen(c, w, h), on = fix.end != null ? same(H.edges[fix.e][fix.end], c) : fix.start && same(fix.start, c); return `<i class="${on ? 'on' : hidden(c) ? 'far' : ''}" style="left:${x}px;top:${y}px"></i>` }).join('') : !p ? '' : [-1, 0, 1].filter(d => L[cur+d]).map(d => { const [x, y] = onScreen(L[cur+d].p, w, h); return `<span style="left:${x}px;top:${y}px">${cur+d+1}</span>` }).join('');
+  if (p){ const [x, y] = onScreen(p, w, h); ring.style.left = x + 'px'; ring.style.top = y + 'px';
+    if (!pop.hidden){ const q = pop.offsetWidth/2 + 6; pop.style.left = Math.max(q, Math.min(w - q, x)) - pop.offsetWidth/2 + 'px'; pop.style.top = (y > 90 ? y - 78 : y + 40) + 'px' } }
+  if (!gl || !B.runs || !B.lamps) return;
+  if (cv.width !== Math.round(w*dpr) || cv.height !== Math.round(h*dpr)){ cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr) }
+  const cols = colours(), U = n => uni(P.f, n);
+  gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+  gl.useProgram(P.f); gl.uniformMatrix4fv(U('m'), false, mat); gl.uniformMatrix4fv(U('sm'), false, B.sm); at(P.f, 'p', B.f, 3, 44, 0); at(P.f, 'n', B.f, 3, 44, 12); at(P.f, 'c', B.f, 3, 44, 24); at(P.f, 'u', B.f, 2, 44, 36);
+  // the house goes back as far as its lights do, then fades into the page; all of it shows while drawing
+  const back = draft || fix ? (H.edges || []).flat().map(q => q[2]) : spots.length ? spots.map(q => q.p[2]) : (H.lines || []).flat().map(q => q[2]); const rear = back.length ? Math.max(...back) + 1.5 : 1e4; gl.uniform1f(U('rear'), rear);
+  gl.uniform1f(U('day'), cam.day); for (const [n, v] of [['eye', mat.eye], ['sun', SUN]]) gl.uniform3fv(U(n), v);
+  if (P.K){ const d = new Float32Array(P.K*8);
+    B.lamps.forEach((q, j) => { d[(P.K+j)*4+3] = q.round ? 1 : 0; for (let k = 0; k < 3; k++){ d[j*4+k] = q.p[k]; for (const i of q.i) d[(P.K+j)*4+k] += cols[i*3+k]**2/q.i.length } });
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, B.lamp ||= gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, P.K, 2, 0, gl.RGBA, gl.FLOAT, d);
+    for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.uniform1i(U('lamp'), 2); gl.uniform1f(U('num'), B.lamps.length) }
+  gl.uniform1i(U('x'), 0); gl.uniform1i(U('sh'), 1); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, B.sh); gl.activeTexture(gl.TEXTURE0);
+  for (const [name, a, n] of B.runs){ gl.uniform1f(U('under'), +(name === 'roof')); gl.bindTexture(gl.TEXTURE_2D, B.tex[name]); gl.drawArrays(gl.TRIANGLES, a, n) }
+  gl.bindTexture(gl.TEXTURE_2D, B.tex.flat); for (const [n, k, o] of [['p', 3, 0], ['n', 3, 12], ['c', 3, 24], ['u', 2, 36]]) at(P.f, n, B.g, k, 44, o); gl.drawArrays(gl.TRIANGLES, 0, B.nfit);
+  if (tab === 'edit' && B.ne){
+    gl.useProgram(P.e); gl.uniformMatrix4fv(uni(P.e, 'm'), false, mat); for (const [n, k, o] of [['p', 3, 0], ['o', 3, 12], ['c', 3, 24], ['s', 1, 36]]) at(P.e, n, B.e, k, 40, o);
+    const wide = fix ? 2.2 : draft ? 1.8 : 1.1; gl.uniform2f(uni(P.e, 'px'), 2*wide/w, 2*wide/h); gl.uniform1f(uni(P.e, 'b'), .012/mat.d); gl.uniform1f(uni(P.e, 'rear'), rear);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    if (fix){ gl.disable(gl.DEPTH_TEST); gl.uniform1f(uni(P.e, 'a'), .22); gl.drawArrays(gl.TRIANGLES, 0, B.ne); gl.enable(gl.DEPTH_TEST) }   // the ones behind something, faintly, so they can be pulled out
+    gl.uniform1f(uni(P.e, 'a'), fix || draft ? .95 : .6); gl.drawArrays(gl.TRIANGLES, 0, B.ne); gl.depthMask(true) }
+  gl.bindBuffer(gl.ARRAY_BUFFER, B.lc); gl.bufferData(gl.ARRAY_BUFFER, cols, gl.DYNAMIC_DRAW);
+  gl.useProgram(P.l); gl.uniformMatrix4fv(gl.getUniformLocation(P.l, 'm'), false, mat); at(P.l, 'p', B.lp, 3, 0, 0); at(P.l, 'c', B.lc, 3, 0, 0);
+  gl.uniform1f(uni(P.l, 'b'), .012/mat.d);      // clear of its own fitting, but never through a roof
+  gl.enable(gl.BLEND); gl.depthMask(false); const S = cv.height/Math.tan(16*Math.PI/180);
+  for (const [k, s] of [[1, 1.5], [0, tab === 'edit' ? .40 : .34]]){ gl.blendFunc(k ? gl.ONE : gl.ONE, k ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(gl.getUniformLocation(P.l, 'k'), k); gl.uniform1f(gl.getUniformLocation(P.l, 's'), S*s*.5); gl.drawArrays(gl.POINTS, 0, nLights) }
+  gl.depthMask(true);
+}
+new ResizeObserver(() => { dirty = true }).observe($('gl'));
+let drag = false;
+{ const pts = new Map(); let pinch = 0, moved = 0, hold = null; const cv = $('gl');
+  const turn = (dx, dy) => { cam.yaw = Math.max(-80, Math.min(80, cam.yaw + dx)); cam.pitch = Math.max(-65, Math.min(70, cam.pitch + dy)); dirty = true; viewUI() };
+  const pan = (dx, dy) => { if (!mat) return; const k = 2*mat.d/mat.f/cv.clientHeight, t = cam.t || cam.c; cam.t = t.map((v, i) => Math.max(cam.c[i]-40, Math.min(cam.c[i]+40, v - (mat.X[i]*dx - mat.Y[i]*dy)*k))); cam.t[1] = Math.max(.5, cam.t[1]); dirty = true; viewUI() };
+  const zoom = (f, x = cv.clientWidth/2, y = cv.clientHeight/2) => { const z = Math.max(.6, Math.min(16, cam.zoom*f)), k = 1 - cam.zoom/z; pan((cv.clientWidth/2 - x)*k, (cv.clientHeight/2 - y)*k); cam.zoom = z; if (z <= 1) cam.t = null; dirty = true };   // what is under the finger stays there
+  document.querySelectorAll('#zoom button').forEach(b => b.onclick = () => { const p = tab === 'edit' && list()[cur]; if (p && +b.dataset.z > 1 && cam.zoom < 2.5) zoomTo(p.p, 4); else zoom(+b.dataset.z) });
+  const gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0]-b[0], a[1]-b[1]) };
+  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0;
+    if (pts.size === 2){ pinch = gap(); drop(); return }
+    if (tab !== 'edit' || draft || lamp || e.button) return; if (fix){ const q = !fix.add && eaveAt(e.offsetX, e.offsetY); if (q) hold = {...q, eave: true, from: now(), at: sheet(e.offsetX, e.offsetY, q.p), before: snap()}; return } const s = lightAt(e.offsetX, e.offsetY, 24); if (s && (s.m === mac && s.j === cur || cam.zoom > 1.8)) hold = s };
+  cv.onpointermove = e => { const o = pts.get(e.pointerId);
+    if (!o){ if (draft && draft.stops.length && e.pointerType === 'mouse'){ const q = edgeAt(e.offsetX, e.offsetY, 40, true); redo(q && way(draft.stops[draft.stops.length-1], q)) } return }
+    const dx = e.clientX-o[0], dy = e.clientY-o[1]; pts.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy);
+    if (pts.size === 2){ const g = gap(), r = cv.getBoundingClientRect(), c = [...pts.values()].reduce((a, q) => [a[0] + q[0]/2, a[1] + q[1]/2], [-r.x, -r.y]); zoom(g/pinch, ...c); pinch = g; return pan(dx/2, dy/2) }
+    if (hold && hold.eave){ if (moved < 5) return; if (!drag){ drag = true; fix.e = hold.e; fix.end = hold.end }
+      let u = sub(sheet(e.offsetX, e.offsetY, hold.p), hold.at); if (u.some(v => !isFinite(v) || Math.abs(v) > 60)) return;
+      if (hold.end != null){ const [w, h] = stage(), to = corners().find(c => !hold.from.edges.flat().some(q => same(q, hold.p) && same(q, c)) && hold.from.edges.flat().some(q => same(q, c)) && !hidden(c) && Math.hypot(...onScreen(c, w, h).map((v, i) => v - [e.offsetX, e.offsetY][i])) < 12); if (to) u = sub(to, hold.p) }   // let go on another corner to join them
+      return show(pushed(hold.from, hold, u)) }
+    if (hold){ if (moved < 5) return; if (!drag){ drag = true; if (hold.m !== mac || hold.j !== cur){ mac = hold.m; choose(hold.j) } remember() }
+      const wall = isLamp() && onWall(e.offsetX, e.offsetY), q = isLamp() ? wall && {p: wall} : edgeAt(e.offsetX, e.offsetY, 90); if (q){ run().lights = list().map((x, j) => j === cur ? {...x, p: q.p.map(v => +v.toFixed(3))} : x); place() } return }
+    if (e.shiftKey || e.buttons & 6) return pan(dx, dy); const slow = Math.min(1, 1.6/cam.zoom + .2); turn(dx*-.3*slow, dy*.25*slow) };
+  cv.oncontextmenu = e => e.preventDefault();
+  const drop = () => { if (drag && hold && hold.eave) show(hold.from); drag = false; hold = null };
+  cv.onpointercancel = e => { pts.delete(e.pointerId); drop() };
+  cv.onpointerup = e => { const two = pts.size > 1; pts.delete(e.pointerId); if (drag){ drag = false; const q = hold; hold = null; if (q && q.eave){ remember(q.before); return settle(q.before) } return keep(copy(), cur) } hold = null; if (moved > 8 || two || tab !== 'edit') return;
+    if (lamp) return tapLamp(e.offsetX, e.offsetY); if (fix) return tapFix(e.offsetX, e.offsetY); if (draft) return tapDraw(e.offsetX, e.offsetY); const s = lightAt(e.offsetX, e.offsetY, 26); if (s){ if (s.m !== mac && walking) shine(false); mac = s.m } choose(s ? s.j : -1) };
+  cv.addEventListener('wheel', e => { if (VIEW) return; e.preventDefault(); zoom(Math.exp(-e.deltaY*.0014), e.offsetX, e.offsetY) }, {passive: false}); }
+function zoomTo(p, z){ cam.t = [...p]; cam.zoom = z; if (cam.pitch > 2) cam.pitch = -8; dirty = true; viewUI() }
+document.querySelectorAll('#pop button').forEach(b => b.onclick = () => ({before: () => add(false), after: () => add(true), del})[b.dataset.p]());
+function viewUI(v = ''){ document.querySelectorAll('#views [data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)) }
+$('day').onclick = e => { cam.day = +!cam.day; e.target.setAttribute('aria-pressed', !!cam.day); dirty = true };
+document.querySelectorAll('#views [data-v]').forEach(b => b.onclick = () => { const [y, p, z] = b.dataset.v.split(',').map(Number), at = tab === 'edit' && list()[cur] && list()[cur].p;
+  Object.assign(cam, {yaw: y, pitch: p, zoom: z, t: z > 1 ? at || [cam.c[0] - 2, cam.c[1] + 1.5, -4] : null}); dirty = true; viewUI(b.dataset.v) });
+
+/* ------------------------------------------------------------------ words */
+const icon = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+
+/* ------------------------------------------------------------------ Lights: the panel */
+/* Porch lights: single bulbs (Govee H6008 and the like). Over the home network when the bulb has LAN Control,
+   else (last resort) through Govee's own cloud. */
+async function lampAdd(){
+  cur = -1; lamp = {step: 'lan'}; $('say').textContent = say(); drawEdit(); const me = lamp, r = await post('run/find-bulbs'); if (lamp !== me) return;
+  lamp = {step: 'near', found: r ? r.bulbs : [], r}; drawEdit() }
+async function lampCloud(){
+  cur = -1; lamp = {step: 'look'}; $('say').textContent = say(); drawEdit(); const f = await get('fourth').catch(() => null); if (!lamp) return;
+  if (!f || !f.cloud.key_set){ lamp = {step: 'key'}; return drawEdit() }
+  const r = await post('cloud/devices'); if (!lamp) return; lamp = {step: 'pick', found: r ? r.devices.filter(d => !d.segments && !H.runs.some(q => q.mac === d.device)) : []}; drawEdit() }
+async function lampTake(d, near){
+  d.device ||= d.mac;
+  if (!await post('run/add', {mac: d.device, count: 1, where: 'porch', name: d.name, ...(near ? {output: 'lan'} : {output: 'cloud', cloud: {sku: d.sku, device: d.device, segments: 0}})})) return;
+  const v = await get('house').catch(() => null); if (v){ setH(v); mac = d.device; lamp = {mac} ; place(); $('say').textContent = say(); drawEdit() } }
+function nearBulbs(el, d){
+  const n = d.found ? d.found.length : 0, r = d.r || {}, add = (q, i) => `<button class="wide big" data-g="${i}">${icon(X.plus)}<span>${esc(q.name)} <small style="color:var(--dim)">${esc(q.sku)}</small></span></button>`;
+  el.innerHTML = `<h2>Add a porch light</h2>` + (d.step === 'lan' ? '<p class="help">Asking every device on your Wi-Fi. This takes about 5 seconds…</p>' : n ? `<p class="help">These bulbs answer on your own Wi-Fi, no Govee account needed:</p>${d.found.map(add).join('')}`
+    : `<p class="help"><b>No bulb answered</b>${r.boxes ? `, but ${r.boxes} other Govee ${r.boxes === 1 ? 'light' : 'lights'} did, so the network is fine` : ''}. Asked ${r.asked || 0} addresses.${r.unknown && r.unknown.length ? ` Something at ${esc(r.unknown.join(', '))} answered without saying what it is.` : ''}</p>
+      <ol class="how"><li>In the Govee Home app, open the <b>bulb</b> and tap the gear.</li><li>Update its <b>firmware</b> if it offers one.</li><li>Turn on <b>LAN Control</b>. Do this for each bulb.</li><li>Come back and press Look again.</li></ol><p class="help">No LAN Control switch there? If the same page has <b>Matter</b>, that is another local way in, but this app can't use it yet.</p>`)
+    + (d.step === 'lan' ? '' : '<button class="wide big main" id="lan2">Look again</button><button class="wide" id="lc">Last resort: use Govee\'s cloud</button>') + '<button class="wide" id="lx">Cancel</button>' }
+function lampPlace(m){ if (list().length === 0 || m !== mac) mac = m; cur = -1; lamp = {mac: m}; $('say').textContent = say(); drawEdit() }
+function tapLamp(x, y){ if (!lamp.mac) return; const p = onWall(x, y); if (!p) return toast('Tap on the house'); mac = lamp.mac; lamp = null; change([{p, new: true}], 0).then(() => { $('say').textContent = say() }) }
+function lampEnd(){ lamp = null; mac = strand(); $('say').textContent = say(); drawEdit() }
+async function lampGone(){ const m = mac; if (!await post('run/remove', {mac: m})) return; past.length = 0; const v = await get('house').catch(() => null); if (v){ setH(v); cur = -1; mac = strand(); unsaved = true; place(); $('say').textContent = say(); drawEdit() } }
+const X = {prev: 'm15 5-7 7 7 7', next: 'm9 5 7 7-7 7', plus: 'M12 5v14M5 12h14', bin: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6', pen: 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3', up: 'M12 16V4m-5 5 5-5 5 5M4 20h16'};
+const lines = () => { const out = []; list().forEach((x, j) => { if (!out.length || x.new) out.push([]); out[out.length-1].push(j) }); return out };
+function drawEdit(){
+  $('undo').disabled = !(draft ? draft.stops.length : past.length); $('use').textContent = unsaved ? 'Save to my lights' : 'Saved'; $('use').disabled = !unsaved;
+  if (tab !== 'edit') return; const el = $('t-edit'), r = run(), top = el.scrollTop, on = (i, f) => { if ($(i)) $(i).onclick = f };
+  if (!r){ el.innerHTML = '<h2>No lights yet</h2><p class="help">Add your light boxes in the app first, then come back here.</p>'; return }
+  const L = r.lights, box = r.bulbs.length, x = L[cur], open = !!el.querySelector('.lines[open]');
+  if (draft){
+    el.innerHTML = `<h2>Draw a line of lights</h2><ol class="how"><li>Tap the roof edge where the <b>first light</b> is.</li><li>Tap where the lights <b>end</b>. They follow the roof edge, over peaks and round corners.</li><li>Keep tapping if the line goes on. When the cable jumps to another roof, press Done and draw a new line.</li></ol>
+      <p class="count">${draft.lights.length > 1 ? `${draft.lights.length} lights in this line` : draft.stops.length ? 'Start set' : 'No points yet'}</p>
+      <button class="wide big main" id="done" ${draft.paths.length ? '' : 'disabled'}>Done</button><button class="wide" id="cancel">Cancel</button>`;
+    on('done', () => endDraw(true)); on('cancel', () => endDraw(false)); return }
+  if (lamp){
+    const d = lamp; el.innerHTML = d.mac ? `<h2>${esc(r.name)}</h2><p class="help">Tap the lantern on the house. You can drag it afterwards.</p><button class="wide" id="lx">Not now</button>`
+      : `<h2>Add a porch light</h2>${d.step === 'key' ? `<p class="help">This way goes through Govee's cloud, so the app needs your Govee key once. The bulb then changes only a few times a minute. In the Govee Home app: your profile, the gear, <b>Apply for API Key</b>. Govee emails it to you.</p><input id="lk" type="password" autocomplete="off" aria-label="Govee API key" placeholder="Paste the key here"><button class="wide big main" id="ls">Save the key</button>`
+        : d.step === 'look' ? '<p class="help">Looking in your Govee account…</p>' : d.found.length ? `<p class="help">Bulbs in your Govee account:</p>${d.found.map((q, i) => `<button class="wide big" data-g="${i}">${icon(X.plus)}<span>${esc(q.name)} <small style="color:var(--dim)">${esc(q.sku)}</small></span></button>`).join('')}` : '<p class="help">No more bulbs found in your Govee account. Set them up in the Govee Home app first.</p>'}<button class="wide" id="lx">Cancel</button>`;
+    if (d.step === 'near' || d.step === 'lan') nearBulbs(el, d);
+    on('lan2', lampAdd); on('lc', lampCloud); on('lx', lampEnd); on('ls', async () => { const k = $('lk').value.trim(); if (k && await post('cloud/key', {key: k})) lampCloud() }); el.querySelectorAll('[data-g]').forEach(b => b.onclick = () => lampTake(d.found[+b.dataset.g], d.step === 'near')); return }
+  if (fix){
+    const q = H.edges[fix.e], what = !q ? '' : fix.end == null ? 'This line' : 'This corner', two = 2/15, dirs = [['up', 'Up', [0, two, 0]], ['down', 'Down', [0, -two, 0]], ['left', 'Left', [-two, 0, 0]], ['right', 'Right', [two, 0, 0]], ['front', 'To the street', [0, 0, -two]], ['rear', 'To the back', [0, 0, two]]];
+    el.innerHTML = `<h2>Add, split or remove eave lines</h2>${fix.add ? `<p class="help">${fix.start ? 'Tap where the new line ends.' : 'Tap the house where the new line starts. Tap a corner or another line to join it there.'}</p><button class="wide" id="noadd">Cancel</button>` : `<ul class="how"><li><b>Tap a line</b> to split or delete it.</li><li><b>Drag a round corner</b> to move it. Lines and lights joined to it come along.</li><li><b>Drag a line</b> to move the whole line.</li><li>From the front it moves up, down and sideways. Turn to the <b>side</b> to move it toward the street or the back.</li></ul>
+      ${q ? `<div><p class="count">${what}</p><p class="help">Each press moves it 2 inches.</p><div class="two" style="margin-top:8px">${dirs.map(d => `<button data-d="${d[0]}">${d[1]}</button>`).join('')}</div></div>${fix.end == null ? `<button class="wide" id="dcut">Break it in two where I tapped</button><button class="wide del" id="dline">${icon(X.bin)}Delete this line</button>` : ''}` : ''}
+      <button class="wide" id="addline">${icon(X.plus)}Add an eave line</button>`}<button class="wide big main" id="fixed">Done</button>`;
+    on('fixed', () => fixMode(false)); on('addline', () => { fix = {e: -1, end: null, add: true, start: null}; $('say').textContent = say(); drawEdit(); place() }); on('noadd', () => { fixMode(true) });
+    on('dcut', () => { const e = fix.e, k = fix.p && breakLine(e, fix.p); if (!k) return toast('Tap the middle of the line first'); remember(); keepEdges(k.edges, H.lines || []); fix.e = e; fix.end = 1; $('say').textContent = say(); drawEdit(); place() });
+    on('dline', () => { remember(); keepEdges(H.edges.filter((_, i) => i !== fix.e), H.lines || []); fix.e = -1; drawEdit(); place() });
+    el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => shove(dirs.find(d => d[0] === b.dataset.d)[2])); el.scrollTop = top; return }
+  if (x && r.lamp){
+    el.innerHTML = `<h2>${esc(r.name)}</h2><p class="help">Drag it on the house to move it. It plays along with the eave lights in every look.</p>${r.cloud ? '<p class="help">Govee only lets this bulb change a few times a minute, so it follows the main colour of a look instead of flickering with it.</p>' : ''}
+      <button class="wide" id="lf">Flash it on the real house</button><button class="wide" id="zm">Zoom in on it</button><button class="wide del" id="lg">${icon(X.bin)}Take it out of the show</button><button class="wide main" id="ok">Done with this light</button>`;
+    on('lf', async () => { const q = await post('run/blink', {mac}); if (q) toast(r.cloud ? 'It flashes in a few seconds' : 'It is flashing now') }); on('zm', () => zoomTo(x.p, 6)); on('lg', lampGone); on('ok', () => choose(-1)); return }
+  if (x){
+    const a = (r.parts || [])[cur] || [], kind = a.includes('peak') ? 'peak' : a.includes('corner') ? 'corner' : 'none';
+    el.innerHTML = `<div class="now"><button id="prev" aria-label="Light before">${icon(X.prev)}</button><div><b>Light ${cur+1}</b><span>of ${L.length}. Light 1 is next to the control box.</span></div><button id="next" aria-label="Light after">${icon(X.next)}</button></div>
+      <div class="two"><button class="big" id="bef">${icon(X.plus)}Add before</button><button class="big" id="aft">${icon(X.plus)}Add after</button></div>
+      <button class="wide big del" id="del">${icon(X.bin)}Delete this light</button>
+      <div><h2>Move it</h2><p class="help">Drag it on the house, or slide it 2 inches at a time. Only this light moves.</p><div class="two" style="margin-top:8px"><button id="sl">${icon(X.prev)}Toward ${cur ? cur : 'start'}</button><button id="sr">Toward ${cur+2 <= L.length ? cur+2 : 'end'}${icon(X.next)}</button></div></div>
+      <button class="wide" id="zm">Zoom in on it</button>
+      <div><h2>This light is at</h2><div class="three" style="margin-top:8px">${[['peak', 'A peak'], ['corner', 'A corner'], ['none', 'Neither']].map(([k, t]) => `<button data-k="${k}" aria-pressed="${k === kind}">${t}</button>`).join('')}</div></div>
+      <button class="wide" id="inj" aria-pressed="${!!x.inj}">${x.inj ? '✓ Power injector is here' : 'Mark a power injector here'}</button><p class="help">Just a visual note of where power is fed in. It doesn't change the lights.</p>
+      <button class="wide" id="sh">${walking ? 'Stop shining it on the real house' : 'Shine it on the real house'}</button><button class="wide main" id="ok">Done with this light</button>`;
+    on('prev', () => choose((cur - 1 + L.length) % L.length)); on('next', () => choose((cur + 1) % L.length)); on('bef', () => add(false)); on('aft', () => add(true)); on('del', del);
+    on('sl', () => slide(-1)); on('sr', () => slide(1)); on('zm', () => zoomTo(x.p, 6)); on('sh', () => shine(!walking)); on('ok', () => { shine(false); choose(-1) });
+    on('inj', () => { const N = copy(); N[cur].inj = !N[cur].inj; change(N) });
+    el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const N = copy(); N[cur].k = b.dataset.k; change(N) });
+  } else {
+    el.innerHTML = `${H.runs.filter(q => !q.lamp).length > 1 ? `<select id="box" aria-label="Light box">${H.runs.filter(q => !q.lamp).map(q => `<option value="${esc(q.mac)}" ${q.mac === mac ? 'selected' : ''}>${esc(q.name)}</option>`).join('')}</select>` : ''}
+      <div><p class="count">${L.length ? `${L.length} lights on the house` : 'Put your lights on the house'}</p><p class="help ${L.length > box ? 'warn' : ''}">${!L.length ? `Your box has ${box} lights.` : L.length === box ? 'The same as your box has.' : L.length > box ? `Your box has ${box}, so delete ${L.length - box}.` : `Your box has ${box}, so ${box - L.length} still to add.`}</p></div>
+      ${kept ? '<div class="two"><button id="kmine">Keep the eave lines I moved</button><button id="knew">Use the new ones</button></div>' : ''}
+      <button class="wide big main" id="draw">${icon(X.pen)}Draw a line of lights</button>
+      ${!L.length && (H.lines || []).length ? '<button class="wide" id="auto">Place them for me to start with</button>' : ''}
+      ${L.length ? '<ul class="how"><li><b>Tap a light</b> to delete it, or to add one before or after it.</li><li><b>Drag that light</b> to slide it along the roof edge. Only that one moves.</li><li><b>Pinch or scroll</b> to zoom in, and drag anywhere else to turn the house.</li><li>The <b style="color:#3cc0ff">cyan</b> light is the control-box end; <b style="color:#ff40ff">magenta</b> marks a power injector. Both are just visual notes.</li></ul>' : ''}
+      ${(H.faces || []).length ? '<button class="wide" id="fix">Add, split or remove eave lines</button>' : ''}
+      ${L.length > 1 ? '<button class="wide" id="flipstrand">Flip which end has the control box</button>' : ''}
+      <div><h2>Porch lights</h2><p class="help">Single Govee bulbs, like the lanterns by the garage. They play along with the eaves.</p></div>${H.runs.map((q, i) => q.lamp ? `<button class="wide" data-lp="${i}">${esc(q.name)}: ${q.lights.length ? 'move it' : 'put it on the house'}</button>` : '').join('')}<button class="wide" id="ladd">${icon(X.plus)}Add a porch light</button>
+      <label class="inch">New lines get a light every <input id="inch" type="number" inputmode="decimal" min="4" max="60" value="${inches()}"> inches</label>
+      ${L.length ? `<details class="lines" ${open ? 'open' : ''}><summary>Your lines, in the order the cable runs</summary>${lines().map((q, i) => `<div class="line"><span>${esc((r.names || [])[i] || `Line ${i+1}`)}<small>${q.length} lights, ${q[0]+1} to ${q[q.length-1]+1}</small></span><button data-up="${i}" ${i ? '' : 'disabled'}>Earlier</button><button data-flip="${i}">Flip</button><button class="del" data-dl="${i}">Delete</button></div>`).join('')}<p class="help">Flip a line if its lights run the other way.</p></details>` : ''}
+      ${DEMO ? '' : `<label class="file">${icon(X.up)}${(H.faces || []).length ? 'Replace the 3D house' : 'Load your 3D house'}<input id="hf" type="file" accept=".json,application/json"></label>`}`;
+    on('draw', startDraw); on('fix', () => fixMode(true)); on('ladd', lampAdd); on('knew', () => { kept = null; drawEdit() });
+    on('kmine', () => { const far = Math.max(...H.edges.flat().map(q => q[2])), cut = ([a, b]) => { if (a[2] > far && b[2] > far) return null; const at = (p, q) => p[2] > far ? mix(p, q, (far - p[2])/(q[2] - p[2])) : p; return [at(a, b), at(b, a)] };
+      keepEdges(kept.edges.map(cut).filter(q => q && dist(q[0], q[1]) > .3), kept.lines); kept = null; drawEdit() });     // none of them past where the new house ends
+    el.querySelectorAll('[data-lp]').forEach(b => b.onclick = () => { const q = H.runs[+b.dataset.lp]; if (q.lights.length){ mac = q.mac; choose(0) } else lampPlace(q.mac) }); on('auto', () => change(H.lines.flatMap(q => along(q).map((p, i) => i ? {p} : {p, new: true})), -1));
+    if ($('box')) $('box').onchange = e => { mac = e.target.value; drawEdit() };
+    $('inch').onchange = e => { const v = Math.min(60, Math.max(4, +e.target.value || 20)); e.target.value = v; try { localStorage.setItem('house.inches', v) } catch (_) {} };
+    // whole lines: put back together with each one's first light marked
+    const redoLines = f => { const g = lines().map(q => q.map(j => ({...list()[j]}))); f(g); change(g.flatMap(q => q.map((o, i) => { const {new: _, ...rest} = o; return i ? rest : {...rest, new: true} })), -1) };
+    el.querySelectorAll('[data-up]').forEach(b => b.onclick = () => redoLines(g => { const i = +b.dataset.up; g.splice(i-1, 0, ...g.splice(i, 1)) }));
+    el.querySelectorAll('[data-flip]').forEach(b => b.onclick = () => redoLines(g => g[b.dataset.flip].reverse()));
+    on('flipstrand', () => redoLines(g => { g.reverse(); g.forEach(l => l.reverse()) }));   // whole strand: the other end becomes light 1 / the control box
+    el.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => redoLines(g => g.splice(+b.dataset.dl, 1)));
+    if ($('hf')) $('hf').onchange = async e => { const f = e.target.files[0]; if (!f) return; let m = null; try { m = JSON.parse(await f.text()) } catch (_) { return toast('That isn\'t a house file') }
+      const mine = MODEL.moved && {edges: H.edges, lines: H.lines || []}, v = await post('house/model', m); if (v){ kept = mine; MODEL = m; setH(v); pictures(); build(); drawEdit(); $('say').textContent = say(); toast('Your house is in. It stays on this computer.') } };
+  }
+  el.scrollTop = x ? 0 : top;
+}
+addEventListener('keydown', e => { if (tab !== 'edit' || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const n = list().length;
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z'){ e.preventDefault(); $('undo').click() } else if (e.key === 'Escape'){ if (draft) endDraw(false); else if (lamp) lampEnd(); else if (fix) fixMode(false); else choose(-1) } else if (e.key === 'Enter' && draft && draft.paths.length) endDraw(true);
+  else if (cur >= 0 && !draft && !isLamp() && /^(Delete|Backspace)$/.test(e.key)){ e.preventDefault(); del() } else if (cur >= 0 && !draft && /^Arrow(Left|Right)$/.test(e.key)){ e.preventDefault(); choose((cur + (e.key === 'ArrowRight' ? 1 : n-1)) % n) } });
+
+/* ------------------------------------------------------------------ Try a look */
+const LOOKS = [['rain-down-the-roof', 'Rain down the roof', 'Drops start at the peaks and run down through every roof', 'linear-gradient(#fff,#2f7dff 45%,#071a3d)'],
+  ['parts', 'Colour each part', 'Peaks, corners, slopes, eaves and sides', 'linear-gradient(90deg,#f22 33%,#ffb060 33% 66%,#0f4 66%)'],
+  ['warm-white', 'Warm white', 'Every light, soft white', '#ffb060'], ['candy-cane', 'Candy cane', 'Red and white, moving', 'repeating-linear-gradient(120deg,#e11 0 8px,#fff 8px 16px)']];
+const PARTS = [['peaks', 'Peak lights', '#ff0000'], ['corners', 'Corners', '#00ff20'], ['slopes', 'Gable slopes', '#ffb060'], ['eaves', 'Flat eaves', '#ffb060'], ['sides', 'Sides', '#ffb060'], ['porch', 'Porch lights', '#ffb060']];
+let parts = Object.fromEntries(PARTS.map(p => [p[0], p[2]]));
+const playParts = () => post('play', {scene: {name: 'Colour each part', layers: [{effect: 'house_colors', target: 'all', params: parts}]}});
+function drawLooks(){
+  $('t-looks').innerHTML = `<div class="looks">${LOOKS.map(l => `<button class="look" data-l="${l[0]}" aria-pressed="${l[0] === look}"><i style="background:${l[3]}"></i><span><b>${l[1]}</b><small>${l[2]}</small></span></button>`).join('')}</div>
+    ${look === 'parts' ? `<div class="parts">${PARTS.map(p => `<label><span>${p[1]}</span><input type="color" data-p="${p[0]}" value="${parts[p[0]]}"></label>`).join('')}</div>
+      <button class="wide" id="keep">Save as a look</button>` : ''}`;
+  document.querySelectorAll('[data-l]').forEach(b => b.onclick = async () => { const id = b.dataset.l;
+    if (await (id === 'parts' ? playParts() : post('play', {preset: id, fade: 0.5}))){ look = id; drawLooks() } });
+  document.querySelectorAll('[data-p]').forEach(i => i.onchange = () => { parts[i.dataset.p] = i.value; playParts() });
+  if ($('keep')) $('keep').onclick = async () => { if (await post('preset/save', {scene: {name: 'My house colours', layers: [{effect: 'house_colors', target: 'all', params: parts}]}})) toast('Saved as "My house colours" on the Play page') };
+}
+
+/* ------------------------------------------------------------------ start */
+const save = async () => { const v = await post('house/apply'); if (v){ setH(v); unsaved = false; place(); drawEdit() } return v };
+async function tabTo(t){ if (draft) endDraw(false); if (lamp) lampEnd(); if (fix) fixMode(false); if (t === 'looks'){ await shine(false); if (unsaved && list().length && !await save()) return } tab = t; cur = -1; document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
+  for (const k of ['edit', 'looks']) $('t-' + k).hidden = k !== t; $('say').textContent = say(); if (t === 'looks') drawLooks(); drawEdit(); dirty = true }
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => tabTo(b.dataset.t));
+$('use').onclick = async () => { if (walking) await shine(false); if (await save()) toast('Saved. Every look now follows your lights as you placed them.') };
+function stream(){ const es = new EventSource('/api/stream'); es.onmessage = e => { hex = e.data; if (tab === 'looks') dirty = true }; es.onerror = () => { es.close(); setTimeout(stream, 2000) } }
+(async () => {
+  H = DEMO ? DEMO.view : await get('house').catch(() => null); MODEL = DEMO ? DEMO.model : await get('house/model').catch(() => ({}));
+  if (!H || !H.runs){ $('say').textContent = 'Can\'t reach the lights\' computer. Reload to try again.'; return }
+  if (H.runs.length) mac = H.walk ? H.walk.mac : strand(); if (H.walk){ walking = true; cur = run().bulbs.indexOf(H.walk.bulb) } unsaved = !H.used && list().length > 0;
+  setH(H); pictures(); const keepCur = cur; build(); if (!VIEW) await tabTo('edit'); if (keepCur >= 0) choose(keepCur); if (DEMO) DEMO.start(h => { hex = h; if (tab === 'looks') dirty = true }, {tabTo, look: v => { look = v; drawLooks() }}); else stream(); draw();
+})();
+}
+</script></body></html>

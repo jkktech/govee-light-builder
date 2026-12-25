@@ -1,0 +1,29 @@
+# Managed by govee-lights-update — edits here are overwritten.
+# Settings live in /etc/govee-lights.env.
+[Unit]
+Description=Govee Lights (effects and schedule for the eave lights)
+After=network-online.target time-sync.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=goveelights
+Group=goveelights
+WorkingDirectory=__SRC__
+Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 GL_PORT=8080
+EnvironmentFile=/etc/govee-lights.env
+# The house map, schedule, login and saved looks: outside the checkout, so updates never touch them.
+Environment=GOVEE_CONFIG=/var/lib/govee-lights/govee_config.json
+Environment=GOVEE_PRESETS_USER=/var/lib/govee-lights/user_presets
+Environment="GL_VERSION=__VERSION__" GL_UPDATES=/var/lib/govee-lights GL_UPDATE_SAYS=/run/govee-lights-update/says
+StateDirectory=govee-lights
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 -m goveelights serve --port ${GL_PORT}
+Restart=always
+RestartSec=10
+# SIGTERM hands the lights back to the Govee app, then exits
+TimeoutStopSec=15
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

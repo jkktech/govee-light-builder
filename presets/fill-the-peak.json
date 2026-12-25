@@ -1,0 +1,47 @@
+{
+  "name": "Fill the peak, bottom to top",
+  "layers": [
+    {
+      "effect": "breathe",
+      "params": {
+        "colors": [
+          "#ff2000"
+        ],
+        "period": 6,
+        "min": 0.75
+      },
+      "target": "Eaves"
+    },
+    {
+      "effect": "candy_cane",
+      "params": {
+        "colors": [
+          "#ff0000",
+          "#00c000"
+        ],
+        "width": 5,
+        "blend": 0,
+        "speed": 2,
+        "crisp": true
+      },
+      "target": "Accent"
+    },
+    {
+      "effect": "wipe",
+      "params": {
+        "colors": [
+          "#ff0000",
+          "#00c000",
+          "#ffd8a0"
+        ],
+        "speed": 3,
+        "hold": 1.5,
+        "axis": "y"
+      },
+      "target": "Peak"
+    }
+  ],
+  "tags": [
+    "Holiday"
+  ]
+}

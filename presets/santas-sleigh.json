@@ -1,0 +1,22 @@
+{
+  "name": "Santa's sleigh",
+  "tags": ["Holiday", "Christmas"],
+  "layers": [
+    {
+      "effect": "twinkle",
+      "target": "Porch",
+      "params": {"colors": ["#ffd040", "#ffffff"], "background": "#001a70", "density": 0.14, "duration": 2.5, "seed": 21}
+    },
+    {
+      "effect": "twinkle",
+      "target": ["Garage", "Garage peak"],
+      "params": {"colors": ["#ffffff", "#c0d8ff"], "background": "#001a70", "density": 0.1, "duration": 2.5, "seed": 12}
+    },
+    {
+      "effect": "sleigh",
+      "target": ["Eaves", "Peak"],
+      "params": {"every": 7, "background": "#001a70", "stars": 1.4, "sparkle": 1.8, "trail": 3.2,
+                 "trail_level": 0.9, "sparkle_colors": ["#ffd040", "#ffe070", "#ffffff"], "dust": 0.6}
+    }
+  ]
+}

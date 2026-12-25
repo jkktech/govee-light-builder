@@ -1,0 +1,81 @@
+{
+  "name": "Winter sparkle",
+  "tags": [
+    "Sparkle",
+    "Holiday"
+  ],
+  "layers": [
+    {
+      "effect": "gradient",
+      "params": {
+        "colors": [
+          "#0050ff",
+          "#00b0ff",
+          "#1a28ff",
+          "#00c8ff"
+        ],
+        "length": 70,
+        "speed": 2
+      },
+      "fx": [
+        {
+          "type": "shimmer",
+          "params": {
+            "depth": 0.3,
+            "rate": 2,
+            "sheen": 0.5,
+            "sheen_speed": 8
+          }
+        },
+        {
+          "type": "glitter",
+          "params": {
+            "density": 0.12,
+            "decay": 0.25,
+            "base": 0.9,
+            "sparkle": "#ffffff"
+          }
+        }
+      ],
+      "target": [
+        "Eaves",
+        "Accent"
+      ]
+    },
+    {
+      "effect": "gradient",
+      "target": "Peak",
+      "params": {
+        "colors": [
+          "#0030c0",
+          "#0018a0",
+          "#0048d0",
+          "#0010a0"
+        ],
+        "length": 40,
+        "speed": 1.5
+      },
+      "fx": [
+        {
+          "type": "shimmer",
+          "params": {
+            "depth": 0.3,
+            "rate": 2,
+            "sheen": 0.5,
+            "sheen_speed": 8
+          }
+        }
+      ]
+    },
+    {
+      "effect": "snowfall",
+      "target": "Peak",
+      "blend": "screen",
+      "params": {
+        "color": "#ffffff",
+        "density": 1.2,
+        "fall": 1.0
+      }
+    }
+  ]
+}

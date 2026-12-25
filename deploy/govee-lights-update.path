@@ -1,0 +1,12 @@
+# Managed by govee-lights-update — edits here are overwritten.
+# The app runs without any rights over the system. "Check for updates now" only leaves this file;
+# this starts the update, which removes it.
+[Unit]
+Description=Govee Lights: update asked for in the app
+
+[Path]
+PathExists=/var/lib/govee-lights/update-now
+Unit=govee-lights-update.service
+
+[Install]
+WantedBy=multi-user.target

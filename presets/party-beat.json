@@ -1,0 +1,37 @@
+{
+  "name": "Party beat",
+  "tags": [
+    "Party"
+  ],
+  "layers": [
+    {
+      "effect": "beat_chase",
+      "params": {
+        "colors": [
+          "#ff0080",
+          "#00e5ff",
+          "#ffd000",
+          "#7a2cff"
+        ],
+        "background": "#06000c",
+        "spacing": 9,
+        "width": 2.5,
+        "jump": 4.5,
+        "speed": 2,
+        "flip": 8,
+        "decay": 0.22,
+        "hits": 0.6,
+        "drops": "on",
+        "phrase": 32
+      },
+      "fx": [
+        {
+          "type": "trails",
+          "params": {
+            "length": 0.15
+          }
+        }
+      ]
+    }
+  ]
+}

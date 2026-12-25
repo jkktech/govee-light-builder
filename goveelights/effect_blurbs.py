@@ -1,0 +1,189 @@
+"""One line per effect for the app's effect picker, plus the "Start here" row.
+
+The long descriptions next to each effect stay as they are (they explain how the effect
+works); these are what the owner reads on a tile while scrolling on his phone: what it
+looks like, in a line he can take in at a glance. tests/test_effect_blurbs.py fails when
+an effect has no blurb here, or a blurb runs past TILE_LEN.
+
+about() turns a long description into the text shown when a tile is tapped: the same
+words without the notes for whoever builds presets ("Target the whole house.").
+"""
+from __future__ import annotations
+
+import re
+
+MAX_LEN = 90       # never longer than this (the test's limit)
+TILE_LEN = 50      # what fits the tile's two lines on a 390 px phone; the ones here all do
+
+# The picker's first row: the plain looks most people start from, in this order.
+START_HERE = ["solid", "candlelight", "gradient", "twinkle", "glitter", "chase", "fire", "starry_night"]
+
+BLURBS: dict[str, str] = {
+    # along the lights
+    "solid": "One steady colour: warm white, gold, anything.",
+    "chase": "Evenly spaced dots marching along the lights.",
+    "comet": "Bright heads racing along with fading tails.",
+    "path": "A light runs through the parts you pick, in order.",
+    "wipe": "Colours paint themselves along, one over another.",
+    "wave": "Soft bands of light and dark rolling along.",
+    "candy_cane": "Red and white stripes sliding slowly along.",
+    "rainbow": "The full rainbow laid along the lights, scrolling.",
+    "gradient": "A smooth blend of your colours, drifting slowly.",
+    "alternate": "Alternating colours that swap every few seconds.",
+    "scanner": "One glowing eye sliding back and forth.",
+    "resonance": "Each run sways like a plucked string.",
+    # sparkle
+    "twinkle": "Random bulbs light up and fade, like stars.",
+    "sparkle": "Quick sharp flashes. Best on top of another look.",
+    "glitter": "A dim shimmer with hot white flashes.",
+    "strobe_pro": "A club strobe you tune. Safe speed unless you say.",
+    "shimmer": "Bright bands sweep across, the bulbs glinting.",
+    "sequins": "A sweep flips bulbs between two colours.",
+    "fizz": "Tiny bubbles rising up the zigzag like champagne.",
+    "fireflies": "Soft warm points that glow, drift and fade.",
+    # texture and time
+    "fire": "Flickering orange flames.",
+    "breathe": "The whole look fades slowly up and down.",
+    "heartbeat": "The whole look thumps lub-dub like a heart.",
+    # ambient
+    "candlelight": "Warm white that wavers gently, like candles.",
+    # across the house
+    "ripple": "Rings spreading out from the apex, like a pond.",
+    "sweep": "A beam turning like a lighthouse.",
+    "plasma": "Big soft blobs of colour, like a lava lamp.",
+    "aurora": "Northern-lights curtains drifting along.",
+    "bursts": "Firework rings: a white flash, then colour.",
+    "meet_at_apex": "Pulses race in from both ends, meet at the apex.",
+    "salvo": "A pyro show of timed salvos and a finale.",
+    "power_cut": "Halloween colours, then the power fails.",
+    "tide": "The house fills like a tank of water.",
+    "fuse": "A fuse burns up to the apex; the colour falls.",
+    "peal": "Bands of the house ring like church bells.",
+    "pour": "Colour poured into the apex flows down.",
+    "searchlights": "Searchlight beams sweep and cross the gable.",
+    "stadium_wave": "A crowd wave round the house, then team colours.",
+    "tug_of_war": "Two team colours shove; the winner floods.",
+    # weather
+    "snowfall": "Snowflakes gliding down the zigzag.",
+    "rain": "Fast blue raindrops streaking down the zigzag.",
+    "lightning": "A sudden white lightning strike now and then.",
+    "snowdrift": "Snow falls and slowly piles up on the roofs.",
+    "icicles": "Ice-blue icicles with drops dripping off.",
+    # physics
+    "fireworks": "Rockets from the porch burst into sparks.",
+    "pendulum_wave": "Each zigzag row swings like a pendulum.",
+    "strings": "The rooflines vibrate like plucked strings.",
+    "in_step": "Firefly flashes until the house falls in step.",
+    "signal_fire": "Fronts of light run along the house and meet.",
+    "galton": "Balls of light bounce down the zigzag, pile up.",
+    "coaster": "Balls of light ride the roofline like a coaster.",
+    "trickle": "Raindrops run down from the peaks.",
+    "peak_burst": "Fireworks that burst from the roof peaks.",
+    "lights_out": "Lights go out up to the peaks, then a flash.",
+    "house_colors": "A colour for peaks, corners and the rest.",
+    "embers": "Sparks pour off the peak and cool to embers.",
+    # party
+    "beat_chase": "Dots jump ahead on every beat.",
+    "house_hit": "The whole house blacks out, then flashes.",
+    "build_drop": "A dance-track build, a pause, then the drop.",
+    "call_response": "The roof calls with light, the porch answers.",
+    # paint, countdown
+    "countdown": "The lights fill up to the moment, then flash.",
+    "paint": "What you painted with your finger.",
+    # scenes
+    "dusk": "The house glows like tonight's sky at sunset.",
+    "starry_night": "A calm blue night with soft twinkling stars.",
+    "fan": "A turkey's tail, a harvest sun or a sunburst.",
+    "falling_star": "A falling star lands in gold glitter.",
+    "sleigh_tour": "Santa's sleigh tours the whole house.",
+    "sleigh": "Santa's sleigh flies along the roofline.",
+    "lamplighter": "Bulbs lit one by one to candlelight.",
+    "flag": "A waving flag on the zigzag, stars and stripes.",
+    "gallery": "Calm architectural light with a gold glint.",
+    "chimes": "The house rings the hours at the apex.",
+    "ball_drop": "The New Year's ball drops to a gold burst.",
+    # utility (hidden from the picker)
+    "off": "Dark: blanks the part of the house it covers.",
+    "mapcode": "Each bulb blinks its own code for camera mapping.",
+}
+
+# Showpieces drawn for the whole house: on one part of it they still run, but you only
+# see the slice of the show that falls on that part. The picker says so on these tiles
+# when the layer plays on a part of the house.
+WHOLE_HOUSE = {
+    "starry_night", "falling_star", "sleigh_tour", "fireworks", "snowdrift", "pendulum_wave", "strings",
+    "in_step", "signal_fire", "galton", "coaster", "embers", "fuse", "peal", "pour", "meet_at_apex",
+    "salvo", "power_cut", "tide", "searchlights", "stadium_wave", "tug_of_war", "lamplighter", "gallery",
+    "chimes", "build_drop", "call_response",
+}
+
+# Words people search for that an effect's name and one-liner don't say: occasions, teams,
+# moods. The picker searches these right after the one-liner.
+KEYWORDS = {
+    "strobe_pro": "flash party club",
+    "path": "fuse route journey order",
+    "ball_drop": "new year nye midnight party",
+    "bursts": "fireworks new year july 4th party",
+    "candlelight": "cozy cosy christmas",
+    "candy_cane": "christmas",
+    "chimes": "clock bells hours new year",
+    "countdown": "new year birthday days to go",
+    "dusk": "sunset evening",
+    "embers": "fire campfire halloween",
+    "falling_star": "christmas wish",
+    "fan": "thanksgiving fall autumn harvest",
+    "fire": "halloween campfire",
+    "fireworks": "new year july 4th fourth celebration party",
+    "flag": "july 4th fourth independence memorial day america usa patriotic",
+    "gallery": "elegant classy architectural",
+    "heartbeat": "valentine valentines love heart",
+    "icicles": "christmas winter",
+    "lamplighter": "elegant classy evening",
+    "lightning": "storm halloween spooky",
+    "peal": "bells church wedding christmas",
+    "power_cut": "halloween spooky scary",
+    "rain": "storm",
+    "rainbow": "pride",
+    "salvo": "fireworks new year july 4th fourth party",
+    "sleigh": "christmas santa reindeer",
+    "sleigh_tour": "christmas santa reindeer",
+    "solid": "plain steady single",
+    "stadium_wave": "broncos team game day sports football",
+    "starry_night": "christmas winter calm",
+    "tide": "easter st patricks",
+    "tug_of_war": "broncos team game day sports football",
+    "twinkle": "christmas stars",
+}
+
+# Sentences in a long description that are notes for whoever builds presets, not for
+# the person choosing a look.
+_NOTE = re.compile(r"^(Target\b|Leave the target\b|Use two layers\b"
+                   r"|Add the Depth cascade\b|Without (the|a) zigzag in the target\b|Any other roofline run in the target\b)")
+_SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z(])")
+
+
+def start_rank(name: str) -> int | None:
+    """Where an effect sits in the picker's "Start here" row (None: not in it)."""
+    return START_HERE.index(name) if name in START_HERE else None
+
+
+def about(description: str) -> str:
+    """The long description without the builder's notes, for the picker's detail line."""
+    parts = [s for s in _SENT.split((description or "").strip()) if s and not _NOTE.match(s)]
+    text = " ".join(parts)
+    text = text.replace(" (used by camera mapping)", "").replace("With axis 'y' on the peak, the flames",
+                                                                   "On the Peak the flames")
+    return text.strip()
+
+
+def keywords(name: str) -> str:
+    """Extra search words for an effect ("" for none)."""
+    return KEYWORDS.get(name, "")
+
+
+def blurb(name: str, description: str = "") -> str:
+    """The one line for a tile; an effect without one here gets its description's first sentence."""
+    if name in BLURBS:
+        return BLURBS[name]
+    first = _SENT.split((description or "").strip())[0] if description else ""
+    return first if len(first) <= MAX_LEN else first[:MAX_LEN - 1].rstrip() + "…"

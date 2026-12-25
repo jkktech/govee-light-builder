@@ -1,0 +1,19 @@
+{
+  "name": "Dusk to night (2-minute demo)",
+  "tags": [
+    "Ambient"
+  ],
+  "layers": [
+    {
+      "effect": "dusk",
+      "params": {
+        "demo": 120,
+        "clouds": 0.6,
+        "sun_glow": 0.7,
+        "stars": 0.12,
+        "speed": 1.2,
+        "vivid": 0.7
+      }
+    }
+  ]
+}

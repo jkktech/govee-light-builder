@@ -1,0 +1,14 @@
+{
+  "name": "Warm white",
+  "layers": [
+    {
+      "effect": "solid",
+      "params": {
+        "color": "#ffa850"
+      }
+    }
+  ],
+  "tags": [
+    "Ambient"
+  ]
+}

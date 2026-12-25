@@ -1,0 +1,55 @@
+{
+  "name": "Paparazzi",
+  "tags": [
+    "Sparkle",
+    "Party"
+  ],
+  "layers": [
+    {
+      "effect": "solid",
+      "params": {
+        "color": "#000c60"
+      }
+    },
+    {
+      "effect": "glitter",
+      "palette": "Black tie",
+      "blend": "lighten",
+      "params": {
+        "level": 0,
+        "shimmer": 0,
+        "density": 1.2,
+        "attack": 0.005,
+        "decay": 0.06,
+        "whiteness": 1,
+        "bloom": 0
+      }
+    },
+    {
+      "effect": "heartbeat",
+      "target": "Peak",
+      "blend": "lighten",
+      "params": {
+        "colors": [
+          "#ffffff"
+        ],
+        "bpm": 21,
+        "strength": 0.8,
+        "decay": 0.06
+      }
+    },
+    {
+      "effect": "heartbeat",
+      "target": "Peak",
+      "blend": "lighten",
+      "params": {
+        "colors": [
+          "#ffffff"
+        ],
+        "bpm": 29,
+        "strength": 0,
+        "decay": 0.06
+      }
+    }
+  ]
+}

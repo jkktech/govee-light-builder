@@ -1,0 +1,66 @@
+{
+  "name": "Halloween",
+  "layers": [
+    {
+      "effect": "alternate",
+      "target": [
+        "Eaves",
+        "Accent"
+      ],
+      "params": {
+        "colors": [
+          "#ff5000",
+          "#7000ff"
+        ],
+        "group": 4,
+        "period": 3,
+        "fade": 0.12
+      }
+    },
+    {
+      "effect": "alternate",
+      "target": "Peak",
+      "params": {
+        "colors": [
+          "#ff5000",
+          "#7000ff"
+        ],
+        "group": 1,
+        "period": 3,
+        "fade": 0.12,
+        "axis": "y"
+      }
+    },
+    {
+      "effect": "sparkle",
+      "params": {
+        "color": "#000000",
+        "background": "#ffffff",
+        "rate": 9,
+        "decay": 0.5
+      },
+      "blend": "multiply"
+    },
+    {
+      "effect": "sparkle",
+      "params": {
+        "color": "#40ff00",
+        "rate": 9,
+        "decay": 0.5
+      },
+      "blend": "add"
+    },
+    {
+      "effect": "lightning",
+      "blend": "add",
+      "params": {
+        "color": "#e0d8ff",
+        "interval": 14,
+        "seed": 31
+      }
+    }
+  ],
+  "tags": [
+    "Halloween"
+  ]
+}

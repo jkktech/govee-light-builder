@@ -1,0 +1,9 @@
+# Managed by govee-lights-update — edits here are overwritten.
+[Unit]
+Description=Govee Lights daily update
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/govee-lights-update --auto

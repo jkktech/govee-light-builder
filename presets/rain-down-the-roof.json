@@ -1,0 +1,7 @@
+{
+  "name": "Rain down the roof",
+  "tags": ["Weather"],
+  "layers": [
+    {"effect": "trickle", "target": "all", "params": {}}
+  ]
+}

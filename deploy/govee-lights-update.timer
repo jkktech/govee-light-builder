@@ -1,0 +1,12 @@
+# Managed by govee-lights-update — edits here are overwritten.
+# Overnight. The switch in the app (More -> Updates) decides whether the run does anything.
+[Unit]
+Description=Govee Lights daily update
+
+[Timer]
+OnCalendar=*-*-* 03:30
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

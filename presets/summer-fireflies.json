@@ -1,0 +1,60 @@
+{
+  "name": "Summer fireflies",
+  "tags": [
+    "Ambient",
+    "Sparkle"
+  ],
+  "layers": [
+    {
+      "effect": "solid",
+      "params": {
+        "color": "#00500f"
+      }
+    },
+    {
+      "effect": "gradient",
+      "target": "Peak",
+      "params": {
+        "colors": [
+          "#10a020",
+          "#087a18",
+          "#035a12"
+        ],
+        "length": 6,
+        "speed": 0,
+        "axis": "y"
+      }
+    },
+    {
+      "effect": "fireflies",
+      "params": {
+        "colors": [
+          "#d0ff00",
+          "#ffff40",
+          "#a0ff20"
+        ],
+        "density": 0.12,
+        "life": 3.0,
+        "snap": 0.8,
+        "drift": 0.9
+      },
+      "blend": "add"
+    },
+    {
+      "effect": "fireflies",
+      "target": "Whole front gable",
+      "params": {
+        "colors": [
+          "#d0ff00",
+          "#ffff40"
+        ],
+        "density": 0.05,
+        "life": 2.6,
+        "drift": 0.9,
+        "snap": 0.8,
+        "seed": 41
+      },
+      "blend": "add"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "name": "Snow piling up",
+  "tags": [
+    "Holiday",
+    "Ambient"
+  ],
+  "layers": [
+    {
+      "effect": "gradient",
+      "params": {
+        "colors": [
+          "#0818b0",
+          "#0a1490",
+          "#0c20c0"
+        ],
+        "length": 80,
+        "speed": 1
+      }
+    },
+    {
+      "effect": "gradient",
+      "params": {
+        "colors": [
+          "#0a1cb8",
+          "#10169c",
+          "#0a26c8"
+        ],
+        "length": 40,
+        "speed": 0.6
+      },
+      "target": "Peak"
+    },
+    {
+      "effect": "snowdrift",
+      "params": {
+        "rate": 20,
+        "size": 1.25,
+        "accumulate": 8,
+        "melt": 0.08,
+        "max_snow": 1.0,
+        "front": 0.75,
+        "color": "#ffffff",
+        "tint": 0
+      },
+      "blend": "lighten"
+    }
+  ]
+}

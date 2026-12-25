@@ -1,0 +1,50 @@
+{
+  "name": "Snowy evening",
+  "tags": [
+    "Holiday",
+    "Ambient"
+  ],
+  "layers": [
+    {
+      "effect": "gradient",
+      "params": {
+        "colors": [
+          "#ffa850",
+          "#ff9c48",
+          "#ffb468"
+        ],
+        "length": 60,
+        "speed": 0.8
+      },
+      "opacity": 0.85,
+      "target": "all"
+    },
+    {
+      "effect": "gradient",
+      "params": {
+        "colors": [
+          "#000e78",
+          "#061a98",
+          "#000a64"
+        ],
+        "length": 40,
+        "speed": 0.6
+      },
+      "target": "Peak"
+    },
+    {
+      "effect": "snowdrift",
+      "params": {
+        "rate": 20,
+        "sway": 0.9,
+        "wind": -0.2,
+        "max_snow": 0.9,
+        "melt": 0.12,
+        "glisten": 0.7,
+        "color": "#ffffff",
+        "tint": 0.0
+      },
+      "blend": "screen"
+    }
+  ]
+}

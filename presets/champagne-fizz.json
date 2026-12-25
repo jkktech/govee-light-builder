@@ -1,0 +1,45 @@
+{
+  "name": "Champagne fizz",
+  "tags": [
+    "Sparkle",
+    "Elegant",
+    "Holiday"
+  ],
+  "layers": [
+    {
+      "effect": "glitter",
+      "params": {
+        "colors": [
+          "#ffc878",
+          "#ffd090",
+          "#ffc070"
+        ],
+        "sparkle": "#fff0c0",
+        "whiteness": 0.5,
+        "level": 0.75,
+        "density": 0.5,
+        "bloom": 0.35
+      },
+      "target": [
+        "Eaves",
+        "Accent"
+      ]
+    },
+    {
+      "effect": "fizz",
+      "params": {
+        "colors": [
+          "#ffecc0",
+          "#ffdc98",
+          "#fff4d8"
+        ],
+        "level": 0.16,
+        "rise": 2.6,
+        "columns": 1.0,
+        "density": 1.6,
+        "decay": 0.24
+      },
+      "target": "Peak"
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "name": "Festive glitter",
+  "tags": [
+    "Sparkle",
+    "Holiday"
+  ],
+  "layers": [
+    {
+      "effect": "candy_cane",
+      "target": ["Eaves", "Accent"],
+      "params": {
+        "colors": ["#ff0000", "#00c000"],
+        "width": 10,
+        "blend": 0,
+        "speed": 1.5
+      },
+      "fx": [
+        {
+          "type": "glitter",
+          "params": {
+            "density": 0.3,
+            "decay": 0.22,
+            "base": 0.85,
+            "whiteness": 0.85,
+            "sparkle": "#ffb000"
+          }
+        }
+      ]
+    },
+    {
+      "effect": "alternate",
+      "target": "Peak",
+      "params": {
+        "colors": ["#ff0000", "#00c000"],
+        "group": 4,
+        "period": 1.5,
+        "fade": 0,
+        "axis": "x"
+      },
+      "fx": [
+        {
+          "type": "glitter",
+          "params": {
+            "density": 0.3,
+            "decay": 0.22,
+            "base": 0.85,
+            "whiteness": 0.85,
+            "sparkle": "#ffb000"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "name": "Fourth of July fireworks",
+  "tags": [
+    "Holiday",
+    "July 4th"
+  ],
+  "layers": [
+    {
+      "effect": "twinkle",
+      "target": "Eaves",
+      "params": {
+        "colors": [
+          "#ffffff",
+          "#ffffff",
+          "#c8d4ff"
+        ],
+        "background": "#0a1a90",
+        "density": 0.22,
+        "duration": 2.5,
+        "seed": 4
+      }
+    },
+    {
+      "effect": "twinkle",
+      "target": "Peak",
+      "blend": "add",
+      "params": {
+        "colors": [
+          "#ffffff",
+          "#b0c4ff"
+        ],
+        "background": "#0c20a0",
+        "density": 0.06,
+        "duration": 2.5,
+        "seed": 7
+      }
+    },
+    {
+      "effect": "candy_cane",
+      "target": "Lower roofline",
+      "opacity": 0.7,
+      "params": {
+        "colors": [
+          "#ff0010",
+          "#ffffff",
+          "#0a2cff",
+          "#ffffff"
+        ],
+        "width": 4,
+        "blend": 0,
+        "speed": 0.5,
+        "crisp": true
+      }
+    },
+    {
+      "effect": "candy_cane",
+      "target": [
+        "Front gable outline",
+        "Both peaks"
+      ],
+      "opacity": 0.8,
+      "params": {
+        "colors": [
+          "#ff0010",
+          "#ffffff",
+          "#0a2cff",
+          "#ffffff"
+        ],
+        "width": 4,
+        "blend": 0,
+        "speed": 0.5,
+        "crisp": true
+      }
+    },
+    {
+      "effect": "house_hit",
+      "blend": "multiply",
+      "target": "all",
+      "params": {
+        "part": "blackout",
+        "cue": "fireworks finale"
+      }
+    },
+    {
+      "effect": "fireworks",
+      "target": "all",
+      "blend": "lighten",
+      "params": {
+        "colors": [
+          "#ff0010",
+          "#ffffff",
+          "#1838ff",
+          "#ff0010",
+          "#ffffff",
+          "#1838ff"
+        ],
+        "rate": 40,
+        "burst_size": 60,
+        "burst_speed": 32,
+        "crackle": 0.5,
+        "embers": 0.15,
+        "finale": 45,
+        "finale_shells": 22,
+        "launch_zone": "Porch",
+        "seed": 1776,
+        "hush": 1.5
+      }
+    },
+    {
+      "effect": "house_hit",
+      "blend": "add",
+      "target": "all",
+      "params": {
+        "part": "flash",
+        "cue": "fireworks finale"
+      }
+    }
+  ]
+}

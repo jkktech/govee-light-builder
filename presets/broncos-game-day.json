@@ -1,0 +1,89 @@
+{
+  "name": "Broncos game day",
+  "tags": [
+    "Sports",
+    "Game day"
+  ],
+  "layers": [
+    {
+      "effect": "sequins",
+      "target": [
+        "Eaves",
+        "Lower roofline"
+      ],
+      "params": {
+        "colors": [
+          "#ff4a00",
+          "#2050ff"
+        ],
+        "spacing": 36,
+        "speed": 12,
+        "flash": 1,
+        "level": 0.7
+      }
+    },
+    {
+      "effect": "candy_cane",
+      "target": "Peak",
+      "params": {
+        "colors": [
+          "#ff4a00",
+          "#2050ff"
+        ],
+        "width": 5,
+        "speed": 8,
+        "axis": "x",
+        "blend": 0,
+        "crisp": true
+      }
+    },
+    {
+      "effect": "chase",
+      "target": "Front gable outline",
+      "params": {
+        "colors": [
+          "#ffffff"
+        ],
+        "background": "#ff4a00",
+        "spacing": 6,
+        "width": 1.5,
+        "speed": 12
+      }
+    },
+    {
+      "effect": "sparkle",
+      "blend": "add",
+      "opacity": 0.8,
+      "params": {
+        "color": "#ffffff",
+        "rate": 8,
+        "decay": 0.1
+      }
+    },
+    {
+      "effect": "house_hit",
+      "blend": "multiply",
+      "target": "all",
+      "params": {
+        "part": "blackout",
+        "cue": "timer",
+        "every": 30,
+        "first": 12,
+        "dark": 0.6
+      }
+    },
+    {
+      "effect": "house_hit",
+      "blend": "add",
+      "target": "all",
+      "params": {
+        "part": "flash",
+        "cue": "timer",
+        "every": 30,
+        "first": 12,
+        "flash": 0.7,
+        "color": "#ffffff"
+      }
+    }
+  ]
+}

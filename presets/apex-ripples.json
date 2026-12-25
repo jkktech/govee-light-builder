@@ -1,0 +1,32 @@
+{
+  "name": "Apex ripples",
+  "tags": [
+    "Ambient"
+  ],
+  "layers": [
+    {
+      "effect": "solid",
+      "params": {
+        "color": "#061c78"
+      }
+    },
+    {
+      "effect": "ripple",
+      "target": "all",
+      "params": {
+        "wavelength": 7,
+        "sharpness": 1.6,
+        "speed": 4,
+        "center_x": 0.53,
+        "center_y": 1,
+        "colors": [
+          "#e8ffff",
+          "#00c8ff",
+          "#7020ff",
+          "#00e0c0"
+        ]
+      },
+      "blend": "lighten"
+    }
+  ]
+}

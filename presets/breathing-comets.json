@@ -1,0 +1,55 @@
+{
+  "name": "Breathing comets",
+  "tags": [
+    "Holiday"
+  ],
+  "layers": [
+    {
+      "effect": "twinkle",
+      "params": {
+        "colors": [
+          "#ffffff",
+          "#a0d0ff"
+        ],
+        "background": "#001a60",
+        "density": 0.06,
+        "duration": 2.5,
+        "seed": 4
+      }
+    },
+    {
+      "effect": "comet",
+      "params": {
+        "color": "#e8f8ff",
+        "tail_color": "#0090ff",
+        "tail": 20,
+        "count": 2,
+        "speed": 30,
+        "axis": "run"
+      },
+      "blend": "lighten",
+      "mod": {
+        "speed": {
+          "shape": "sine",
+          "rate": 0.08,
+          "depth": 0.4
+        }
+      },
+      "fx": [
+        {
+          "type": "trails",
+          "params": {
+            "length": 0.15
+          }
+        },
+        {
+          "type": "glow",
+          "params": {
+            "radius": 1,
+            "amount": 0.6
+          }
+        }
+      ]
+    }
+  ]
+}

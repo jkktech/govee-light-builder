@@ -1,0 +1,52 @@
+{
+  "name": "Diamond glitter",
+  "tags": [
+    "Sparkle",
+    "Elegant"
+  ],
+  "layers": [
+    {
+      "effect": "solid",
+      "params": {
+        "color": "#0420a0"
+      }
+    },
+    {
+      "effect": "shimmer",
+      "params": {
+        "colors": [
+          "#ffffff",
+          "#c8dcff"
+        ],
+        "level": 0,
+        "width": 1.6,
+        "spacing": 12,
+        "flicker": 0.3,
+        "density": 3,
+        "speed": -3,
+        "axis": "y"
+      },
+      "target": "Whole front gable",
+      "blend": "lighten",
+      "opacity": 0.75
+    },
+    {
+      "effect": "glitter",
+      "params": {
+        "colors": [
+          "#ffffff",
+          "#f0f4ff",
+          "#ffffff"
+        ],
+        "level": 0,
+        "shimmer": 0.6,
+        "density": 0.9,
+        "attack": 0.01,
+        "decay": 0.09,
+        "whiteness": 1,
+        "bloom": 0.45
+      },
+      "blend": "lighten"
+    }
+  ]
+}

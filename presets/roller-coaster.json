@@ -1,0 +1,22 @@
+{
+  "name": "Roller coaster",
+  "tags": ["Party", "Holiday"],
+  "layers": [
+    {
+      "effect": "coaster",
+      "target": "Peak",
+      "params": {"cars": 1, "colors": ["#ff1090"], "lift": 18, "gravity": 40, "friction": 0.04,
+                 "trail": 2.2, "ends": "wrap", "sparkle": 0.8, "seed": 3, "background": "#2a0c78", "cover": true}
+    },
+    {
+      "effect": "coaster",
+      "target": "Eaves",
+      "params": {"colors": ["#ff2040", "#00ff80", "#00c0ff"], "trail": 1.6, "background": "#260a70", "cover": true}
+    },
+    {
+      "effect": "coaster",
+      "target": "Lower roofline",
+      "params": {"cars": 2, "colors": ["#ff20c0", "#00d0ff"], "trail": 1.6, "seed": 5, "background": "#260a70", "cover": true}
+    }
+  ]
+}

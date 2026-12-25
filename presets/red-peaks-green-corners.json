@@ -1,0 +1,7 @@
+{
+  "name": "Red peaks, green corners",
+  "tags": ["Holiday"],
+  "layers": [
+    {"effect": "house_colors", "target": "all", "params": {}}
+  ]
+}
