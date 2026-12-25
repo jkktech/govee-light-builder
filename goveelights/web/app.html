@@ -53,8 +53,8 @@ header{position:sticky;top:0;z-index:20;background:var(--bg)}
 #pvTag.pv{color:#dbe8ff;border-color:var(--blue)}#pvTag.live{color:#d9fbe5;border-color:#2f9e5a}
 #pvBar{position:absolute;z-index:3;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:8px;pointer-events:none}#pvBar[hidden]{display:none}
 #pvBar button{pointer-events:auto;min-height:48px;padding:8px 18px;border-radius:99px;font-weight:700;box-shadow:0 6px 20px #000a}#pvBar button[hidden]{display:none}
-#liveBtn{background:#1f7a43;border-color:#2f9e5a;color:#fff}#backBtn{font-size:13.5px;padding:8px 14px}
-header.mini #pvBar{bottom:0;top:0;align-items:center;justify-content:flex-end;padding-right:8px}header.mini #pvBar button{min-height:40px}header.mini #backBtn{display:none}
+#liveBtn{background:#1f7a43;border-color:#2f9e5a;color:#fff}
+header.mini #pvBar{bottom:0;top:0;align-items:center;justify-content:flex-end;padding-right:8px}header.mini #pvBar button{min-height:40px}
 #forBar[hidden]{display:none}
 #pv{display:block;width:100%;background:#040608;border-top:1px solid #11161d;border-bottom:1px solid var(--line)}
 header.mini #pv{height:44px!important;object-fit:contain}
@@ -617,7 +617,7 @@ body.hvon{overflow:hidden}
     <button class="ghost sm" onclick="powerSheet()" aria-label="Power menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></button>
   </div>
   <div id="stage"><canvas id="pv" height="80"></canvas><iframe id="h3" title="Your house. Drag to turn it."></iframe><span id="pvTag" role="status"></span>
-    <div id="pvBar" hidden><button id="backBtn" onclick="pushBack()">Undo changes</button><button id="liveBtn" onclick="pushLive()">▶ Push to LIVE</button></div></div>
+    <div id="pvBar" hidden><button id="backBtn" onclick="pushClear()">✕ Clear</button><button id="liveBtn" onclick="pushLive()">▶ Push to LIVE</button></div></div>
 </header>
 
 <main>
@@ -1168,6 +1168,8 @@ async function refresh(){
   const p = s.playing, dusk = s.dusk_intro;
   $('nowName').textContent = p ? p.name : 'Nothing';
   headerNow(s);
+  const hk = JSON.stringify([s.live, s.house.playing?.name, s.house.interrupt?.label]);
+  if ($('upNext')._k !== hk){ $('upNext')._k = hk; drawUpNext() }              // the house changed: so does "Now"
   $('nowSub').textContent = p ? (dusk ? `dusk intro · ${fmtS(dusk.left)} left, then ${progName(dusk.then)}` : p.kind==='playlist' ? `playlist · ${p.item_name||p.item}${s.playlist ? ` · next in ${fmtS(s.playlist.next_in)}` : ''}` :
     p.kind==='evolve' ? `evolving${s.evolve ? ` · next variation in ${fmtS(s.evolve.next_in)}` : ''}` : (s.staged || !s.live ? 'preview, not on the house yet' : 'on the house')) : '';
   $('evoBtn').classList.toggle('pri', !!p && p.kind === 'evolve'); $('evoBtn').style.display = p && (p.kind === 'preset' || p.kind === 'evolve') ? '' : 'none';
@@ -1212,15 +1214,22 @@ let pushing = false;
 function pushUI(need){
   const t = $('pvTag'), say = need ? 'PREVIEW' : ST.live ? 'ON THE HOUSE' : 'LIGHTS OFF', c = need ? 'pv' : ST.live ? 'live' : '';
   if (t.textContent !== say) t.textContent = say; t.className = c;
-  $('pvBar').hidden = !need && !pushing; $('backBtn').hidden = !ST.live || pushing;
+  $('pvBar').hidden = !need && !pushing; $('backBtn').hidden = pushing;
   $('liveBtn').disabled = pushing; $('liveBtn').textContent = pushing ? 'Pushing…' : '▶ Push to LIVE';
 }
+async function editsSent(){ for (let k = 0; k < 40 && (pushWant || pushBusy); k++) await new Promise(r => setTimeout(r, 50)) }
 async function pushLive(){
   if (pushing) return; pushing = true; pushUI(true);
-  try { for (let k = 0; k < 40 && (pushWant || pushBusy); k++) await new Promise(r => setTimeout(r, 50));      // the last edit goes with it
+  try { await editsSent();                                      // the last edit goes with it
     if (await post('push')) toast('Live on the house') } finally { pushing = false; await refresh() }
 }
-async function pushBack(){ if (await post('unstage')){ await refresh(); if ($('s-create').classList.contains('on')) houseCheck() } }
+async function pushClear(){
+  await editsSent();
+  if (!await post('unstage')) return;
+  await refresh(); const editing = $('s-create').classList.contains('on');
+  if (editing) ST.playing ? await editCurrent(true) : (loadDraft(blankScene(), null), startSheet());      // start over; Undo brings yours back
+  toast(!editing ? 'Cleared' : ST.playing ? 'Cleared. Undo brings it back.' : 'Cleared. Pick a look to start from.');
+}
 /* The header always says what the house is doing, with Stop (or End, for a show or celebration) in reach. */
 function headerNow(s){
   const {playing: p, interrupt: it} = s.live || s.house.interrupt ? s.house : {}, el = $('hdNow'), b = $('stopBtn');

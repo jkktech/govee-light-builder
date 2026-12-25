@@ -773,7 +773,7 @@ def make_handler(ctl: Controller, on_quit, auth: Auth):
                 ctl.stage.push()
                 return {"ok": True, "staged": False}
             if a == "unstage":
-                ctl.stage.back()
+                ctl.stage.clear()
                 return {"ok": True}
             if a == "play":
                 if b.get("evolve"):

@@ -274,6 +274,14 @@ class Stage:
                 self.on, self.seen = back, time.time()
                 self._settle()
 
+    def clear(self):
+        """Clear: nothing in the preview. The picture shows the house again, dark if its lights are off."""
+        c = self.ctl
+        with c.lock:
+            self.on = None
+            if not c.engine.live:
+                c.stop(manual=False)               # a look waiting for the lights to come on goes too
+
     # ------------------------------------------------------- Push to LIVE
     def push(self):
         """The house shows what the preview shows, and the stage is empty again."""

@@ -91,6 +91,19 @@ class StageTests(unittest.TestCase):
         self.st.push()
         self.assertIsNotNone(self.c.interrupt)
 
+    def test_clear_empties_the_preview(self):
+        self.st.api("play", {"preset": "candy-cane"})
+        self.st.api("live/test", {"kind": "win"})
+        self.st.clear()                                          # the try-out and the pick under it
+        self.assertIsNone(self.st.on)
+        self.assertEqual((self.house(), self.c.engine.live), ("warm-white", True))
+        self.st.api("stop", {})                                  # and with the lights off: nothing left to push
+        self.st.clear()
+        self.assertEqual((self.st.on, self.c.playing, self.c.engine.live), (None, None, False))
+        self.c.play_preset("candy-cane")
+        self.st.clear()
+        self.assertIsNone(self.c.playing)
+
     def test_nobody_watching_ends_it_and_the_schedule_is_not_held_up(self):
         self.st.api("play", {"preset": "candy-cane"})
         self.assertIsNone(self.c.override_until)

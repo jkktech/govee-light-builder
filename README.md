@@ -32,7 +32,7 @@ injectors are, and add porch bulbs to the same picture.
 ### Nothing changes outside until you say so
 
 Everything you pick, build or try plays in the picture first, marked **PREVIEW**. When it looks right, tap
-**▶ Push to LIVE** and the house matches the picture.
+**▶ Push to LIVE** and the house matches the picture, or **✕ Clear** to throw it away and start over.
 
 ![A look in the preview with the Push to LIVE button](docs/img/push-live.png)
 
