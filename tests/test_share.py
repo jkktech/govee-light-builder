@@ -4,6 +4,7 @@ import re
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 from urllib.parse import parse_qs, urlparse
 
 from goveelights import share
@@ -41,6 +42,17 @@ class Share(unittest.TestCase):
                 share.add(text, Path("/nonexistent"))
         with self.assertRaises(ValueError):
             share.clean({"name": "x", "layers": [{"effect": "paint", "params": {"pixels": {"3": "#ff0000"}}}]})
+
+    def test_what_is_waiting(self):
+        good, _ = share.clean(LOOK, {})
+        user = {"login": "someone"}
+        feed = [{"title": "Shared look: A", "number": 3, "body": share.body(good), "user": user, "labels": [{"name": "approved"}]},
+                {"title": "Shared look: <b>B", "number": 2, "body": None, "user": user}, {"title": "A bug", "number": 1, "body": "", "user": user},
+                {"title": "Shared look: C", "number": 4, "body": "", "user": user, "pull_request": {}}]
+        with mock.patch.object(share, "fetch_json", return_value=feed):
+            a, b = share.waiting()
+        self.assertEqual((a["scene"], a["by"], a["approved"], a["strobe"], a["url"][-9:]), (good, "someone", True, True, "/issues/3"))
+        self.assertEqual((b["scene"], b["name"], b["approved"]), (None, "bB", False))
 
     def test_every_ready_made_look_fits_in_an_address(self):
         for f in (ROOT / "presets").glob("*.json"):

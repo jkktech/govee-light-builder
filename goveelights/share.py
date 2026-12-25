@@ -21,6 +21,7 @@ from .effects import EFFECTS
 from .fx import FX
 from .house import ZONES
 from .layout import ROLES, role_of
+from .live import fetch_json
 from .palettes import BUILTIN, TEAM, TEAM_TOKENS
 from .scene import LIFE_KEYS, Scene
 
@@ -123,18 +124,41 @@ def issue_url(look: dict) -> str:
     return f"https://github.com/{REPO}/issues/new?" + urlencode({"title": f"Shared look: {look['name']}", "body": body(look)})
 
 
-def add(text: str, folder: Path) -> Path:
-    """Add the look in an issue's text to the ready-made ones."""
+def look_in(text: str) -> dict:
+    """The look in an issue's text, checked."""
     m = _BLOCK.search(text or "")
     if not m or len(m.group(1)) > MAX_JSON:
         raise ValueError("there is no look in this issue")
-    look, _ = clean(json.loads(m.group(1)))
+    return clean(json.loads(m.group(1)))[0]
+
+
+def add(text: str, folder: Path) -> Path:
+    """Add the look in an issue's text to the ready-made ones."""
+    look = look_in(text)
     base = f"community-{slug(look['name'])}"[:56].rstrip("-")
     path, k = folder / f"{base}.json", 2
     while path.exists():
         path, k = folder / f"{base}-{k}.json", k + 1
     path.write_text(json.dumps(look, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return path
+
+
+def waiting() -> list[dict]:
+    """The looks people sent that nobody has approved or turned down yet, newest first: to see before approving."""
+    out = []
+    for i in fetch_json(f"https://api.github.com/repos/{REPO}/issues?state=open&per_page=50"):
+        if "pull_request" in i or not str(i.get("title")).startswith("Shared look:"):
+            continue
+        row = {"url": f"https://github.com/{REPO}/issues/{int(i['number'])}", "by": str((i.get("user") or {}).get("login") or ""),
+               "date": str(i.get("created_at") or ""), "approved": any(q.get("name") == "approved" for q in i.get("labels") or [])}
+        try:
+            look = look_in(i.get("body"))
+            row.update(scene=look, name=look["name"], tags=look["tags"], effects=[EFFECTS[L["effect"]].label for L in look["layers"]],
+                       strobe=any("strobe" in L["effect"] for L in look["layers"]))
+        except (ValueError, TypeError, KeyError, AttributeError) as e:
+            row.update(scene=None, name=_words(str(i["title"])[12:], 50), error=str(e))
+        out.append(row)
+    return out
 
 
 if __name__ == "__main__":                            # the GitHub workflow: the event's file

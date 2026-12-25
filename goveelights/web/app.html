@@ -360,7 +360,7 @@ h2 .sp{flex:1}
 .plpick .row button{min-height:44px}
 .phelp{font-size:12px;color:var(--dim);margin:2px 0 4px;display:none}
 .phelp.on{display:block}
-.tck{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}.tck ul{list-style:none;margin:8px 0;padding:0;font-size:13.5px}.tck li{display:flex;gap:8px;margin:4px 0}.tck li i{font-style:normal;width:14px;color:var(--dim)}.tck .ok i{color:var(--acc)}.tck .no i{color:#ff8f8f}.tck s{display:inline-block;width:16px;height:16px;border-radius:50%;border:1px solid #fff5;margin-left:6px;vertical-align:-3px}.tck button{min-height:44px}
+.tck{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}.tck ul{list-style:none;margin:8px 0;padding:0;font-size:13.5px}.tck li{display:flex;gap:8px;margin:4px 0}.tck li i{font-style:normal;width:14px;color:var(--dim)}.tck .ok i{color:var(--acc)}.tck .no i{color:#ff8f8f}.tck s{display:inline-block;width:16px;height:16px;border-radius:50%;border:1px solid #fff5;margin-left:6px;vertical-align:-3px}.tck button{min-height:44px}.tck a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--p2);color:inherit;text-decoration:none;font-size:13.5px}
 .demo[hidden]{display:none}.demo:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.demo figure{margin:0}.demo canvas{display:block;width:100%;aspect-ratio:3;border-radius:8px;background:#040608}.demo figcaption{font-size:11.5px;color:var(--dim);text-align:center;margin-top:3px}
 .qshow button{display:block;width:100%;text-align:left;padding:10px;margin-top:8px}.qshow b{display:block}.qshow small{color:var(--dim);font-size:12.5px;font-weight:400}
 .teamb{display:inline-flex;gap:6px}.teamb button{display:inline-flex;align-items:center;gap:5px;min-height:44px}.teamb i{width:14px;height:14px;border-radius:50%;border:1px solid #fff5}.teamb .on{border-color:var(--blue);background:#132033}.cols .c small{font-size:11.5px;color:var(--dim);padding-right:4px}
@@ -812,6 +812,8 @@ body.hvon{overflow:hidden}
     <p class="help" id="appVer" style="margin-top:0"></p>
     <div id="upBox"></div>
   </div>
+  <div class="card"><h2>Community looks</h2><p class="help" style="margin-top:0">Looks people share come with an update once they are approved. Share yours in Create.</p>
+    <button class="wide1" onclick="waitingSheet()">See the looks waiting for approval</button></div>
   <div class="card">
     <h2>Devices</h2><div id="devInfo" class="kv"></div>
     <p class="help">Bulb counts, landmarks, identify: diagnostics (pauses effects while open).</p>
@@ -1582,6 +1584,20 @@ async function shareSheet(){
   el.querySelector('[data-a=how]').onclick = e => { const o = el.querySelector('#shHow'); o.hidden = !o.hidden; e.currentTarget.setAttribute('aria-expanded', !o.hidden) };
   go.addEventListener('click', () => setTimeout(closeSheet, 300)); el.querySelector('[data-a=n]').onclick = closeSheet;
   openSheet('Share this look', el) }
+/* Looks people sent, each playing on this house, before the app's owner approves them. */
+async function waitingSheet(){
+  const el = h('<div><p class="help" role="status">Looking…</p></div>'); openSheet('Shared looks waiting', el);
+  const r = await get('shared').catch(() => null), say = el.firstChild;
+  if (!r || r.error){ say.textContent = `Couldn't reach GitHub${r ? ': ' + r.error : ''}. Try again in a few minutes.`; return }
+  say.textContent = r.looks.length ? "People sent these and nobody has checked them yet. They play here on your own house. Only the app's owner can approve them." : 'Nothing is waiting.';
+  r.looks.forEach(q => { const d = new Date(q.date), c = h(`<div class="tck"><b>${esc(q.name)}</b> <span class="dim">from ${esc(q.by)}${isNaN(d) ? '' : ', ' + esc(d.toLocaleDateString([], {month: 'short', day: 'numeric'}))}</span>
+      ${q.scene ? `<div class="demo" style="grid-template-columns:1fr"><canvas></canvas></div><p class="help">${esc([...new Set(q.effects)].join(' + '))}. Tags: ${esc(q.tags.join(', '))}.${q.strobe ? ' <b>It flashes.</b>' : ''}</p>` : `<p class="help">This one is broken, so it can't be added: ${esc(q.error)}. You can close it on GitHub.</p>`}
+      ${q.approved ? '<p class="help">Already approved. If it is still here in a few minutes, its page says why.</p>' : ''}
+      <div class="row wrap">${q.scene ? '<button class="sm" data-a="play">▶ See it on the house</button>' : ''}<a class="btn" href="${esc(q.url)}" target="_blank" rel="noopener">Approve or turn down</a></div></div>`);
+    el.appendChild(c); if (!q.scene) return; mini.add(c.querySelector('canvas'), q.scene);
+    c.querySelector('[data-a=play]').onclick = async () => { if (!await post('play', {scene: q.scene})) return; closeSheet(); tabTo('play'); refresh(); toast(`Preview: ${q.name}. Your lights don't change.`, 3500) } });
+  if (r.looks.length) el.appendChild(h('<p class="help" style="margin-top:12px"><b>To approve:</b> on its GitHub page, open <b>Labels</b> and tick <b>approved</b>. <b>To turn it down:</b> press <b>Close issue</b>.</p>'));
+}
 /* The ready-made looks you deleted, to put back. */
 const deletedBtn = after => { const n = PRESETS.filter(p => p.hidden).length, b = h(`<button class="wide1" style="grid-column:1/-1">Put back a ready-made look (${n} deleted)</button>`); b.onclick = () => deletedSheet(after); return n ? b : '' };
 function deletedSheet(after){

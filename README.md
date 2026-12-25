@@ -56,7 +56,7 @@ your team scores.
 
 **Create → Share this look** opens GitHub with your look filled in. Once it is approved it comes with the next
 update for everyone, tagged **Community**. Only the look is shared, nothing about your house. For the owner: put the
-label `approved` on the issue and it is checked and added by itself; close the issue to turn it down.
+label `approved` on the issue and it is checked and added by itself; close the issue to turn it down. **More → Community looks** plays each waiting look on your own house first.
 
 ## About
 

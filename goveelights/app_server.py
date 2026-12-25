@@ -561,6 +561,12 @@ def make_handler(ctl: Controller, on_quit, auth: Auth):
                     return self._json(ctl.shows_list())
                 if path == "/api/schedule":
                     return self._json(ctl.cfg.data.get("schedule", {}), revalidate=True)
+                if path == "/api/shared":             # looks people sent, to see before approving them
+                    from . import share
+                    try:
+                        return self._json({"looks": share.waiting(), "error": ""})
+                    except (OSError, ValueError, TypeError, KeyError, AttributeError) as e:
+                        return self._json({"looks": [], "error": str(e)})
                 if path == "/api/moment":           # the look a score sets off, to start your own from
                     k = q.get("kind", [""])[0]
                     if k not in shows.MOMENTS:
