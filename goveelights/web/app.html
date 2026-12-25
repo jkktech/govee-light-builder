@@ -232,6 +232,9 @@ h2 .sp{flex:1}
 .dim{color:var(--dim)}
 .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;margin:0 -12px;padding-left:12px;padding-right:12px}
 .chips::-webkit-scrollbar{display:none}
+/* a mouse or a wide screen: all of them, on as many lines as it takes; a phone: swipe, and the row fades out where it goes on */
+@media (hover:hover),(min-width:700px){.chips{flex-wrap:wrap;overflow:visible}}
+@media (hover:none) and (max-width:699px){.chips{padding-right:36px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}}
 .chip{flex:none;border-radius:99px;padding:6px 13px;font-size:13px;background:var(--p2);white-space:nowrap;min-height:38px}
 .chip.on{background:#1e3a5f;border-color:var(--blue)}
 .pal{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--dim);background:none;border:none;padding:2px;width:62px}
