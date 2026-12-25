@@ -2,7 +2,10 @@
 import time
 import unittest
 from datetime import datetime, timezone
+from pathlib import Path
+from unittest import mock
 
+from goveelights import live
 from goveelights.palettes import TEAM, TEAM_DEFAULT
 from goveelights.scene import Scene
 from goveelights.team_colours import team_now
@@ -30,7 +33,9 @@ class TeamNow(unittest.TestCase):
 
 class Scenes(unittest.TestCase):
     def setUp(self):
-        self.c = Rig(self, datetime(2026, 7, 4, 12, 0).astimezone()).ctl
+        r = Rig(self, datetime(2026, 7, 4, 12, 0).astimezone())
+        self.c = r.ctl
+        self.c.presets.user = Path(r.tmp)                 # looks saved here are not the owner's
         self.c.cfg.data["game"] = {"teams": [DAL, DEN]}
 
     def shown(self):
@@ -64,6 +69,34 @@ class Scenes(unittest.TestCase):
         self.c.presets.save({"name": "Plain", "layers": [{"effect": "solid", "params": {"color": "#0000ff"}}]}, "plain")
         self.c.cfg.data["game"]["moments"] = {"win": {"look": "plain"}}
         self.assertNotIn("team", self.c.moment("win", ["#ff0000", "#00ff00"])[0])   # any other look: as before
+
+    def test_each_team_is_checked_and_tried_in_its_own_colours(self):
+        nba = {"league": "nba", "team": "DAL"}
+        self.c.cfg.data["game"] = {"teams": [DAL, dict(nba)]}
+        listed = {"sports": [{"leagues": [{"teams": [{"team": {"abbreviation": "DAL", "displayName": "Dallas Mavericks",
+                                                              "color": "00ff00", "alternateColor": "ff0000"}}]}]}]}
+        with self.assertRaises(ValueError):
+            self.c.test_moment("win", "nba:DAL")                                  # its colours aren't known yet
+        with mock.patch.dict(live._teams, clear=True), mock.patch.dict(live.colours, clear=True), \
+                mock.patch.object(live, "fetch_json", side_effect=lambda u, *a: listed if "/teams" in u else {"events": []}):
+            r = self.c.check_team("nba", "DAL")
+            self.assertFalse(self.c.check_team("nba", "ZZZ")["found"])
+        self.assertEqual((r["name"], r["found"], r["game"], r["error"]), ("Dallas Mavericks", True, None, ""))
+        self.assertGreater(len(r["colors"]), 1)
+        self.assertEqual(self.c._team_colors("nba:DAL"), ["#00ff00", "#ff0000"])   # kept, without a game on
+        kept = self.c.keep_team_colours({"teams": [dict(nba)]}, self.c.cfg.data["game"])     # and by the next save
+        self.assertEqual(kept["teams"][0]["colors"], ["#00ff00", "#ff0000"])
+        first = [self.c.test_moment("win", k)[0]["layers"][0]["params"]["colors"][0] for k in ("nfl:DAL", "nba:DAL")]
+        self.assertEqual(first[1], "#00ff00")
+        self.assertNotEqual(*first)
+        self.c.stage.api("live/test", {"kind": "win", "team": "nba:DAL"})
+        self.assertEqual(self.c.stage.on["scene"]["layers"][0]["params"]["colors"][0], "#00ff00")
+        self.c.stage.push()
+        self.assertEqual(self.c.interrupt["label"], "Victory!")
+        with mock.patch.object(live, "fetch_json", side_effect=OSError("offline")):
+            self.assertIn("offline", self.c.check_team("nba", "DAL")["error"])
+        with self.assertRaises(ValueError):
+            self.c.check_team("cricket", "DAL")
 
 
 if __name__ == "__main__":

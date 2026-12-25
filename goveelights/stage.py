@@ -215,7 +215,7 @@ class Stage:
         c, back = self.ctl, self.on
         if back is not None and "test" in back["prog"]:
             back = back["back"]
-        prog, ev, kind = {"test": {k: b[k] for k in ("event", "kind") if k in b}}, b.get("event"), str(b.get("kind"))
+        prog, ev, kind = {"test": {k: b[k] for k in ("event", "kind", "team") if k in b}}, b.get("event"), str(b.get("kind"))
         over = None
         if isinstance(ev, dict):
             cd = min(10, max(0, int(float(ev.get("countdown") or 0))))
@@ -231,7 +231,7 @@ class Stage:
         elif kind == "countdown":
             name, cues = "Countdown test", [{"make": lambda n: shows.countdown_scene(n + 12, 12, style="out"), "seconds": 13}]
         else:
-            d, secs = c.test_moment(kind)
+            d, secs = c.test_moment(kind, b.get("team"))
             name, cues = d["name"], [{"make": lambda n: d, "seconds": secs}]
         self._cue({"cues": cues, "idx": 0, "back": back}, {"kind": "event", "name": name}, prog)
         if over:
@@ -303,7 +303,7 @@ class Stage:
             if isinstance(p["test"].get("event"), dict):
                 c.try_event(p["test"]["event"])
             else:
-                c.test_live(str(p["test"].get("kind")))
+                c.test_live(str(p["test"].get("kind")), team=p["test"].get("team"))
             return
         if on["master"]:
             c.set_master(on["master"])

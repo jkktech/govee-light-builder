@@ -286,8 +286,9 @@ Shows → Live → **Game day**. Off until you switch it on and add a team (or n
 first-run setup). While the team plays, the app reads the score from ESPN's public
 scoreboard; when your team scores or wins, the lights play a short celebration in the team's
 colours and then go back to what they were doing. **Delay to match TV** (30 seconds unless
-you change it) holds the celebration back so the house doesn't spoil the play. The test
-buttons play each celebration without a game.
+you change it) holds the celebration back so the house doesn't spoil the play. **Check my
+teams** goes through every team you added: ESPN knows it, its colours, its next game, and each
+celebration to try in that team's own colours, without a game.
 
 **Looks that follow your team.** In Create → Colours, use **Team 1** and **Team 2** in place of a
 colour, or pick **My team** under Teams for both at once. They are the colours of the team you

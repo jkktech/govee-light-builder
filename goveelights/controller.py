@@ -1913,21 +1913,64 @@ class Controller:
                 sc._spec = d
                 ov[k] = (sc, mode, op)
 
-    def test_moment(self, kind: str) -> tuple[dict, float]:
+    def keep_team_colours(self, game: dict, old: dict | None = None) -> dict:
+        """Each team's colours are kept with it (from ESPN's list, else as before): a team has them without a game on."""
+        had = {f"{t.get('league')}:{t.get('team')}": t.get("colors") for t in (old or {}).get("teams") or [] if isinstance(t, dict)}
+        for t in game.get("teams") or []:
+            if isinstance(t, dict):
+                key = f"{t.get('league')}:{t.get('team')}"
+                cols = live.colours.get(key) or had.get(key)
+                if cols:
+                    t["colors"] = cols
+        return game
+
+    def _team_colors(self, key: str) -> list[str] | None:
+        """The two colours of one team ("nfl:DAL"), as its celebrations use them."""
+        league, _, team = key.partition(":")
+        t = next((t for t in (self.cfg.data.get("game") or {}).get("teams") or [] if isinstance(t, dict)
+                  and (t.get("league"), t.get("team")) == (league, team)), {"league": league, "team": team})
+        got = team_palettes({"teams": [t]}, self.games)[0]
+        return got["colors"] if got["mine"] else None
+
+    def check_team(self, league: str, team: str) -> dict:
+        """Game day's "Check my teams": does ESPN know the team, what are its colours, when does it play."""
+        if league not in live.LEAGUES or not team or len(team) > 12:
+            raise ValueError("pick a league and a team first")
+        key, out = f"{league}:{team}", {"name": team, "found": False, "game": None, "error": ""}
+        try:
+            names = dict(live.teams(league))
+            out.update(found=team in names, name=names.get(team, team))
+            out["game"] = live.find_game(live.fetch_json(live.scoreboard_url(league)), team)
+        except Exception as e:  # noqa: BLE001 - whatever a scores site answers
+            out["error"] = str(e)
+        with self.cfg.lock:
+            g = self.cfg.data.get("game") or {}
+            before = [t.get("colors") for t in g.get("teams") or [] if isinstance(t, dict)]
+            self.keep_team_colours(g, g)
+            if before != [t.get("colors") for t in g.get("teams") or [] if isinstance(t, dict)]:
+                self.cfg.save()
+        cols = (out["game"] or {}).get("colors") or self._team_colors(key) or []
+        return {**out, "colors": [shows.led_bright(c) for c in cols]}
+
+    def test_moment(self, kind: str, team: str | None = None) -> tuple[dict, float]:
         if kind not in ("touchdown", "field goal", "score", "win"):
             raise ValueError(f"unknown test {kind}")
         g = next(iter(self.games.values()), {}) or {}
         mine = next((t["colors"] for t in team_palettes(self.cfg.data.get("game"), self.games) if t["mine"]), None)
+        if team:
+            mine, g = self._team_colors(str(team)), {}
+            if not mine:
+                raise ValueError("that team's colours aren't known yet: check your teams with the internet on")
         d, secs = self.moment(kind, g.get("colors") or mine or ["#fc4c02", "#0a2343"], asked=True)
         return d, min(secs, 20)
 
-    def test_live(self, kind: str, phone: bool = False):
+    def test_live(self, kind: str, phone: bool = False, team: str | None = None):
         if kind in ("snow", "rain", "storm", "wind"):
             self._forced_weather[kind] = time.time() + 60
             self._apply_weather()
             return f"{kind} overlay for 60 s"
         if kind in ("touchdown", "field goal", "score", "win"):
-            d, secs = self.test_moment(kind)
+            d, secs = self.test_moment(kind, team)
             self.start_interrupt(d, secs, d["name"], force_live=True, phone=phone)
             return d["name"]
         if kind == "countdown":

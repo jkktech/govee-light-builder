@@ -65,6 +65,7 @@ def scoreboard_url(league: str) -> str:
 
 
 _teams: dict[str, list] = {}
+colours: dict[str, list[str]] = {}        # "league:TEAM" -> its two colours, for the teams of the leagues asked for
 
 
 def teams(league: str) -> list[list[str]]:
@@ -78,6 +79,9 @@ def teams(league: str) -> list[list[str]]:
         if not out:
             raise ValueError("no teams in the reply")
         _teams[league] = out
+        for t in got:
+            if t.get("abbreviation") and t.get("color") and t.get("alternateColor"):
+                colours[f"{league}:{str(t['abbreviation']).upper()}"] = ["#" + str(t["color"]), "#" + str(t["alternateColor"])]
     return _teams[league]
 
 

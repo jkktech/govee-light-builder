@@ -52,6 +52,9 @@ def team_palettes(game: dict | None, seen: dict | None = None) -> list[dict]:
             continue
         cols = ((seen or {}).get(f"{league}:{team}") or {}).get("colors") or []
         cols = [c.lower() for c in cols if isinstance(c, str) and _HEX.match(c)][:2]
+        if len(cols) < 2:                           # no game seen yet: as ESPN's team list had them when it was picked
+            own = t.get("colors") if isinstance(t.get("colors"), list) else []
+            cols = [c.lower() for c in own if isinstance(c, str) and _HEX.match(c)][:2]
         # "DEN (NBA)": the abbreviation alone is only clear for the NFL teams named below
         name = f"{team} ({LEAGUE_WORDS.get(league, league.upper())})" if league else team
         if league == "nfl" and team in NFL:

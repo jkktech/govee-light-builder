@@ -565,6 +565,8 @@ def make_handler(ctl: Controller, on_quit, auth: Auth):
                     k = q.get("kind", [""])[0]
                     if k not in shows.MOMENTS:
                         raise ValueError("unknown moment")
+                    if q.get("team"):               # Check my teams: as that team's celebration really looks
+                        return self._json({"scene": ctl.test_moment(k, q["team"][0])[0]})
                     return self._json({"scene": shows.celebration(k, ["#fc4c02", "#2050ff"], bool(ctl.cfg.data.get("house")))[0]})
                 if path == "/api/updates":
                     return self._json(updates())
@@ -993,6 +995,8 @@ def make_handler(ctl: Controller, on_quit, auth: Auth):
                 elif a in ("game", "weather") and not isinstance(val, dict):
                     raise ValueError(f"{a} must be an object")
                 with cfg.lock:
+                    if a == "game":
+                        val = ctl.keep_team_colours(val, cfg.data.get("game"))
                     cfg.data[a] = val
                     cfg.save()
                 return {"ok": True}
@@ -1007,7 +1011,9 @@ def make_handler(ctl: Controller, on_quit, auth: Auth):
             if a == "live/test":
                 if isinstance(b.get("event"), dict):
                     return {"ok": True, "message": ctl.try_event(b["event"], b.get("phone") is True)}
-                return {"ok": True, "message": ctl.test_live(str(b.get("kind")), b.get("phone") is True)}
+                return {"ok": True, "message": ctl.test_live(str(b.get("kind")), b.get("phone") is True, b.get("team"))}
+            if a == "game/check":
+                return {"ok": True, **ctl.check_team(str(b.get("league")), str(b.get("team") or "").upper())}
             if a == "interrupt/end":
                 ctl.end_interrupt()
                 return {"ok": True}

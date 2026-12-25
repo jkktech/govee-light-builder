@@ -356,7 +356,8 @@ h2 .sp{flex:1}
 .plpick .row button{min-height:44px}
 .phelp{font-size:12px;color:var(--dim);margin:2px 0 4px;display:none}
 .phelp.on{display:block}
-.demo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.demo figure{margin:0}.demo canvas{display:block;width:100%;aspect-ratio:3;border-radius:8px;background:#040608}.demo figcaption{font-size:11.5px;color:var(--dim);text-align:center;margin-top:3px}
+.tck{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}.tck ul{list-style:none;margin:8px 0;padding:0;font-size:13.5px}.tck li{display:flex;gap:8px;margin:4px 0}.tck li i{font-style:normal;width:14px;color:var(--dim)}.tck .ok i{color:var(--acc)}.tck .no i{color:#ff8f8f}.tck s{display:inline-block;width:16px;height:16px;border-radius:50%;border:1px solid #fff5;margin-left:6px;vertical-align:-3px}.tck button{min-height:44px}
+.demo[hidden]{display:none}.demo:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.demo figure{margin:0}.demo canvas{display:block;width:100%;aspect-ratio:3;border-radius:8px;background:#040608}.demo figcaption{font-size:11.5px;color:var(--dim);text-align:center;margin-top:3px}
 .qshow button{display:block;width:100%;text-align:left;padding:10px;margin-top:8px}.qshow b{display:block}.qshow small{color:var(--dim);font-size:12.5px;font-weight:400}
 .teamb{display:inline-flex;gap:6px}.teamb button{display:inline-flex;align-items:center;gap:5px;min-height:44px}.teamb i{width:14px;height:14px;border-radius:50%;border:1px solid #fff5}.teamb .on{border-color:var(--blue);background:#132033}.cols .c small{font-size:11.5px;color:var(--dim);padding-right:4px}
 .stop{width:40px;height:40px;border-radius:10px;border:2px solid var(--line);padding:0;position:relative}
@@ -783,7 +784,7 @@ body.hvon{overflow:hidden}
   <div class="shv" id="v-game" hidden>
     <div class="card" id="gameCard"><label class="bigsw"><b>Celebrate when my team scores</b><input type="checkbox" role="switch" id="gEn"></label>
       <p class="help">The lights flash in your team's colours when it scores and when it wins.</p>
-      <div id="gTeams"></div><button class="sm" onclick="addTeam()">+ Add a team</button>
+      <div id="gTeams"></div><div class="row wrap"><button class="sm" onclick="addTeam()">+ Add a team</button><button class="sm" id="gCheck" onclick="checkTeams()">✓ Check my teams</button></div>
       <div class="prm"><div class="top"><span class="lbl">Wait, so the TV shows it first</span><output id="gDelayV"></output></div><input type="range" id="gDelay" min="0" max="120" step="5" aria-label="Wait, so the TV shows it first"></div>
       <label class="row" style="margin:6px 0"><input type="checkbox" id="gOff"> <span>Celebrate even when the lights are off</span></label>
       <div id="gStatus" class="help"></div>
@@ -3430,6 +3431,31 @@ function drawGame(){
     const [ls, ts] = el.querySelectorAll('select'); teamPick(ts, t.league, t.team);
     ls.onchange = () => { t.league = ls.value; t.team = ''; teamPick(ts, t.league, '') }; ts.onchange = () => t.team = ts.value;
     el.querySelector('button').onclick = () => { g.teams.splice(k, 1); drawGame() }; box.appendChild(el) });
+}
+/* Every team in turn: ESPN knows it, its colours, its next game, and each celebration to try in its own colours. */
+async function checkTeams(){
+  const g = EXTRAS.game, ts = (g.teams || []).filter(t => t.team); if (!ts.length) return toast('Add a team first');
+  if (!await saveExtras('game', '')) return; XSAVED.game = JSON.stringify(extrasValue('game'));
+  const el = h(`<div class="tchk"><p class="help" style="margin-top:0">${g.enabled ? '' : '<b>Celebrations are switched off.</b> You can still check and try them. '}Tap one to see it here and in the picture at the top. Your lights don't change.</p></div>`);
+  openSheet('Check my teams', el);
+  await Promise.all(ts.map(async t => {
+    const c = h(`<div class="tck"><b>${esc(t.team)}</b> <span class="dim">${esc(EXTRAS.leagues[t.league] || t.league)}</span><p class="help" role="status">Checking…</p></div>`); el.appendChild(c);
+    const r = await post('game/check', {league: t.league, team: t.team}); if (!r){ c.querySelector('p').textContent = "That check didn't work. Try again."; return }
+    const v = r.game, when = v && v.date && !isNaN(new Date(v.date)) ? tfmt(v.date) : '';
+    const lines = [r.error ? ['✕', `Couldn't reach ESPN: ${r.error}`] : r.found ? ['✓', 'ESPN knows this team'] : ['✕', 'ESPN has no such team. Pick it again from the list.'],
+      r.colors.length ? ['✓', 'Its colours: '] : ['✕', "Its colours aren't known yet"],
+      ...(r.error ? [] : [!v ? ['–', 'No game on the scoreboard right now. That is normal between games.'] : v.state === 'pre' ? ['✓', `Next game: against ${v.opponent}${when ? ', ' + when : ''}`] :
+        ['✓', `${v.state === 'in' ? 'Playing now' : 'Last game'}: ${v.team} ${v.score}, ${v.opponent} ${v.opp_score}${v.detail ? ' (' + v.detail + ')' : ''}`]])];
+    c.querySelector('b').textContent = r.name;
+    c.querySelector('p').outerHTML = `<ul role="status">${lines.map(([m, x], k) => `<li class="${m === '✓' ? 'ok' : m === '✕' ? 'no' : ''}"><i>${m}</i><span>${esc(x)}${k === 1 ? r.colors.map(q => `<s style="background:${esc(q)}"></s>`).join('') : ''}</span></li>`).join('')}</ul>`;
+    if (!r.colors.length) return;
+    const row = h('<div class="row wrap"></div>'), pv = h('<div class="demo" style="grid-template-columns:1fr" hidden><canvas></canvas></div>'); c.append(row, pv);
+    (/football|nfl/.test(t.league) ? ['touchdown', 'field goal', 'win'] : ['score', 'win']).forEach(k => {
+      const off = momentOf(k).on === false, b = h(`<button class="sm">▶ ${({touchdown: 'Touchdown', 'field goal': 'Field goal', score: 'Score', win: 'We won'})[k]}${off ? ' (off)' : ''}</button>`);
+      b.onclick = async () => { const team = t.league + ':' + t.team; if (!await post('live/test', {kind: k, team})) return; refresh();
+        const m = await get('moment?kind=' + encodeURIComponent(k) + '&team=' + encodeURIComponent(team)).catch(() => null); if (!m) return;
+        row.querySelectorAll('button').forEach(x => x.classList.toggle('pri', x === b)); pv.hidden = false; mini.add(pv.firstChild, m.scene) }; row.appendChild(b) }) }));
+  loadPalettes().catch(() => {});
 }
 /* What a score sets off: on or off, for how long, and which look. */
 const MOMENTS = [['touchdown', 'Touchdown', 30], ['field goal', 'Field goal', 15], ['score', 'Goal, run or basket', 15], ['win', 'We won', 90]];
