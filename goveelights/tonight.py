@@ -477,6 +477,9 @@ def _build(ctl, now: datetime) -> dict:
         except (ValueError, TypeError, AttributeError):
             pass
     if prog:
+        fade = sched.fade_out_min(sch)
+        if fade:
+            at(max(off - timedelta(minutes=fade), on), "Start fading out", "dim", f"over {fade:g} min")
         at(off, "Lights off", "off", plan["off_why"])
     try:
         mw = sched.morning_window(d + timedelta(days=1), sch)

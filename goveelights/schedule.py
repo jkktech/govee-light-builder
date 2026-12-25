@@ -8,6 +8,7 @@ numbers, Mon=0), "on_time"/"off_time" overrides, and no program (times only). Op
 "dim": {"enabled", "from": "22:00", "level": 0.5, "fade_min": 30 (0: at once)}. "dusk_intro_minutes" (default 0 =
 off): when the evening starts around sunset, the controller first plays the live dusk sky
 (effect "dusk") for that many minutes, then crossfades into the evening's program.
+"fade_out_min" (default 0 = off): the evening's last minutes fade from full to off.
 {
   "enabled": true,
   "lat": 40.71, "lon": -74.01,                # the house, e.g. New York (null until set: on falls back to on_time)
@@ -255,6 +256,20 @@ def dim_factor(now: datetime, sch: dict, on: datetime | None = None) -> float:
     return 1.0 - (1.0 - level) * f
 
 
+def fade_out_min(sch: dict) -> float:
+    try:
+        v = float(sch.get("fade_out_min") or 0)
+    except (TypeError, ValueError):
+        return 0.0
+    return min(120.0, v) if v > 0 else 0.0
+
+
+def fade_out_factor(now: datetime, sch: dict, off: datetime) -> float:
+    """1 until `fade_out_min` before lights-off, then steadily down to 0 at lights-off."""
+    mins = fade_out_min(sch)
+    return max(0.0, min(1.0, (off - now).total_seconds() / 60 / mins)) if mins else 1.0
+
+
 def evaluate(now: datetime, sch: dict) -> dict:
     """What should be happening now, and when it next changes."""
     ev = _evaluate_evening(now, sch)
@@ -273,6 +288,7 @@ def evaluate(now: datetime, sch: dict) -> dict:
                       "next_program": (sch.get("morning") or {}).get("program") or ev.get("next_program"), "rule": "morning"}
                 break
     ev["dim"] = dim_factor(now, sch, datetime.fromisoformat(ev["on"])) if ev["active"] else 1.0
+    ev["fade_out"] = fade_out_factor(now, sch, datetime.fromisoformat(ev["off"])) if ev["active"] else 1.0
     return ev
 
 

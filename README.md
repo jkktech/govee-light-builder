@@ -273,6 +273,8 @@ so on. On your house, a layer aimed at a name you don't have plays on a stand-in
   until they go off. **Try it now for 10 seconds** shows that level on the house, then puts
   it back exactly as it was (by itself, even if you close the page; tap it again to stop
   early).
+* **Fade out before off:** the last 5 to 60 minutes of the evening can slowly dim from full to off
+  instead of switching off at once.
 * **Holiday calendar:** one tap adds a ready-made year (Valentine's, St Patrick's,
   Easter, July 4th, Halloween, Thanksgiving, Christmas, New Year, January winter scenes,
   and NFL Sundays in the fall for the team you follow), after your own rules.

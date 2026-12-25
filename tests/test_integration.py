@@ -353,6 +353,34 @@ class OnOffTests(unittest.TestCase):
         self.assertEqual(lan.on[-1], 1)
 
 
+class FadeOutTests(unittest.TestCase):
+    SCH = {"enabled": True, "on": "time", "on_time": "18:00", "off_time": "23:00", "rules": [], "default": {"preset": "warm-white"}}
+
+    def rig(self, minutes, h=22, m=0):
+        return Rig(self, datetime(2026, 7, 4, h, m).astimezone(), {"schedule": {**self.SCH, "fade_out_min": minutes}})
+
+    def at(self, r, h, m):
+        r.clock.t = datetime(2026, 7, 4, h, m).timestamp()
+        r.ctl._schedule_tick()
+        return round(r.ctl.engine.dim, 2)
+
+    def test_the_last_minutes_fade_to_off(self):
+        r = self.rig(10)
+        self.assertEqual([self.at(r, 22, m) for m in (0, 50, 55, 59)], [1.0, 1.0, 0.5, 0.1])
+        seen, stop = [], r.ctl.stop
+        r.ctl.stop = lambda *a, **k: (seen.append(r.ctl.engine.dim), stop(*a, **k))
+        self.assertEqual(self.at(r, 23, 0), 1.0)          # bright again for the next time...
+        self.assertLessEqual(seen[0], 0.1)                # ...but only once the lights are off
+        self.assertFalse(r.ctl.engine.live)
+
+    def test_off_by_default_and_not_over_a_countdown(self):
+        self.assertEqual(self.at(self.rig(0), 22, 59), 1.0)
+        r = self.rig(10)
+        self.at(r, 22, 0)
+        r.ctl.interrupt = {"event": True, "until": 1e12}
+        self.assertEqual(self.at(r, 22, 55), 1.0)
+
+
 class BuiltinShowTests(unittest.TestCase):
     def test_every_cue_preset_exists_and_renders(self):
         L = house()

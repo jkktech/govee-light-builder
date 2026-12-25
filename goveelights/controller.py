@@ -2405,7 +2405,8 @@ class Controller:
                     self._tick_once(now)
                 except Exception:  # noqa: BLE001
                     log.exception("controller tick failed")     # never let it starve the schedule
-                if now - last_sched >= 10 or now < last_sched:      # (or the clock was set back)
+                fading = self.sched_status.get("fade_out", 1.0) < 1.0        # then every second: a smooth fade
+                if now - last_sched >= (1 if fading else 10) or now < last_sched:      # (or the clock was set back)
                     last_sched = now
                     self._schedule_tick()
                 if now - last_scan >= 300 or now < last_scan:
@@ -2480,7 +2481,17 @@ class Controller:
         now = datetime.now().astimezone()
         ev = sched.evaluate(now, sch)
         self.sched_status = ev
-        self.engine.dim = float(ev.get("dim", 1.0)) if sch.get("enabled") else 1.0
+        dim = float(ev.get("dim", 1.0)) if sch.get("enabled") else 1.0
+        if sch.get("enabled") and not self._pinned(now.timestamp()):     # a midnight countdown isn't faded away
+            dim *= ev.get("fade_out", 1.0)
+        if ev["active"] or not self.engine.live:
+            self.engine.dim = dim
+        try:
+            self._schedule_apply(now, ev, sch)
+        finally:
+            self.engine.dim = dim                 # after lights-off, or faded lights would flash full just before it
+
+    def _schedule_apply(self, now: datetime, ev: dict, sch: dict):
         if not sch.get("enabled") or self.diag_active or self.map_state:
             return
         if self.override_until:

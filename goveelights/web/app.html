@@ -705,6 +705,7 @@ body.hvon{overflow:hidden}
         <h2>Every night</h2>
         <div class="srow"><span>Lights on</span><select id="scOn"></select><input id="scOnTime" type="time" aria-label="Lights on at"></div>
         <div class="srow"><span>Lights off</span><input id="scOff" type="time" aria-label="Lights off at"></div>
+        <div class="srow"><span>Fade out before off</span><select id="scFade" aria-label="Fade out before lights off"></select></div>
         <div class="srow"><span>Plays</span><button class="pick" id="scPlay"></button></div>
       </div>
       <div class="card navs" id="schedMore"></div>
@@ -1178,7 +1179,7 @@ async function refresh(){
   const hi = s.house.interrupt; if (hi) b.push(`<div class="banner">Playing <b>${esc(hi.label)}</b> ${hi.left < 86400 ? `(${fmtS(hi.left)} left), then back to what was on` : '(looping until you end it)'}. <button class="sm" onclick="post('interrupt/end').then(refresh)">End now</button></div>`);
   if (s.strobe_fast) b.push(`<div class="banner" id="strobeBan">⚠ Fast strobe playing. <button class="sm" style="min-height:44px" onclick="strobeJs(S=>S.safeAll())">Make it safe</button></div>`);
   if (s.governor && s.governor.slowed) b.push(`<div class="banner" style="background:#1e293b;border-color:var(--line)">This computer is busy: the lights run at ${s.governor.fps} fps instead of ${s.governor.configured_fps} until it catches up (More → Output).</div>`);
-  if (s.dim && s.dim < 0.99) b.push(`<div class="banner" style="background:#1e293b;border-color:var(--line)">Late-night dimming: ${Math.round(s.dim*100)}%</div>`);
+  if (s.dim && s.dim < 0.99) b.push(`<div class="banner" style="background:#1e293b;border-color:var(--line)">${s.schedule && s.schedule.fade_out < 1 ? 'Fading out before lights off' : 'Late-night dimming'}: ${Math.round(s.dim*100)}%</div>`);
   const sick = Object.entries(s.health||{}).filter(([,h]) => h.paused);
   if (sick.length) b.push(`<div class="banner">Self-healing paused for ${esc(sick.map(x=>x[0]).join(', '))}: its status keeps changing on its own. Worth a bug report (include the Diagnostics page).</div>`);
   if (s.bulb_check) b.push(s.bulb_check.purpose === 'house' ? '<div class="banner">My house has one light on. <a href="/house">Open My house</a></div>' : s.bulb_check.purpose === 'street' ? `<div class="banner">Map from the street has one bulb lit (${esc(s.bulb_check.name)}). <button class="sm" onclick="smOpenWalk()">Open</button> <button class="sm" onclick="smStop()">Done</button></div>`
@@ -2578,6 +2579,7 @@ function schedForm(){ const s = SCH; $('scEn').checked = !!s.enabled; s.rules ||
   const dm = s.dim||{}, mn = s.morning||{}; $('dmEn').checked = !!dm.enabled; $('dmFrom').value = dm.from||'22:00'; if (typeof dimLoad === 'function') dimLoad(dm);
   $('mnEn').checked = !!mn.enabled; $('mnOn').value = mn.on_time||'06:00'; $('mnOff').value = mn.off||'sunrise'; $('mnOffT').value = mn.off_time||'07:30'; mnUI();
   const dk = Math.max(0, +s.dusk_intro_minutes || 0); $('scDusk').innerHTML = [...new Set([0, 10, 20, 30, 45, 60, dk])].sort((a, b) => a - b).map(m => opt(m, m ? `${m} minutes` : 'Off', m === dk)).join('');
+  const fo = Math.max(0, +s.fade_out_min || 0); $('scFade').innerHTML = [...new Set([0, 5, 10, 15, 20, 30, 60, fo])].sort((a, b) => a - b).map(m => opt(m, m ? `Over the last ${m} min` : 'No, just switch off', m === fo)).join('');
   schedRead(); schLast = JSON.stringify(SCH); schedDraw() }
 function mnUI(){ $('mnOffT').style.display = $('mnOff').value === 'time' ? '' : 'none' }
 function scUI(){ $('scOnTime').style.display = $('scOn').value === 'time' ? '' : 'none' }
@@ -2588,7 +2590,7 @@ $('scCity').onchange = e => { const c = CITIES.find(q => q.name === e.target.val
 function schedRead(){
   SCH.dim = {enabled: $('dmEn').checked, from: $('dmFrom').value || '22:00', ...dimSaved()};
   SCH.morning = {...(SCH.morning||{}), enabled: $('mnEn').checked, on_time: $('mnOn').value || '06:00', off: $('mnOff').value, off_time: $('mnOffT').value || '07:30'};
-  Object.assign(SCH, {enabled: $('scEn').checked, on: $('scOn').value === 'time' ? 'time' : 'sunset', on_time: $('scOnTime').value || '17:00', off_time: $('scOff').value || '23:00', dusk_intro_minutes: +$('scDusk').value || 0,
+  Object.assign(SCH, {enabled: $('scEn').checked, on: $('scOn').value === 'time' ? 'time' : 'sunset', on_time: $('scOnTime').value || '17:00', off_time: $('scOff').value || '23:00', dusk_intro_minutes: +$('scDusk').value || 0, fade_out_min: +$('scFade').value || 0,
     lat: $('scLat').value === '' ? null : +$('scLat').value, lon: $('scLon').value === '' ? null : +$('scLon').value});
   if ($('scOn').value !== 'time') SCH.on_offset_min = +$('scOn').value }
 /* Every change is kept at once; nothing is sent when nothing changed. */
