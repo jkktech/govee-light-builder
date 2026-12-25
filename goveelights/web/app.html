@@ -403,7 +403,7 @@ h2 .sp{flex:1}
 #toast.show{opacity:1}
 .banner{background:#3a2d0b;border:1px solid var(--warn);border-radius:12px;padding:10px;margin-bottom:12px;font-size:13.5px}
 /* the editor's questions: unsaved changes, Replace?, the house moved on (track A: trust) */
-.ask p{margin:0 0 6px;font-size:14.5px}.ask input{width:100%}.ask button{display:block;width:100%;min-height:48px;margin-top:8px}
+.ask p{margin:0 0 6px;font-size:14.5px}.ask input{width:100%}.edrow2 .qsur{margin:0}.ask .tgt span.chip{display:inline-flex;align-items:center}.ask .tgt button{display:inline-block;width:auto;min-height:40px;margin:0}.ask a.btn{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:12px;border-radius:10px;text-decoration:none;font-weight:600;background:#1f7a43;border:1px solid #2f9e5a;color:#fff}.ask button{display:block;width:100%;min-height:48px;margin-top:8px}
 .svs .chip,.svs button,.svs input[type=text]{min-height:44px;min-width:44px}.svs input[type=range]{height:44px}
 #staleBar .row{margin-top:8px}#staleBar button{min-height:44px}
 .item{display:grid;grid-template-columns:1fr 64px auto auto;gap:6px;margin-bottom:6px;align-items:center}
@@ -677,7 +677,7 @@ body.hvon{overflow:hidden}
   <div class="scwarn" id="forBar" style="margin:0 0 12px" hidden></div>
   <div class="edgrid">
     <div class="edcol">
-      <div class="edrow2"><button onclick="openSheet('Open another look', loadPicker())">Open a look…</button><button onclick="newScene()">Start over</button><button class="qsur" onclick="surpriseSheet()">Surprise me</button></div>
+      <div class="edrow2"><button onclick="openSheet('Open another look', loadPicker())">Open a look…</button><button onclick="newScene()">Start over</button><button class="qsur" onclick="surpriseSheet()">Surprise me</button><button onclick="shareSheet()">Share this look</button></div>
       <div class="card">
         <h2 id="layersH">Effects in this look</h2>
         <p class="help" id="layersTip" style="margin-top:0">The one at the top goes over the ones below it. Tap one to change it.</p>
@@ -1560,6 +1560,28 @@ function deleteLook(p, after){
     await loadPresets().catch(() => {}); done(); toast(all ? `Deleted “${p.name}”` : `The original “${p.name}” is back`) };
   el.querySelector('[data-a=n]').onclick = done; el.querySelector('[data-a=y]').onclick = e => go(e, true); if (over) el.querySelector('[data-a=o]').onclick = e => go(e, false);
   openSheet('Delete this look?', el) }
+/* Share the look open in Create with everyone who has the app. It goes to GitHub as a request, in the browser; the
+   app itself sends nothing (share.py). */
+async function shareSheet(){
+  const p = PRESETS.find(x => x.id === draftId);
+  if (!p || !isMine(p)) return toast(p ? 'This one already comes with the app. Change it and save it as yours first.' : 'Save this look first, then share it', 3500);
+  if (isDirty()) return toast('Save your changes first, then share it', 3500);
+  const r = await post('share', {id: p.id}); if (!r) return;
+  const all = [...new Set(PRESETS.flatMap(x => x.tags || []))].filter(t => !['Community', 'Featured'].includes(t)).sort(), on = new Set(r.tags.filter(t => t !== 'Community'));
+  const el = h(`<div class="ask"><p>Share <b>${esc(r.name)}</b> with everyone who has this app?</p>
+    <button class="ghost" data-a="how" aria-expanded="false" style="text-align:left">ⓘ How sharing works</button>
+    <ol class="help" id="shHow" hidden style="margin:8px 0;padding-left:20px"><li>GitHub opens with your look filled in. You need a free GitHub account, and your GitHub name will show there.</li><li>Press <b>Create</b> on that page to send it.</li><li>Somebody looks at it first. Once it is approved, everyone gets it with their next update, tagged <b>Community</b>.</li><li>Only the look goes along: its name, tags, effects and colours. Nothing about your house, your lights or your network.</li><li>Anyone may use and change what you share (the app's MIT licence).</li></ol>
+    ${r.notes.map(n => `<p class="help">${esc(n)}</p>`).join('')}
+    <div class="grp">Tags, up to 5</div><div class="tgt" id="shT"></div>
+    <a class="btn pri" id="shGo" target="_blank" rel="noopener">Open GitHub to send it</a><button data-a="n">Not now</button></div>`);
+  const go = el.querySelector('#shGo'); go.href = r.url;
+  const draw = () => { const b = el.querySelector('#shT'); b.innerHTML = '<span class="chip on" style="opacity:.7">Community</span>';
+    [...new Set([...on, ...all])].forEach(t => { const c = h(`<button class="chip ${on.has(t) ? 'on' : ''}" aria-pressed="${on.has(t)}">${esc(t)}</button>`);
+      c.onclick = async () => { if (!on.has(t) && on.size >= 5) return toast('5 tags at most'); on.has(t) ? on.delete(t) : on.add(t); draw(); const q = await post('share', {id: p.id, tags: [...on]}); if (q) go.href = q.url }; b.appendChild(c) }) };
+  draw();
+  el.querySelector('[data-a=how]').onclick = e => { const o = el.querySelector('#shHow'); o.hidden = !o.hidden; e.currentTarget.setAttribute('aria-expanded', !o.hidden) };
+  go.addEventListener('click', () => setTimeout(closeSheet, 300)); el.querySelector('[data-a=n]').onclick = closeSheet;
+  openSheet('Share this look', el) }
 /* The ready-made looks you deleted, to put back. */
 const deletedBtn = after => { const n = PRESETS.filter(p => p.hidden).length, b = h(`<button class="wide1" style="grid-column:1/-1">Put back a ready-made look (${n} deleted)</button>`); b.onclick = () => deletedSheet(after); return n ? b : '' };
 function deletedSheet(after){

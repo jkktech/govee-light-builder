@@ -919,6 +919,12 @@ def make_handler(ctl: Controller, on_quit, auth: Auth):
                 if changed:
                     ctl.build_engine()
                 return {"ok": True, "changed": changed}
+            if a == "share":                       # Share a look: nothing is sent from here, the page opens this address
+                from . import share
+                look, notes = share.clean(ctl.presets.get(b["id"]), ctl.user_palettes)
+                if b.get("tags") is not None:
+                    look, _ = share.clean({**look, "tags": b["tags"]})
+                return {"ok": True, "name": look["name"], "tags": look["tags"], "notes": notes, "url": share.issue_url(look)}
             if a == "preset/hide":                 # delete a ready-made look, or put it back ({"on": false})
                 ctl.presets.hide(b["id"], b.get("on", True) is not False)
                 return {"ok": True}

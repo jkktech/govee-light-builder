@@ -1,0 +1,31 @@
+# A look somebody shared from the app (goveelights/share.py). Nothing happens until the owner puts the
+# "approved" label on the issue; only people with write access to this repository can.
+name: Add a shared look
+on:
+  issues:
+    types: [labeled]
+permissions:
+  contents: write
+  issues: write
+concurrency: community-look
+jobs:
+  add:
+    if: github.event.label.name == 'approved'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Check it and add it
+        run: |
+          python3 -m goveelights.share "$GITHUB_EVENT_PATH"
+          git add presets
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Community look from issue #$ISSUE"
+          git push
+          gh issue close "$ISSUE" --comment "Added. Everyone gets it with their next update, tagged Community. Thank you!"
+      - name: Say so when it can't be added
+        if: failure()
+        run: gh issue comment "$ISSUE" --body "This look couldn't be added. The workflow's log says why."

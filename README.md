@@ -52,6 +52,12 @@ your team scores.
 
 ![The schedule calendar](docs/img/schedule.png)
 
+### Share what you make
+
+**Create → Share this look** opens GitHub with your look filled in. Once it is approved it comes with the next
+update for everyone, tagged **Community**. Only the look is shared, nothing about your house. For the owner: put the
+label `approved` on the issue and it is checked and added by itself; close the issue to turn it down.
+
 ## About
 
 Started from [breathecounseling/GoveeLightsController](https://github.com/breathecounseling/GoveeLightsController)
