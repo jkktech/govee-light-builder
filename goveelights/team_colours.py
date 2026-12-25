@@ -5,6 +5,10 @@ format doesn't change."""
 from __future__ import annotations
 
 import re
+import time
+from datetime import datetime
+
+from .palettes import TEAM_DEFAULT
 
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
@@ -60,3 +64,26 @@ def team_palettes(game: dict | None, seen: dict | None = None) -> list[dict]:
         if ab not in have:
             out.append({"name": name, "colors": list(cols), "mine": False})
     return out
+
+
+def team_now(game: dict | None, seen: dict | None = None, now: float | None = None) -> dict:
+    """{"name", "colors", "mine"}: the team "Team colours" stands for, bright enough for bulbs. The Game day
+    team playing right now, else one with a game today, else the first in the list."""
+    from .shows import led_bright
+    now = time.time() if now is None else now
+    today = datetime.fromtimestamp(now).date()
+
+    def rank(t):
+        g = (seen or {}).get(f"{t.get('league')}:{t.get('team')}") or {}
+        if g.get("state") == "in" and now - float(g.get("polled") or 0) < 3600:
+            return 0
+        try:
+            return 1 if datetime.fromisoformat(str(g.get("date")).replace("Z", "+00:00")).astimezone().date() == today else 2
+        except ValueError:
+            return 2
+    teams = sorted((t for t in (game or {}).get("teams") or [] if isinstance(t, dict)), key=rank)
+    seen = {str(k).split(":")[0] + ":" + str(k).split(":")[-1].upper(): v for k, v in (seen or {}).items()}
+    t = team_palettes({"teams": teams}, seen)[0]
+    if not t["mine"]:
+        return {"name": "", "colors": list(TEAM_DEFAULT), "mine": False}
+    return {**t, "colors": [led_bright(c) for c in t["colors"]]}

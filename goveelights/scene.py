@@ -52,7 +52,7 @@ from . import effects_ext  # noqa: F401  (registers plug-in effects)
 from .effects import EFFECTS, Effect
 from .fx import FX, Ctx
 from .layout import Layout
-from .palettes import all_palettes
+from .palettes import TEAM, TEAM_DEFAULT, TEAM_TOKENS, all_palettes
 
 BLENDS = ["normal", "add", "multiply", "screen", "lighten", "mask"]
 BLEND_INFO = {
@@ -89,6 +89,19 @@ def blend(mode: str, b: Color, c: Color, o: float) -> Color:
 
 
 PALETTE_KEEP = {"background", "detail"}
+
+
+def _team_filled(fx, params: dict, team: list[str]) -> dict | None:
+    """The settings with "team1"/"team2" as the team's real colours; None when none are used."""
+    swap = dict(zip(TEAM_TOKENS, team))
+    out = {}
+    for p in fx.params:
+        v = params.get(p.name)
+        if p.kind == "color" and isinstance(v, str) and v in swap:
+            out[p.name] = swap[v]
+        elif p.kind == "colors" and isinstance(v, list) and any(isinstance(c, str) and c in swap for c in v):
+            out[p.name] = [swap.get(c, c) if isinstance(c, str) else c for c in v]
+    return {**params, **out} if out else None
 
 
 def apply_palette(fx: Effect, P: dict, pal: list[Color]):
@@ -264,6 +277,15 @@ class Layer:
         self.travel = 0.0
         self.state: dict = {}           # memory for frame effects (particles, snow…)
 
+    def wear(self, team: list[str]) -> bool:
+        """Put the team's colours where the settings say "team1" or "team2". True: something here follows the team."""
+        used = self.palette == TEAM
+        for part, fx in [(self, self.gen), *((u, u.fx) for u in self.units)]:
+            p = _team_filled(fx, part.params, team)
+            if p is not None:
+                part.resolved, used = fx.resolve(p), True
+        return used
+
     # kept for callers of the v1 API
     @property
     def fx_effect(self) -> Effect:
@@ -326,6 +348,7 @@ class Scene:
         self._cache: dict = {}
         self._layout = None             # the layout the caches and layer memory belong to
         self._t0: float | None = None   # when the timeline started (the first frame's t)
+        self.follows_team = False       # uses the team colours (from_dict)
         self.from_start = False         # True: a live edit that starts the timeline again
         if self.length_s is not None:
             self.length_s = _number(self.length_s, "the scene's length (length_s)", 0.5, LIFE_MAX_S)
@@ -402,8 +425,16 @@ class Scene:
         if not isinstance(tags, list):
             raise ValueError("a scene's tags must be a list")
         length = d.get("length_s")
-        return cls(layers, str(d.get("name", "untitled")), br, list(tags), bool(d.get("favorite", False)),
-                   palettes or {}, length)
+        palettes = palettes or {}
+        own = d.get("team")                     # a celebration: the colours of the team that scored
+        if isinstance(own, list) and len(own) == 2 and all(isinstance(c, str) for c in own):
+            palettes = {**palettes, TEAM: own}
+        team = palettes.get(TEAM) or TEAM_DEFAULT
+        follows = [L.wear(team) for L in layers]
+        sc = cls(layers, str(d.get("name", "untitled")), br, list(tags), bool(d.get("favorite", False)),
+                 palettes, length)
+        sc.follows_team = any(follows)
+        return sc
 
     @classmethod
     def load(cls, path: str | Path, palettes: dict | None = None) -> "Scene":

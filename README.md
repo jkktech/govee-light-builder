@@ -289,6 +289,11 @@ colours and then go back to what they were doing. **Delay to match TV** (30 seco
 you change it) holds the celebration back so the house doesn't spoil the play. The test
 buttons play each celebration without a game.
 
+**Looks that follow your team.** In Create → Colours, use **Team 1** and **Team 2** in place of a
+colour, or pick **My team** under Teams for both at once. They are the colours of the team you
+added; with more than one, whoever is playing now, then whoever plays today, then the first in the
+list. A celebration that uses the look plays in the colours of the team that scored.
+
 ## Remote access
 
 On home Wi-Fi the app needs no login. To use it away from home, set a password

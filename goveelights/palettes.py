@@ -91,11 +91,15 @@ CATEGORIES: dict[str, dict[str, list[str]]] = {
     },
 }
 
+TEAM = "Team colours"                    # the palette that is whichever of your teams is on (team_colours.team_now)
+TEAM_TOKENS = ("team1", "team2")         # the same as single colours, in place of a #rrggbb
+TEAM_DEFAULT = ["#2060ff", "#ffffff"]    # no team chosen yet
+
 BUILTIN: dict[str, list[str]] = {n: c for cat in CATEGORIES.values() for n, c in cat.items()}
 
 
 def all_palettes(user: dict | None = None) -> dict[str, list[str]]:
-    out = dict(BUILTIN)
+    out = {**BUILTIN, TEAM: TEAM_DEFAULT}
     for k, v in (user or {}).items():
         if isinstance(v, list) and v:
             out[k] = v
@@ -105,9 +109,10 @@ def all_palettes(user: dict | None = None) -> dict[str, list[str]]:
 def categories(user: dict | None = None) -> dict[str, list[str]]:
     """Category -> palette names, with the user's own palettes first."""
     cats = {}
-    mine = [n for n in (user or {}) if n not in BUILTIN]
+    mine = [n for n in (user or {}) if n not in BUILTIN and n != TEAM]
     if mine:
         cats["Mine"] = mine
     for c, pals in CATEGORIES.items():
         cats[c] = list(pals)
+    cats["Teams"] = [TEAM]
     return cats

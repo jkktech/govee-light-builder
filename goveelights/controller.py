@@ -30,7 +30,8 @@ from .layout import Layout
 from .output import GoveeRazerOutput, LanBulbOutput, MultiOutput
 from .scene import Scene
 from .stage import Stage
-from .team_colours import team_palettes
+from .palettes import TEAM
+from .team_colours import team_now, team_palettes
 
 log = logging.getLogger(__name__)
 PRESETS_DIR = Path(os.environ.get("GOVEE_PRESETS", Path(__file__).resolve().parent.parent / "presets"))
@@ -441,6 +442,7 @@ class Controller:
         self.bulbcheck = BulbCheck(self, lambda: time.time())   # More -> Bulb check (takes over the lights for a while)
         self.colourtest = colororder.ColourTest(self, lambda: time.time())   # "Colours look wrong?" (the same way)
         self.presets.on_save = self._look_saved
+        self._team: list | None = None                # the team colours the house was last drawn with
         self.stage = Stage(self)                      # the preview: what the app shows until Push to LIVE
         self._forget_global_speed()
         self.build_engine()
@@ -642,7 +644,24 @@ class Controller:
 
     @property
     def user_palettes(self) -> dict:
-        return self.cfg.data.setdefault("palettes", {})
+        """Your own palettes, and "Team colours" as they are now."""
+        return {TEAM: self.team()["colors"], **self.cfg.data.setdefault("palettes", {})}
+
+    def team(self) -> dict:
+        return team_now(self.cfg.data.get("game"), self.games)
+
+    def _team_tick(self):
+        """Another of your teams is on now: what plays in team colours changes to theirs."""
+        now = self.user_palettes[TEAM]
+        if now == self._team:
+            return
+        with self.lock:
+            first, self._team = self._team is None, now
+            if first or self.interrupt:                # (a celebration or show puts the look back in the new colours)
+                return
+            sc = self.engine.scene
+            if self.scene_dict and isinstance(sc, Scene) and (sc.follows_team or self.engine.master.get("palette") == TEAM):
+                self.engine.set_scene(Scene.from_dict(self.scene_dict, self.user_palettes), 1.5, continuous=True)
 
     def thumbnail(self, scene_dict: dict, key=None, frames: int = 24, fps: float = 8.0, warm: bool = True) -> dict:
         """A short loop rendered by the real engine, for animated preset cards and picker tiles.
@@ -1330,7 +1349,12 @@ class Controller:
         if m.get("look"):
             try:
                 own = _strobe.make_safe(self.presets.get(m["look"]))
-                d = {**(shows.in_colours(own, colors) if m.get("team", True) else own), "name": d["name"]}
+                if Scene.from_dict(own).follows_team:     # it says where the team's colours go
+                    c = [shows.led_bright(x) for x in colors] or [None]
+                    own = {**own, "team": [c[0], c[1 % len(c)]]}
+                elif m.get("team", True):
+                    own = shows.in_colours(own, colors)
+                d = {**own, "name": d["name"]}
             except (OSError, ValueError):
                 pass                                  # that look is gone: the app's own
         try:
@@ -2431,6 +2455,7 @@ class Controller:
                 self._advance()
             self._evolve_tick(now)
             self._match_tick(now)
+        self._team_tick()
         self.stage.tick()
         self.bulbcheck.tick(now)
         self.colourtest.tick(now)

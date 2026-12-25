@@ -534,7 +534,7 @@ def make_handler(ctl: Controller, on_quit, auth: Auth):
                     return self._json(effects_reply(q.get("part", [""])[0]), revalidate=True)
                 if path == "/api/palettes":
                     return self._json({"palettes": all_palettes(ctl.user_palettes), "builtin": list(BUILTIN),
-                                       "user": list(ctl.user_palettes), "categories": categories(ctl.user_palettes),
+                                       "user": list(ctl.cfg.data.get("palettes") or {}), "team": ctl.team(), "categories": categories(ctl.user_palettes),
                                        "teams": team_palettes(ctl.cfg.data.get("game"), getattr(ctl, "games", None))}, revalidate=True)
                 if path == "/api/thumb":
                     pid = q.get("id", [""])[0]

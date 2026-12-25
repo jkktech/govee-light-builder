@@ -356,6 +356,9 @@ h2 .sp{flex:1}
 .plpick .row button{min-height:44px}
 .phelp{font-size:12px;color:var(--dim);margin:2px 0 4px;display:none}
 .phelp.on{display:block}
+.demo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.demo figure{margin:0}.demo canvas{display:block;width:100%;aspect-ratio:3;border-radius:8px;background:#040608}.demo figcaption{font-size:11.5px;color:var(--dim);text-align:center;margin-top:3px}
+.qshow button{display:block;width:100%;text-align:left;padding:10px;margin-top:8px}.qshow b{display:block}.qshow small{color:var(--dim);font-size:12.5px;font-weight:400}
+.teamb{display:inline-flex;gap:6px}.teamb button{display:inline-flex;align-items:center;gap:5px;min-height:44px}.teamb i{width:14px;height:14px;border-radius:50%;border:1px solid #fff5}.teamb .on{border-color:var(--blue);background:#132033}.cols .c small{font-size:11.5px;color:var(--dim);padding-right:4px}
 .stop{width:40px;height:40px;border-radius:10px;border:2px solid var(--line);padding:0;position:relative}
 .stop.sel{border-color:#fff;box-shadow:0 0 0 2px var(--blue)}
 .sugg{display:flex;gap:8px;flex-wrap:wrap}
@@ -395,7 +398,7 @@ h2 .sp{flex:1}
 #toast.show{opacity:1}
 .banner{background:#3a2d0b;border:1px solid var(--warn);border-radius:12px;padding:10px;margin-bottom:12px;font-size:13.5px}
 /* the editor's questions: unsaved changes, Replace?, the house moved on (track A: trust) */
-.ask p{margin:0 0 6px;font-size:14.5px}.ask button{display:block;width:100%;min-height:48px;margin-top:8px}
+.ask p{margin:0 0 6px;font-size:14.5px}.ask input{width:100%}.ask button{display:block;width:100%;min-height:48px;margin-top:8px}
 .svs .chip,.svs button,.svs input[type=text]{min-height:44px;min-width:44px}.svs input[type=range]{height:44px}
 #staleBar .row{margin-top:8px}#staleBar button{min-height:44px}
 .item{display:grid;grid-template-columns:1fr 64px auto auto;gap:6px;margin-bottom:6px;align-items:center}
@@ -509,7 +512,7 @@ i.sw{display:block}
 .edfx .go{color:var(--blue);flex:none}
 .edmap{display:block;width:100%;background:#040608;border-radius:10px;border:1px solid var(--line);touch-action:manipulation;cursor:pointer}
 .edwhere{font-size:14px;margin:8px 0 4px}
-.edrow2{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.edrow2{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
 .edrow2 button{flex:1 1 140px}
 details.edmore{margin-top:6px;border-top:1px solid #222a35}
 details.edmore>summary{display:flex;align-items:center;color:var(--blue);font-weight:600;font-size:14px}
@@ -669,6 +672,7 @@ body.hvon{overflow:hidden}
   <div class="scwarn" id="forBar" style="margin:0 0 12px" hidden></div>
   <div class="edgrid">
     <div class="edcol">
+      <div class="edrow2"><button onclick="openSheet('Open another look', loadPicker())">Open a look…</button><button onclick="newScene()">Start over</button><button class="qsur" onclick="surpriseSheet()">Surprise me</button></div>
       <div class="card">
         <h2 id="layersH">Effects in this look</h2>
         <p class="help" id="layersTip" style="margin-top:0">The one at the top goes over the ones below it. Tap one to change it.</p>
@@ -680,9 +684,9 @@ body.hvon{overflow:hidden}
           <button data-q="calmer">Calmer</button><button data-q="livelier">Livelier</button><button data-q="more sparkle">More sparkle</button>
           <button data-q="dimmer">Dimmer</button><button data-q="brighter">Brighter</button><button data-q="new colours">New colours</button>
         </div>
+        <button class="wide1" onclick="quickSheet()">▶ See what each one does</button>
         <div class="prm"><div class="top"><span class="lbl" id="sbrL">Brightness</span><output id="sbrO"></output></div><input id="sbrR" type="range" min="0" max="1" step="0.01" aria-labelledby="sbrL"></div>
       </details>
-      <div class="edrow2"><button onclick="openSheet('Open another look', loadPicker())">Open…</button><button onclick="newScene()">Start over</button><button class="qsur" onclick="surpriseSheet()">Surprise me</button></div>
     </div>
     <div class="edcol">
       <p class="edwho" id="edWho"></p>
@@ -1344,7 +1348,7 @@ function powerSheet(){
 
 // ------------------------------------------------------------- palettes
 const palCss = cols => cols.length === 1 ? cols[0] : `linear-gradient(90deg,${cols.join(',')})`;
-async function loadPalettes(){ const r = await get('palettes'); PALS = r.palettes; PAL_BUILTIN = r.builtin; PAL_CATS = r.categories; PAL_TEAMS = r.teams || []; drawPalChips(); drawPalList() }
+async function loadPalettes(){ const r = await get('palettes'); PALS = r.palettes; PAL_BUILTIN = r.builtin; PAL_CATS = r.categories; PAL_TEAMS = r.teams || []; TEAM = r.team || TEAM; drawPalChips(); drawPalList() }
 const catOf = name => Object.keys(PAL_CATS).find(c => PAL_CATS[c].includes(name));
 /* A palette picker: category chips, then that category's palettes. `first` is the leading "none" swatch.
    With opt.grid (Create): a search box, wrapped category chips (plus Teams), a wrapped grid with the
@@ -1358,35 +1362,41 @@ function palettePicker(current, onPick, first, opt){
     el.querySelector('.cats').innerHTML = Object.keys(PAL_CATS).map(c => `<button class="chip ${c===cat?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
     el.querySelectorAll('.cats .chip').forEach(b => b.onclick = () => { cat = b.dataset.c; store.set('palcat', cat); draw() });
     el.querySelector('.pals').innerHTML = (first ? `<button class="pal ${!current?'on':''}" data-p=""><i style="background:${first.bg}"></i>${esc(first.label)}</button>` : '') +
-      PAL_CATS[cat].filter(n => PALS[n]).map(n => `<button class="pal ${current===n?'on':''}" data-p="${esc(n)}"><i style="background:${palCss(PALS[n])}"></i>${esc(n)}</button>`).join('');
+      PAL_CATS[cat].filter(n => PALS[n]).map(n => `<button class="pal ${current===n?'on':''}" data-p="${esc(n)}"><i style="background:${palCss(PALS[n])}"></i>${esc(palName(n))}</button>`).join('');
     el.querySelectorAll('.pals .pal').forEach(b => b.onclick = () => { current = b.dataset.p; onPick(current); draw() });
   };
   draw(); return el;
 }
 let PAL_TEAMS = [];
+/* Team colours: "team1"/"team2" in place of a colour, and the palette TEAM_PAL for both. They are whichever of
+   your Game day teams is on, worked out by the server (TEAM: {name, colors, mine}). */
+const TEAM_PAL = 'Team colours'; let TEAM = {name: '', colors: ['#2060ff', '#ffffff'], mine: false};
+const isTeam = c => c === 'team1' || c === 'team2', hexOf = c => c === 'team1' ? TEAM.colors[0] : c === 'team2' ? TEAM.colors[1] : c;
+const palName = n => n === TEAM_PAL && TEAM.mine ? `My team (${TEAM.name})` : n;
+const teamHelp = () => TEAM.mine ? `Team 1 and Team 2 are the colours of your team: ${TEAM.name} now. With more than one team, they change to whoever is playing.` : 'Team 1 and Team 2 become the colours of your team. Add it in Schedule → Shows & extras → Game day.';
 const teamCols = t => t.colors.map(c => { const [hh, s, v] = hex2hsv(c); return led(hh, s, v) });   // dark navy reads as blue on a bulb
 function palGrid(current, onPick, first, opt){
   const el = h(`<div class="palg"><input type="search" class="palq" placeholder="Find colours: gold, ocean, Broncos…" aria-label="Find colours" autocomplete="off"><div class="cats" role="group" aria-label="Kinds of colours"></div><div class="pals"></div></div>`);
-  const cats = [...Object.keys(PAL_CATS), ...(PAL_TEAMS.length ? ['Teams'] : [])];
+  const cats = Object.keys(PAL_CATS);
   let cat = opt.team ? 'Teams' : (catOf(current) || store.get('palcat', cats[0])), q = '';
   if (!cats.includes(cat)) cat = cats[0];
   const sw = (label, bg, on, data) => `<button class="pal ${on?'on':''}" aria-pressed="${on}" ${data}><i style="background:${bg}"></i><span>${esc(label)}</span></button>`;
   const team = (t, k) => sw(t.name, palCss(teamCols(t)), opt.team === t.name, `data-t="${k}"`);
-  const pal = n => sw(n, palCss(PALS[n]), current === n, `data-p="${esc(n)}"`);
+  const pal = n => sw(palName(n), palCss(PALS[n]), current === n, `data-p="${esc(n)}"`);
   const drawCats = () => {
     el.querySelector('.cats').innerHTML = cats.map(c => { const on = c === cat && !q; return `<button class="chip ${on?'on':''}" aria-pressed="${on}" data-c="${esc(c)}">${esc(c)}</button>` }).join('');
     el.querySelectorAll('.cats .chip').forEach(b => b.onclick = () => { cat = b.dataset.c; q = ''; el.querySelector('.palq').value = ''; if (cat !== 'Teams') store.set('palcat', cat); drawCats(); drawPals() });
   };
   const drawPals = () => {
     const ql = q.trim().toLowerCase(), hit = n => n.toLowerCase().includes(ql);
-    let names = ql ? Object.keys(PALS).filter(hit) : cat === 'Teams' ? [] : PAL_CATS[cat].filter(n => PALS[n]);
+    let names = ql ? Object.keys(PALS).filter(hit) : PAL_CATS[cat].filter(n => PALS[n]);
     let teams = ql ? PAL_TEAMS.filter(t => hit(t.name)) : cat === 'Teams' ? PAL_TEAMS : [];
     if (!ql && current && PALS[current]) names = [current, ...names.filter(n => n !== current)];   // the chosen one first
     const tk = PAL_TEAMS.findIndex(t => t.name === opt.team);
     if (!ql && tk >= 0) teams = [PAL_TEAMS[tk], ...teams.filter(t => t !== PAL_TEAMS[tk])];
     const own = first && !ql ? sw(first.label, first.bg, !current && !opt.team, 'data-p=""') : '';
-    const mine = cat === 'Teams' && !ql && !PAL_TEAMS.some(t => t.mine) ? '<p class="none">Add your team in Shows → Live → Game day and it comes first here.</p>' : '';
-    el.querySelector('.pals').innerHTML = own + teams.map(t => team(t, PAL_TEAMS.indexOf(t))).join('') + names.map(pal).join('') + mine +
+    const mine = cat === 'Teams' && !ql && !PAL_TEAMS.some(t => t.mine) ? '<p class="none">Add your team in Schedule → Shows &amp; extras → Game day and it comes first here.</p>' : '';
+    el.querySelector('.pals').innerHTML = own + (ql ? '' : names.map(pal).join('')) + teams.map(t => team(t, PAL_TEAMS.indexOf(t))).join('') + (ql ? names.map(pal).join('') : '') + mine +
       (ql && !names.length && !teams.length ? '<p class="none">No colours called that.</p>' : '');
     el.querySelectorAll('.pals [data-p]').forEach(b => b.onclick = () => { current = b.dataset.p; opt.team = ''; onPick(current); drawPals() });
     el.querySelectorAll('.pals [data-t]').forEach(b => b.onclick = () => { const t = PAL_TEAMS[+b.dataset.t]; current = ''; opt.team = t.name; opt.onTeam(teamCols(t), t.name); drawPals() });
@@ -1402,7 +1412,7 @@ function drawPalChips(){
 /* Your own palettes first; the many built-in ones fold away (they're a long scroll on a phone). */
 function drawPalList(){
   const row = n => `<div class="row" style="margin-bottom:8px"><div class="grow"><div style="font-size:13px">${esc(n)}${PAL_BUILTIN.includes(n)?' <span class="dim">· built-in</span>':''}</div><div class="palbar" style="background:${palCss(PALS[n])}"></div></div><button class="sm" data-e="${esc(n)}">Edit</button></div>`;
-  const mine = Object.keys(PALS).filter(n => !PAL_BUILTIN.includes(n)), open = $('palList').querySelector('details')?.open;
+  const mine = Object.keys(PALS).filter(n => !PAL_BUILTIN.includes(n) && n !== TEAM_PAL), open = $('palList').querySelector('details')?.open;
   const built = Object.entries(PAL_CATS).map(([cat, names]) => { const ns = names.filter(n => PALS[n] && PAL_BUILTIN.includes(n)); return ns.length ? `<div class="grp">${esc(cat)}</div>` + ns.map(row).join('') : '' }).join('');
   $('palList').innerHTML = (mine.length ? mine.map(row).join('') : '<p class="help" style="margin-top:0">None of your own yet. Tap + New, or Edit a built-in one to make it yours.</p>') +
     `<details${open ? ' open' : ''}><summary class="dim">Built-in palettes (${PAL_BUILTIN.filter(n => PALS[n]).length})</summary>${built}</details>`;
@@ -1763,7 +1773,8 @@ const isColour = p => p.kind === 'colors' || (p.kind === 'color' && p.name !== '
 const fxName = L => EFX[L.effect]?.label || L.effect;
 /* The first sentence of an effect's description (a short blurb when the server has one). */
 const blurb = g => g.blurb || String(g.description || '').split(/(?<=[.!?])\s/)[0];
-const val = (obj, p) => (obj.params[p.name] ?? p.default);
+const raw = (obj, p) => (obj.params[p.name] ?? p.default);          // a colour may be "team1"
+const val = (obj, p) => { const v = raw(obj, p); return p.kind === 'color' ? hexOf(v) : p.kind === 'colors' ? v.map(hexOf) : v };
 function layerSummary(L){ const fx = (L.fx||[]).filter(u=>u.enabled!==false).map(u => FXD[u.type]?.label||u.type);
   return [tgtSummary(L.target), L.palette ? L.palette : '', fx.length ? '+ '+fx.join(', ') : '', Object.keys(L.mod||{}).length ? 'moves by itself' : ''].filter(Boolean).join(' · ') }
 function swatch(L){ const g = EFX[L.effect]; let cols = [];
@@ -1861,11 +1872,12 @@ function colourPanel(L, card){
   if (!g.params.some(isColour)) card.appendChild(h('<p class="help" style="margin-top:0">This effect picks its own colours.</p>'));
   else {
     const own = g.params.filter(isColour), cur = own.flatMap(p => [].concat(val(L, p))).join();
-    const team = !L.palette && (PAL_TEAMS.find(t => { const c = teamCols(t); return own.some(p => p.kind === 'colors') ? c.join() === cur : c[0] === cur.split(',')[0] }) || {}).name;
+    const team = !L.palette && !own.some(p => [].concat(raw(L, p)).some(isTeam)) && (PAL_TEAMS.find(t => { const c = teamCols(t); return own.some(p => p.kind === 'colors') ? c.join() === cur : c[0] === cur.split(',')[0] }) || {}).name;
     // no palette picker when a palette would change nothing (a rainbow, the gallery: every colour is its own)
     if (own.some(p => !p.keeps_palette)) card.appendChild(palettePicker(L.palette || '', p => { L.palette = p; changed(true) }, {label:'Own colours', bg: swatchOwn(L)},
       {grid: true, team: team || '', onTeam: cols => { L.palette = ''; let k = 0;
         g.params.filter(p => isColour(p) && !p.keeps_palette).forEach(p => { L.params[p.name] = p.kind === 'colors' ? [...cols] : cols[k++ % cols.length] }); changed(true) }}));
+    if (!L.palette) card.appendChild(h(`<p class="help">${esc(teamHelp())}</p>`));
     // own colours; a palette leaves the built-in tones (a flash's white, a spark's gold) alone, so they stay on show
     own.forEach(p => { if (L.palette && !p.keeps_palette) return; const row = paramRow(L, p); card.appendChild(row); if (p.keeps_palette) toneReset(L, p, row) });
   }
@@ -2125,12 +2137,28 @@ function modDesc(m){
   const much = `how much ${Math.round(Math.abs(m.depth ?? .5)*100)}%`;
   return `${(SHAPE_WORDS[m.shape] || m.shape || '').toLowerCase()} · every ${m.sync ? beatTxt(m.beats||4) : secsTxt(1/(m.rate||0.2))} · ${much}`;
 }
+/* "Team 1" and "Team 2", each showing its colour now. */
+function teamBtns(pick, plus = ''){
+  const el = h('<span class="teamb"></span>');
+  [1, 2].forEach(n => { const b = h(`<button class="sm"><i style="background:${TEAM.colors[n-1]}"></i>${plus}Team ${n}</button>`); b.onclick = () => pick('team' + n); el.appendChild(b) });
+  return el }
+/* What a setting does, on this effect alone: the same lights with it low and high (off and on). */
+function paramDemo(obj, p){
+  const L = draft.layers[sel], at = L.fx.indexOf(obj); if (obj !== L && at < 0) return null;
+  const num = p.kind === 'number' || p.kind === 'int'; if (p.kind !== 'bool' && !(num && p.min != null && p.max != null)) return null;
+  const v = val(obj, p), R = p.max - p.min, two = p.kind === 'bool' ? [['Off', false], ['On', true]]
+    : p.min >= 0 && v > 0 ? [['Lower', clampP(p, v * .4)], ['Higher', clampP(p, v * 2.5)]] : [['Lower', clampP(p, p.min + R * .1)], ['Higher', clampP(p, p.min + R * .8)]];
+  const el = h('<div class="demo"></div>');
+  two.forEach(([t, x]) => { const c = JSON.parse(JSON.stringify(L)); (at < 0 ? c : c.fx[at]).params[p.name] = x; if (at >= 0) c.fx[at].enabled = true;
+    delete c.life; Object.assign(c, {blend: 'normal', opacity: 1, target: 'all', enabled: true});
+    const f = h(`<figure><canvas></canvas><figcaption>${t}</figcaption></figure>`); el.appendChild(f); mini.add(f.querySelector('canvas'), {layers: [c]}) });
+  return el }
 function paramRow(obj, p, owner){
   obj.params ||= {}; obj.mod ||= {};
   const el = h(`<div class="prm"><div class="top"><span class="lbl">${esc(p.label)}</span></div></div>`);
   const top = el.querySelector('.top');
   if (p.help){ const ib = h('<button class="info">ⓘ</button>'); ib.setAttribute('aria-label', `What does ${p.label} do?`); top.querySelector('.lbl').appendChild(ib);
-    const hp = h(`<div class="phelp">${esc(p.help)}</div>`); el.appendChild(hp); ib.onclick = () => hp.classList.toggle('on') }
+    const hp = h(`<div class="phelp">${esc(p.help)}</div>`); el.appendChild(hp); ib.onclick = () => { hp.querySelector('.demo')?.remove(); if (hp.classList.toggle('on')){ const d = paramDemo(obj, p); if (d) hp.appendChild(d) } } }
   const set = v => { obj.params[p.name] = v; changed() };
   if (p.name === 'seed' && (p.kind === 'int' || p.kind === 'number')){
     // the random pattern: a button, not a number (the number stays in the scene)
@@ -2155,15 +2183,17 @@ function paramRow(obj, p, owner){
         ml.querySelector('button').onclick = () => modSheet(obj, p); el.appendChild(ml) }
     } else { const i = h(`<input type="number" value="${val(obj,p)}">`); i.setAttribute('aria-label', p.label); i.onchange = () => set(+i.value); el.appendChild(i) }
   } else if (p.kind === 'color'){
-    const i = h(`<input type="color" value="${val(obj,p)}">`); i.setAttribute('aria-label', p.label); i.oninput = () => set(i.value); top.appendChild(i);
+    const i = h(`<input type="color" value="${val(obj,p)}">`); i.setAttribute('aria-label', p.label); i.oninput = () => { set(i.value); mark() };
+    const tb = teamBtns(t => { set(t); i.value = hexOf(t); mark() }), mark = () => tb.querySelectorAll('button').forEach((b, k) => { const on = raw(obj, p) === 'team' + (k+1); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) });
+    top.append(tb, i); mark();
   } else if (p.kind === 'colors'){
     const box = h('<div class="cols"></div>'); el.appendChild(box);
-    const drawC = () => { const cs = [...val(obj,p)]; box.innerHTML = '';
-      cs.forEach((c,k) => { const w = h(`<span class="c"><input type="color" value="${c}" aria-label="${esc(p.label)}: colour ${k+1} of ${cs.length}">${cs.length>1?`<button class="x" aria-label="Remove colour ${k+1}">×</button>`:''}</span>`);
-        w.querySelector('input').oninput = e => { const a=[...val(obj,p)]; a[k]=e.target.value; set(a) };
-        const x = w.querySelector('.x'); if (x) x.onclick = () => { const a=[...val(obj,p)]; a.splice(k,1); set(a); drawC() };
+    const drawC = () => { const cs = [...raw(obj,p)]; box.innerHTML = '';
+      cs.forEach((c,k) => { const w = h(`<span class="c"><input type="color" value="${hexOf(c)}" aria-label="${esc(p.label)}: colour ${k+1} of ${cs.length}">${isTeam(c) ? `<small>Team ${c[4]}</small>` : ''}${cs.length>1?`<button class="x" aria-label="Remove colour ${k+1}">×</button>`:''}</span>`);
+        w.querySelector('input').oninput = e => { const a=[...raw(obj,p)]; a[k]=e.target.value; set(a); w.querySelector('small')?.remove() };
+        const x = w.querySelector('.x'); if (x) x.onclick = () => { const a=[...raw(obj,p)]; a.splice(k,1); set(a); drawC() };
         box.appendChild(w) });
-      const add = h('<button class="sm">+ Colour</button>'); add.setAttribute('aria-label', 'Add a colour'); add.onclick = () => { set([...val(obj,p), cs[cs.length-1] || '#ffffff']); drawC() }; box.appendChild(add) };
+      const add = h('<button class="sm">+ Colour</button>'); add.setAttribute('aria-label', 'Add a colour'); add.onclick = () => { set([...raw(obj,p), cs[cs.length-1] || '#ffffff']); drawC() }; box.append(add, teamBtns(t => { set([...raw(obj,p), t]); drawC() }, '+ ')) };
     drawC();
   } else if (p.kind === 'text'){
     const i = h(`<input type="text" maxlength="120" value="${esc(val(obj,p))}" style="margin-top:4px">`); i.setAttribute('aria-label', p.label); const s2 = debounce(() => set(i.value), 300); i.oninput = s2; el.appendChild(i);
@@ -2260,8 +2290,9 @@ function scaleRoles(roles, f, flip){
   draft.layers.forEach(L => { one(L, EFX[L.effect]); (L.fx||[]).forEach(u => FXD[u.type] && one(u, FXD[u.type])) });
   return n;
 }
-function quick(kind){
-  const say = edit(() => {
+function quick(kind){ toast(edit(() => quickDo(kind))) }
+/* What a quick change does to the draft; returns what to say. */
+function quickDo(kind){
     if (kind === 'calmer' || kind === 'livelier'){
       const f = kind === 'calmer' ? 0.7 : 1.4;
       let n = scaleRoles(['speed', 'period'], f, ['period']) + scaleRoles(['density'], kind === 'calmer' ? 0.8 : 1.25);
@@ -2283,13 +2314,25 @@ function quick(kind){
       return n ? 'More sparkle' : 'As sparkly as it goes';
     }
     if (kind === 'new colours'){
-      const cur = draft.layers.map(L => L.palette).find(Boolean), names = Object.keys(PALS).filter(n => n !== cur);
+      const cur = draft.layers.map(L => L.palette).find(Boolean), names = Object.keys(PALS).filter(n => n !== cur && n !== TEAM_PAL);
       const pick = pickOne(names); let n = 0;
       draft.layers.forEach(L => { if (EFX[L.effect]?.params.some(isColour) && L.effect !== 'paint'){ L.palette = pick; n++ } });
       return n ? 'New colours: ' + pick : 'This look has no colours to change';
     }
-  });
-  toast(say);
+}
+/* "See what each one does": your look now, next to what a few taps would make of it. Nothing changes until you tap one. */
+const QUICK = [['calmer', 'Calmer', 'Everything moves slower, with fewer sparkles'], ['livelier', 'Livelier', 'Everything moves faster, with more sparkles'],
+  ['more sparkle', 'More sparkle', 'Adds glints, or more of them'], ['dimmer', 'Dimmer', 'The same look, softer'], ['brighter', 'Brighter', 'The same look, stronger'],
+  ['new colours', 'New colours', 'Another set of colours. This is one example; each tap picks a new one']];
+function quickTry(kind){ const was = draft, s = sel; draft = JSON.parse(JSON.stringify(draft));
+  try { const n = kind === 'new colours' ? 1 : 3; let say; for (let k = 0; k < n; k++) say = quickDo(kind); return {scene: draft, same: JSON.stringify(draft) === JSON.stringify(was), say} } finally { draft = was; sel = s } }
+function quickSheet(){
+  if (!draft) return;
+  const el = h('<div class="qshow"><p class="help" style="margin-top:0">Left is your look now, right is after a few taps. Tap one to do it once.</p></div>');
+  const draw = () => { el.querySelectorAll('button').forEach(b => b.remove());
+    QUICK.forEach(([k, name, what]) => { const t = quickTry(k), b = h(`<button><b>${name}</b><small>${esc(t.same ? t.say : what)}</small><span class="demo"><figure><canvas></canvas><figcaption>Now</figcaption></figure><figure><canvas></canvas><figcaption>${name}</figcaption></figure></span></button>`);
+      b.onclick = () => { quick(k); draw() }; el.appendChild(b); const [a, z] = b.querySelectorAll('canvas'); mini.add(a, JSON.parse(JSON.stringify(draft))); mini.add(z, t.scene) }) };
+  openSheet('What the quick changes do', el); draw();
 }
 function quickUI(){
   const r = $('sbrR'), b = draft.brightness ?? 1;
@@ -2328,7 +2371,7 @@ const SUR = {locks: new Set((() => { try { return JSON.parse(store.get('surLocks
 const speedish = p => p.role === 'speed' || p.role === 'period';
 function keepSpeed(to, from){ const g = EFX[to.effect]; if (!from || from.effect !== to.effect) return; g.params.filter(speedish).forEach(p => { if (from.params[p.name] !== undefined) to.params[p.name] = from.params[p.name] }) }
 function ownColours(to, from){ const g = EFX[to.effect]; if (!from) return; to.palette = from.palette || '';
-  if (!from.palette){ const cols = EFX[from.effect].params.filter(isColour).flatMap(p => [].concat(val(from, p)));
+  if (!from.palette){ const cols = EFX[from.effect].params.filter(isColour).flatMap(p => [].concat(raw(from, p)));
     let k = 0; g.params.filter(isColour).forEach(p => { if (cols.length) to.params[p.name] = p.kind === 'colors' ? [...cols] : cols[k++ % cols.length] }) } }
 function randomize(){
   if (draft) commit();
@@ -2398,9 +2441,9 @@ function saveSheet(after){
   const row = draftId ? PRESETS.find(p => p.id === draftId) : null, builtin = !!(row && row.builtin), over = !!(row && row.overridden);
   const acts = builtin
     ? `<p class="help">${esc(row.name)} came with the app. <b>Save as my version</b> keeps your changes under its name${over ? '' : ' (you can restore the original later)'}; <b>Save as new</b> keeps both.</p>
-       <div class="row" style="margin-top:8px"><button class="pri grow" id="sv">Save as my version</button><button class="grow" id="sn">Save as new</button></div>
+       <div class="row" style="margin-top:8px"><button class="pri grow" id="sv">Save as my version</button><button class="grow" id="sn">Save as new…</button></div>
        ${over ? '<button class="bad" style="width:100%;margin-top:8px" id="rs">Restore the original</button>' : ''}`
-    : `<div class="row" style="margin-top:12px">${draftId?'<button class="pri grow" id="sv">Save</button>':''}<button class="${draftId?'':'pri '}grow" id="sn">Save as new</button></div>
+    : `<div class="row" style="margin-top:12px">${draftId?'<button class="pri grow" id="sv">Save</button>':''}<button class="${draftId?'':'pri '}grow" id="sn">Save as new${draftId?'…':''}</button></div>
        ${draftId?'<button class="bad" style="width:100%;margin-top:8px" id="sd">Delete preset</button>':''}`;
   const el = h(`<div class="svs"><input type="text" id="snm" value="${esc(draft.name||'')}" placeholder="Name" aria-label="Name">
     <div class="grp">Tags</div><div class="tgt" id="stg"></div>
@@ -2420,7 +2463,19 @@ function saveSheet(after){
     await loadPresets().catch(() => {}); if (lookFor){ const q = lookFor; lookFor = null; forBar(); await q.go(r.id); toast(`Used for ${q.what}`) } if (after) after() };
   const sv = el.querySelector('#sv'); if (sv) sv.onclick = () => doSave(draftId);
   const sapl = el.querySelector('#sapl'); if (sapl) sapl.onclick = () => addToPlaylist(draftId);
-  el.querySelector('#sn').onclick = () => { take();
+  el.querySelector('#sn').onclick = () => {
+    // from a look you opened, still under its name: ask for a new one, and the look you opened stays as it was
+    const typed = el.querySelector('#snm').value.trim();
+    if (row && typed.toLowerCase() === String(row.name).trim().toLowerCase()){
+      const base = typed.replace(/ \d$/, ''); let n = 2; while (PRESETS.some(p => String(p.name).trim().toLowerCase() === `${base} ${n}`.toLowerCase())) n++;
+      const as = h(`<div class="ask"><p><b>${esc(row.name)}</b> stays as it was. What should the new look be called?</p><input type="text" maxlength="60" aria-label="Name for the new look" value="${esc(`${base} ${n}`)}">
+        <button class="pri" data-a="go">Save new look</button><button data-a="back">Back</button></div>`), inp = as.querySelector('input');
+      const go = () => { if (!inp.value.trim()) return toast('Give it a name first'); el.querySelector('#snm').value = inp.value; saveNew() };
+      as.querySelector('[data-a=go]').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); go() } };
+      as.querySelector('[data-a=back]').onclick = () => saveSheet(after);
+      openSheet('Save as a new look', as); inp.focus(); inp.select(); return }
+    saveNew() };
+  const saveNew = () => { take();
     const nm = draft.name.toLowerCase(), clash = PRESETS.filter(p => !p.builtin && String(p.name).trim().toLowerCase() === nm);
     if (!clash.length) return doSave(null);
     const old = clash.find(p => p.id !== draftId) || clash[0];
@@ -3430,7 +3485,7 @@ const extrasValue = which => which === 'shows' ? userShows() : which === 'game' 
 async function saveExtras(which, msg = 'Saved'){
   const value = extrasValue(which);
   if (which === 'shows') for (const [n, sh] of Object.entries(value)){ const k = cuesBad(sh); if (k >= 0){ toast(`"${n}" cue ${k+1}: pick a preset or a time`); return false } }
-  const r = await post(which, {value}); if (r && msg) toast(msg); if (r) loadTonight(); return r }
+  const r = await post(which, {value}); if (r && msg) toast(msg); if (r) loadTonight(); if (r && which === 'game'){ thumbs.data = {}; mini.data = {}; loadPalettes().catch(() => {}) } return r }
 function liveStatus(){
   const g = Object.entries(ST.games || {}).map(([k, v]) => v.error ? `${esc(k)}: couldn't reach scores (${esc(v.error)})` :
     v.state === 'none' || !v.id ? `${esc(v.team||k)}: no game on the current scoreboard` :
@@ -4395,7 +4450,7 @@ const CS_GAMMA = 2.8;                              // the bulbs' gamma (what the
 let CS = null;
 
 function csHex(v){                                 // '#abc' / 'ABCDEF' -> '#aabbcc'
-  let s = String(v || '').trim().replace(/^#/, '').toLowerCase();
+  let s = String(hexOf(v) || '').trim().replace(/^#/, '').toLowerCase();
   if (/^[0-9a-f]{3}$/.test(s)) s = s.split('').map(c => c + c).join('');
   return /^[0-9a-f]{6}$/.test(s) ? '#' + s : '#000000' }
 const csRgb = hx => { const n = parseInt(csHex(hx).slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255] };
@@ -4434,11 +4489,11 @@ function csSlots(){
       if (p.kind !== 'color' && p.kind !== 'colors') return;
       if (painted && !CS_KEEP.includes(p.name)) return;             // the palette paints this one
       const lab = ((prefix ? prefix + ': ' : '') + (p.label || p.name)).replace(/\bColor/g, 'Colour').replace(/\bcolor/g, 'colour');
-      if (p.kind === 'color') items.push({label: lab, get: () => csHex((obj.params || {})[p.name] ?? p.default),
+      if (p.kind === 'color') items.push({label: lab, raw: () => (obj.params || {})[p.name], get: () => csHex((obj.params || {})[p.name] ?? p.default),
         set: v => { obj.params = obj.params || {}; obj.params[p.name] = v }});
       else { const cur = () => { const v = (obj.params || {})[p.name]; return Array.isArray(v) && v.length ? v : (p.default || []) };
         const one = lab.replace(/\b([Cc])olours\b/, '$1olour'), n = cur().length;     // 'Colours' -> 'Colour 1', 'Colour 2'
-        cur().forEach((c, k) => items.push({label: n === 1 ? one : one + ' ' + (k + 1), get: () => csHex(cur()[k]),
+        cur().forEach((c, k) => items.push({label: n === 1 ? one : one + ' ' + (k + 1), raw: () => cur()[k], get: () => csHex(cur()[k]),
           set: v => { const a = [...cur()]; a[k] = v; obj.params = obj.params || {}; obj.params[p.name] = a }})) }
     };
     g.params.forEach(p => add(L, p, '', !!pal));
@@ -4513,7 +4568,7 @@ function csList(){
       pr.querySelector('[data-a=own]').onclick = () => csDetach(s);
       sec.appendChild(pr); count++ }
     if (s.items.length){ const grid = h('<div class="csGrid"></div>');
-      s.items.forEach(it => { const b = h(`<button class="csSw"><i style="background:${it.get()}"></i><span>${esc(it.label)}</span></button>`);
+      s.items.forEach(it => { const b = h(`<button class="csSw"><i style="background:${it.get()}"></i><span>${esc(it.label)}${isTeam(it.raw()) ? ' · Team ' + it.raw()[4] : ''}</span></button>`);
         b.onclick = () => csChooser(it, s); grid.appendChild(b); count++ });
       sec.appendChild(grid);
       if (!s.pal) { const sw = h('<button class="sm" style="margin-top:6px;min-height:44px">Use a palette instead</button>'); sw.onclick = () => csPalettes(s); sec.appendChild(sw) } }
@@ -4558,13 +4613,13 @@ function csPalettes(s){
   const pick = (name, label, cols) => { const b = h(`<button class="${(s.L.palette || '') === name ? 'on' : ''}">${esc(label)}${cols ? `<i style="background:${palCss(cols.slice(0, 8))}"></i>` : ''}</button>`);
     b.onclick = () => { if (name) s.L.palette = name; else delete s.L.palette; csChanged(); csList(); csBar() }; grid.appendChild(b) };
   pick('', 'No palette: the layer\'s own colours', null);
-  Object.keys(PALS).sort((a, b) => a.localeCompare(b)).forEach(n => pick(n, n, PALS[n]));
+  Object.keys(PALS).sort((a, b) => a.localeCompare(b)).forEach(n => pick(n, palName(n), PALS[n]));
   box.appendChild(el); $('csSheet').scrollTop = 0;
 }
 /* The palette's colours become the layer's own, exactly as the palette paints them now
    (scene.apply_palette), so nothing changes on the house until a colour is changed. */
 function csDetach(s){
-  const pal = [...PALS[s.pal]], L = s.L;
+  const pal = s.pal === TEAM_PAL ? ['team1', 'team2'] : [...PALS[s.pal]], L = s.L;
   const paint = (obj, def) => { obj.params = obj.params || {};
     def.params.forEach(p => { if (p.kind === 'colors') obj.params[p.name] = [...pal] });
     def.params.filter(p => p.kind === 'color' && !CS_KEEP.includes(p.name)).forEach((p, k) => { obj.params[p.name] = pal[k % pal.length] }) };
@@ -4592,6 +4647,8 @@ function csChooser(it, s){
   el.querySelector('#csBack').onclick = back; el.querySelector('#csUse').onclick = back;
   CS_HOUSE.forEach(([n, hx]) => { const b = h(`<button><i style="background:${hx}"></i><span>${esc(n)}</span></button>`);
     b.onclick = () => { [hu, sa, va] = csHsv(hx); show(hx) }; el.querySelector('.csPre').appendChild(b) });
+  ['team2', 'team1'].forEach(t => { const b = h(`<button><i style="background:${hexOf(t)}"></i><span>Team ${t[4]}</span></button>`);
+    b.onclick = () => { [hu, sa, va] = csHsv(hexOf(t)); it.set(t); csChanged(); show(hexOf(t), true) }; el.querySelector('.csPre').prepend(b) });
   const pad = el.querySelector('#csPad'), wh = el.querySelector('#csWh');
   function draw(){
     const W = pad.clientWidth, H = pad.clientHeight, dpr = devicePixelRatio || 1; if (!W) return;
