@@ -33,8 +33,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAK0lEQVR
     const waitBig = async (re) => page.waitForFunction(r => { const b = document.querySelector('#smWalk .big'); return b && new RegExp(r).test(b.textContent) }, re.source, { timeout: 8000 });
     const toastText = async () => page.textContent('#toast');
 
-    await page.click('#nav button[data-t="more"]');
-    await page.evaluate(() => document.querySelectorAll('.othermaps').forEach(d => d.open = true));
+    await page.click('#nav button[data-t="more"]'); await page.evaluate(() => moreTo('place'));
+    await page.evaluate(() => moreTo('place'));
     await page.locator('#smCard').scrollIntoViewIfNeeded();
     await page.waitForSelector('#smRuns .smrun', { timeout: 8000 });
     out.steps.push('card');

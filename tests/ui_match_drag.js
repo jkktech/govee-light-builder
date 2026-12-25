@@ -19,7 +19,7 @@ const { chromium } = require('playwright');
     });
     await page.goto(url, { waitUntil: 'load' });
     await page.waitForTimeout(800);
-    await page.click('#nav button[data-t="more"]');
+    await page.click('#nav button[data-t="more"]'); await page.evaluate(() => moreTo('match'));
     await page.waitForSelector('#mtRuns .mtr', { timeout: 8000 });
     // lights off: the boxes take a while to come on; the tap must show straight away
     await page.click('#mtSw button[data-k="warm"]', { noWaitAfter: true });

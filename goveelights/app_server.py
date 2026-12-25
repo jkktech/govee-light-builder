@@ -925,12 +925,18 @@ def make_handler(ctl: Controller, on_quit, auth: Auth):
                 if changed:
                     ctl.build_engine()
                 return {"ok": True, "changed": changed}
-            if a == "share":                       # Share a look: nothing is sent from here, the page opens this address
+            if a in ("share", "share/send"):       # Share a look: what would go, and where; "share/send" puts it in the mailbox
                 from . import share
                 look, notes = share.clean(ctl.presets.get(b["id"]), ctl.user_palettes)
                 if b.get("tags") is not None:
                     look, _ = share.clean({**look, "tags": b["tags"]})
-                return {"ok": True, "name": look["name"], "tags": look["tags"], "notes": notes, "url": share.issue_url(look)}
+                if a == "share/send":
+                    if not share.MAILBOX:
+                        raise ValueError("this copy of the app has no mailbox: send it through GitHub")
+                    share.send(look, str(b.get("by") or ""))
+                    return {"ok": True}
+                return {"ok": True, "name": look["name"], "tags": look["tags"], "notes": notes, "url": share.issue_url(look),
+                        "mailbox": bool(share.MAILBOX)}
             if a == "preset/hide":                 # delete a ready-made look, or put it back ({"on": false})
                 ctl.presets.hide(b["id"], b.get("on", True) is not False)
                 return {"ok": True}

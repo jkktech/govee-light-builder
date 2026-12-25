@@ -6,7 +6,7 @@ useful thing you can send.
 ## Report your lights (works or not)
 
 Open an issue with the **Model report** template. The diagnostics page
-(More → *Open diagnostics*) gives you everything it asks for: the model (SKU), firmware,
+(More → Devices → *Open diagnostics*) gives you everything it asks for: the model (SKU), firmware,
 whether per-bulb realtime works, the bulb count, and the JSON report (*Report* tab →
 *Copy*). Please remove anything you'd rather not share (IP addresses are private to your
 network, but you can blank them).

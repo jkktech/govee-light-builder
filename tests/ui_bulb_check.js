@@ -31,7 +31,7 @@ const { chromium } = require('playwright');
     const big = () => page.textContent('#bcWalk .big');
     const waitBig = async (re) => page.waitForFunction(r => { const b = document.querySelector('#bcWalk .big'); return b && new RegExp(r).test(b.textContent) }, re.source, { timeout: 8000 });
 
-    await page.click('#nav button[data-t="more"]');
+    await page.click('#nav button[data-t="more"]'); await page.evaluate(() => moreTo('bulbs'));
     await page.waitForSelector('#bcRuns .bcr', { timeout: 8000 });
     out.steps.push('card');
     await page.click('#bcRuns .bcr details summary');
@@ -111,7 +111,7 @@ const { chromium } = require('playwright');
     out.steps.push('ended');
 
     // the sheet's own Done (top right) gives the house back too, not just hides the sheet
-    await page.click('#nav button[data-t="more"]');
+    await page.click('#nav button[data-t="more"]'); await page.evaluate(() => moreTo('bulbs'));
     await page.waitForSelector('#bcRuns .bcr', { timeout: 8000 });
     await page.click('#bcRuns .bcr:nth-child(2) button[data-a="walk"]');
     await waitBig(/bulbs 1–10/);

@@ -31,7 +31,7 @@ const { chromium } = require('playwright');
         .filter(x => x[1] < 44 || x[2] < 44), sel);
       small.forEach(x => out.small.push(`${where}: "${x[0]}" ${x[1]}x${x[2]}`));
     };
-    await page.click('#nav button[data-t="more"]');
+    await page.click('#nav button[data-t="more"]'); await page.evaluate(() => moreTo('match'));
     await page.waitForSelector('#ctGo', { state: 'visible' });
     await page.click('#ctSet summary');
     await page.waitForSelector('#ctOrders select');

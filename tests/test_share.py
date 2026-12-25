@@ -1,8 +1,12 @@
 """Sharing a look: only the look itself goes along, and what comes in from a GitHub issue is checked again."""
+import io
 import json
 import re
+import shutil
+import subprocess
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest import mock
 from urllib.parse import parse_qs, urlparse
@@ -54,13 +58,38 @@ class Share(unittest.TestCase):
         self.assertEqual((a["scene"], a["by"], a["approved"], a["strobe"], a["url"][-9:]), (good, "someone", True, True, "/issues/3"))
         self.assertEqual((b["scene"], b["name"], b["approved"]), (None, "bB", False))
 
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_the_mailbox(self):
+        p = subprocess.run(["node", str(ROOT / "tests/mailbox_check.mjs")], capture_output=True, text=True, timeout=60)
+        r = json.loads(p.stdout or self.fail(p.stderr))
+        self.assertEqual(r["out"], [503, 200, 400, 400, 400, 413, 200, 200, 200, 200, 200, 429, 200, 429, 502, 502])
+        self.assertEqual((r["first"]["title"], r["made"]), ("Shared look: Hi b jkktech", 6))
+        body = r["first"]["body"]
+        self.assertEqual((body.count("```"), "1.2.3.4" in body, "@evil" in body), (2, False, False))
+        self.assertEqual(share.look_in(body)["layers"][0]["target"], "all")          # and share.py reads it
+        with mock.patch.object(share, "fetch_json", return_value=[{**r["first"], "number": 5, "user": {"login": "jkktech"}}]):
+            self.assertEqual(share.waiting()[0]["by"], "Kim evil")
+
+    def test_sending(self):
+        d, _ = share.clean(LOOK, {})
+        with mock.patch.object(share, "MAILBOX", "https://box.example"), mock.patch("urllib.request.urlopen") as op:
+            op.return_value.__enter__.return_value = io.BytesIO(b'{"ok": true}')
+            share.send(d, "Kim <x>")
+            self.assertEqual(json.loads(op.call_args[0][0].data), {"look": d, "by": "Kim x"})
+            op.side_effect = urllib.error.HTTPError("u", 429, "", {}, io.BytesIO(b'{"error": "enough for now"}'))
+            with self.assertRaisesRegex(ValueError, "enough for now"):
+                share.send(d)
+            op.side_effect = OSError("down")
+            with self.assertRaisesRegex(ValueError, "through GitHub"):
+                share.send(d)
+
     def test_every_ready_made_look_fits_in_an_address(self):
         for f in (ROOT / "presets").glob("*.json"):
             self.assertLess(len(share.issue_url(share.clean(json.loads(f.read_text(encoding="utf-8")))[0])), 7500, f.name)
 
     def test_the_workflow_never_puts_the_issue_text_in_a_command(self):
         y = (ROOT / ".github/workflows/community-look.yml").read_text(encoding="utf-8")
-        self.assertEqual(set(re.findall(r"\$\{\{(.*?)\}\}", y)), {" github.token ", " github.event.issue.number ", " github.event.repository.default_branch "})
+        self.assertEqual(set(re.findall(r"\$\{\{(.*?)\}\}", y)), {" github.token ", " github.event.issue.number ", " github.event.repository.default_branch ", " github.repository "})
         self.assertIn("github.event.label.name == 'approved'", y)
 
 

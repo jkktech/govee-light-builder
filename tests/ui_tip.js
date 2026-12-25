@@ -17,7 +17,7 @@ const { chromium } = require('playwright');
     await page.addInitScript(() => { try { localStorage.setItem('setupSkip', '1') } catch (e) {} });
     await page.goto(url, { waitUntil: 'load' });
     await page.waitForTimeout(800);
-    await page.click('#nav button[data-t="more"]');
+    await page.click('#nav button[data-t="more"]'); await page.evaluate(() => moreTo('match'));
     await page.waitForSelector('#frBoxes .frb', { timeout: 8000 });
     out.steps.push('card');
     out.candidates = await page.locator('#frBoxes .frb', { hasText: 'Not in the show yet' }).count();

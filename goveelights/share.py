@@ -1,6 +1,7 @@
 """Sharing a look with everyone who has the app.
 
-The Share button opens a GitHub issue with the look written in it (issue_url). When the repo's owner puts the
+The Share button sends the look to a mailbox (MAILBOX, deploy/cloudflare-mailbox.js), which files it as a GitHub
+issue; without one, or if it is down, it opens GitHub with the issue filled in (issue_url). When the repo's owner puts the
 "approved" label on it, .github/workflows/community-look.yml runs this file, which checks the look again and adds
 it to presets/. The next update brings it to everyone, tagged "Community".
 
@@ -9,9 +10,12 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import sys
 import unicodedata
+import urllib.error
+import urllib.request
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -21,11 +25,12 @@ from .effects import EFFECTS
 from .fx import FX
 from .house import ZONES
 from .layout import ROLES, role_of
-from .live import fetch_json
+from .live import UA, fetch_json
 from .palettes import BUILTIN, TEAM, TEAM_TOKENS
 from .scene import LIFE_KEYS, Scene
 
 REPO = "jkktech/govee-light-builder"
+MAILBOX = os.environ.get("GOVEE_MAILBOX", "")      # its https address (docs/MAILBOX.md); "": people share through GitHub
 TAG = "Community"
 MAX_JSON = 20000
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -124,6 +129,25 @@ def issue_url(look: dict) -> str:
     return f"https://github.com/{REPO}/issues/new?" + urlencode({"title": f"Shared look: {look['name']}", "body": body(look)})
 
 
+def send(look: dict, by: str = "") -> None:
+    """Drop a look in the mailbox. ValueError, in plain words, when it isn't taken."""
+    req = urllib.request.Request(MAILBOX, json.dumps({"look": look, "by": _words(by, 30)}).encode(),
+                                 {**UA, "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            ok = json.load(r).get("ok")
+    except urllib.error.HTTPError as e:
+        try:
+            why = str(json.load(e)["error"])[:200]
+        except (ValueError, KeyError, TypeError):
+            why = f"the mailbox answered {e.code}"
+        raise ValueError(why) from e
+    except (OSError, ValueError, AttributeError) as e:
+        raise ValueError("couldn't reach the mailbox: send it through GitHub instead") from e
+    if not ok:
+        raise ValueError("the mailbox didn't take it: send it through GitHub instead")
+
+
 def look_in(text: str) -> dict:
     """The look in an issue's text, checked."""
     m = _BLOCK.search(text or "")
@@ -149,7 +173,11 @@ def waiting() -> list[dict]:
     for i in fetch_json(f"https://api.github.com/repos/{REPO}/issues?state=open&per_page=50"):
         if "pull_request" in i or not str(i.get("title")).startswith("Shared look:"):
             continue
-        row = {"url": f"https://github.com/{REPO}/issues/{int(i['number'])}", "by": str((i.get("user") or {}).get("login") or ""),
+        by = str((i.get("user") or {}).get("login") or "")
+        typed = re.search(r"\*\*From:\*\* ([^\n]*)", str(i.get("body")))
+        if typed and by == REPO.split("/")[0]:         # from the mailbox, which files them in the owner's name
+            by = _words(typed.group(1), 30)
+        row = {"url": f"https://github.com/{REPO}/issues/{int(i['number'])}", "by": by,
                "date": str(i.get("created_at") or ""), "approved": any(q.get("name") == "approved" for q in i.get("labels") or [])}
         try:
             look = look_in(i.get("body"))

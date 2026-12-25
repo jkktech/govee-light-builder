@@ -123,7 +123,7 @@ that light moves. **Undo** takes back any change. Two lights beside a point coun
 as a corner; the buttons under a light change that. **Shine it on the real house** lights that bulb white.
 
 **Save to my lights** makes every effect follow that shape and adds *Peak lights*, *Corners*, *Gable
-slopes*, *Flat eaves* and *Sides* as parts a look can play on. Undoing a save is under More → *Map the bulbs
+slopes*, *Flat eaves* and *Sides* as parts a look can play on. Undoing a save is under More → Place the lights → *Map the bulbs
 with your camera* → *Undo last*.
 
 **Add, split or remove eave lines** shows every eave as a line, with or without lights: drag a corner or a whole line, or add
@@ -144,10 +144,10 @@ it and fades out the rest.
 Effects know where every bulb is, so ripples, sweeps, fire and snow follow the
 roofline. After setup each box is a straight line. To get the real shape:
 
-* **Camera mapping** (More → *Map the bulbs with your camera*): the lights blink a code,
+* **Camera mapping** (More → Place the lights → *Map the bulbs with your camera*): the lights blink a code,
   you film them for about 30 seconds from the street, and the phone works out where every
   bulb is. Nothing is uploaded. Undo restores the previous shape.
-* **Map from the street** (More → *Map from the street (no camera)*): for a house with a
+* **Map from the street** (More → Place the lights → *Map from the street (no camera)*): for a house with a
   tree in the way. Light one bulb, step it along, tap which corner it's on; a few tape
   measurements or taps on a daytime photo settle the gables. It shows how sure it is of
   each part before you use it, and keeps whatever the camera already mapped. See
@@ -318,7 +318,7 @@ network, and not a different subnet behind a mesh or second router). Allow UDP 4
 firewall. With several network adapters (VPN, Hyper-V, Docker), start with
 `--bind-ip <this computer's LAN address>`. You can also add a box by IP address.
 
-**A box is found but nothing lights up.** Open diagnostics (More → *Open diagnostics*),
+**A box is found but nothing lights up.** Open diagnostics (More → Devices → *Open diagnostics*),
 tap *Check* on the box: "ignores commands" means it answers discovery but not control
 (seen on an H705E with older firmware). Power-cycle the box and try *Enable realtime*
 twice. Please report the model and firmware. More → *Add a light box* has a phone checklist
@@ -349,7 +349,7 @@ password, remote address or keys.
 **The Govee app shows the lights as busy.** The app holds the lights while it is live.
 Use *Release to Govee app* in the power menu, or quit the app, and the Govee app has them again.
 
-## Diagnostics (More → Open diagnostics, or `python -m goveelights diag`)
+## Diagnostics (More → Devices → Open diagnostics, or `python -m goveelights diag`)
 
 | Tab | What to do | What it tells us |
 |---|---|---|

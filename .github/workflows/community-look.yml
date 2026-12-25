@@ -3,14 +3,23 @@
 name: Add a shared look
 on:
   issues:
-    types: [labeled]
+    types: [opened, labeled]
 permissions:
   contents: write
   issues: write
-concurrency: community-look
 jobs:
+  hello:                              # the mailbox files looks in the owner's name, and GitHub doesn't tell you about your own: this does
+    if: github.event.action == 'opened' && startsWith(github.event.issue.title, 'Shared look:')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - run: gh issue comment "$ISSUE" --body "Thank you! This look is waiting for the owner. In the app, More → Community looks plays it on the house."
   add:
-    if: github.event.label.name == 'approved'
+    concurrency: community-look
+    if: github.event.action == 'labeled' && github.event.label.name == 'approved'
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
