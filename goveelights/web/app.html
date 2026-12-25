@@ -352,6 +352,7 @@ h2 .sp{flex:1}
 #startPane .sbox{position:static}
 .pc .st{width:44px;height:44px}
 .pc .ed{position:absolute;left:0;top:0;width:44px;height:44px;background:#0b0e13c0;border:none;border-radius:0 0 14px 0;padding:0;display:flex;align-items:center;justify-content:center;font-size:17px;color:#fff}
+.pc .rm{position:absolute;right:0;bottom:0;width:44px;height:44px;background:none;border:none;padding:0;font-size:15px;opacity:.75}.pc .rm:hover{opacity:1}.pc:has(.rm) .nm{padding-right:42px}
 .pc .mine{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--acc);margin-right:5px}
 .plpick{display:flex;flex-direction:column;gap:6px}
 .plpick button{text-align:left;min-height:48px}
@@ -1526,9 +1527,10 @@ async function loadPresets(){
    after a favourite is toggled. */
 function presetCard(p, tagline, o = {}){
   const edit = o.edit !== false, tap = o.onTap || (() => playPreset(p.id));
-  const el = h(`<div class="pc" data-id="${esc(p.id)}" role="button" tabindex="0" aria-label="${edit ? 'Play' : 'Open'} ${esc(p.name)}"><canvas></canvas><div class="nm">${esc(p.name)}<span class="tg">${isMine(p) ? '<b class="mine">Mine</b>' : ''}${esc(tagline ?? (p.tags||[]).join(' · '))}</span></div>${edit ? `<button class="ed" aria-label="Edit ${esc(p.name)}" title="Edit this look">✎</button>` : ''}<button class="st ${p.favorite?'on':''}" aria-label="favourite" aria-pressed="${!!p.favorite}">★</button></div>`);
+  const el = h(`<div class="pc" data-id="${esc(p.id)}" role="button" tabindex="0" aria-label="${edit ? 'Play' : 'Open'} ${esc(p.name)}"><canvas></canvas><div class="nm">${esc(p.name)}<span class="tg">${isMine(p) ? '<b class="mine">Mine</b>' : ''}${esc(tagline ?? (p.tags||[]).join(' · '))}</span></div>${edit ? `<button class="ed" aria-label="Edit ${esc(p.name)}" title="Edit this look">✎</button>` : ''}${isMine(p) && (edit || o.onDelete) ? `<button class="rm" aria-label="Delete ${esc(p.name)}" title="Delete this look">🗑</button>` : ''}<button class="st ${p.favorite?'on':''}" aria-label="favourite" aria-pressed="${!!p.favorite}">★</button></div>`);
   el.onclick = tap;
   el.onkeydown = e => { if (e.target !== el) return; if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); tap() } };
+  const rm = el.querySelector('.rm'); if (rm) rm.onclick = e => { e.stopPropagation(); deleteLook(p, o.onDelete) };
   el.querySelector('.st').onclick = e => { e.stopPropagation(); post('preset/meta',{id:p.id, favorite:!p.favorite}).then(loadPresets).then(() => o.onChange && o.onChange()) };
   if (edit){
     el.querySelector('.ed').onclick = e => { e.stopPropagation(); editPreset(p.id) };
@@ -1539,16 +1541,32 @@ function presetCard(p, tagline, o = {}){
   }
   return el;
 }
+/* Where a look is used, in words: playlists, nights, shows, game days. */
+function lookUsed(id){
+  const has = g => !!g && (g.preset === id || g.evolve === id);
+  return [...Object.keys(PL).filter(n => (PL[n].items || []).some(has)).map(n => `the playlist “${n}”`), ...(has(SCH.default) ? ['every night'] : []), ...(SCH.rules || []).filter(r => has(r.program)).map(r => r.name || 'special dates'),
+    ...Object.entries(userShows()).filter(([, d]) => (d.cues || []).some(has)).map(([n]) => `the show “${n}”`), ...MOMENTS.filter(([k]) => ((EXTRAS.game || {}).moments || {})[k]?.look === id).map(([, n]) => `Game day: ${n}`)] }
+/* Delete one of your looks, or your version of a ready-made one (which then comes back). after: what to show next. */
+function deleteLook(p, after){
+  const used = lookUsed(p.id), done = after || closeSheet;
+  const el = h(`<div class="ask"><p>${p.builtin ? `<b>${esc(p.name)}</b> came with the app. This deletes your version and puts the original back.` : `Delete <b>${esc(p.name)}</b> for good? This can't be undone.`}</p>
+    ${used.length && !p.builtin ? `<p class="help">It is used in ${esc(used.join(', '))}. Those will skip it or have nothing to play until you pick another look.</p>` : ''}
+    <button class="bad" data-a="y">${p.builtin ? 'Put the original back' : 'Delete it'}</button><button data-a="n">Keep it</button></div>`);
+  el.querySelector('[data-a=n]').onclick = done;
+  el.querySelector('[data-a=y]').onclick = async e => { e.target.disabled = true; if (!await post('preset/delete', {id: p.id})){ e.target.disabled = false; return }
+    delete thumbs.data[p.id]; if (draftId === p.id && !p.builtin){ forgetSaved(p.id); renderEditor() }      // still open in Create: unsaved now
+    await loadPresets().catch(() => {}); done(); toast(p.builtin ? `The original “${p.name}” is back` : `Deleted “${p.name}”`) };
+  openSheet(p.builtin ? 'Put the original back?' : 'Delete this look?', el) }
 /* The same cards as a picker: Open… and Create's first screen. Chips (Mine first, and picked
    for you once you have saved a look; ★; All; the occasion tags) and a search over every look,
    onPick(id) runs on a tap. */
 let lookF = null;                          // the chip last picked here (for this visit)
-function lookGrid(onPick){
+function lookGrid(onPick, onDelete){
   const el = h(`<div class="looks"><div class="sbox"><input type="search" placeholder="Search looks: warm, Broncos, snow…" aria-label="Search looks" enterkeyhint="search" autocomplete="off"></div>
     <div class="chips lchips" role="group" aria-label="Show"></div><div class="grid"></div></div>`);
   const chips = el.querySelector('.chips'), grid = el.querySelector('.grid'), inp = el.querySelector('input');
   let q = '';
-  const card = p => { const c = presetCard(p, undefined, {edit:false, onTap: () => onPick(p.id), onChange: draw}); thumbs.observe(c, p.id); return c };
+  const card = p => { const c = presetCard(p, undefined, {edit:false, onTap: () => onPick(p.id), onChange: draw, onDelete}); thumbs.observe(c, p.id); return c };
   function draw(){
     const main = PRESETS, hasMine = main.some(isMine);
     const tags = [...new Set(main.flatMap(p => p.tags||[]))].sort();
@@ -1731,7 +1749,7 @@ function loadPicker(){
   el.querySelector('[data-a="surprise"]').onclick = () => { closeSheet(); randomize() };
   el.querySelector('[data-a="blank"]').onclick = () => { closeSheet(); newScene();
     if (!$('sheet').classList.contains('on') && draft) effectPicker(draft.layers[sel]) };   // (unless New asked something first)
-  el.appendChild(lookGrid(id => { closeSheet(); editPreset(id) }));
+  el.appendChild(lookGrid(id => { closeSheet(); editPreset(id) }, () => openSheet('Open another look', loadPicker())));
   return el;
 }
 /* Create's first screen, when nothing is playing: start from a look, a surprise, or blank.
@@ -1747,7 +1765,7 @@ function startSheet(){
   top.querySelector('[data-a="surprise"]').onclick = () => randomize();
   top.querySelector('[data-a="blank"]').onclick = startBlank;
   box.appendChild(top);
-  box.appendChild(lookGrid(id => editPreset(id)));
+  box.appendChild(lookGrid(id => editPreset(id), () => { closeSheet(); startSheet() }));
   $('s-create').classList.add('starting');
 }
 function startBlank(){ startFor = null; renderEditor(); effectPicker(draft.layers[sel]) }
@@ -2448,7 +2466,7 @@ function saveSheet(after){
        <div class="row" style="margin-top:8px"><button class="pri grow" id="sv">Save as my version</button><button class="grow" id="sn">Save as new…</button></div>
        ${over ? '<button class="bad" style="width:100%;margin-top:8px" id="rs">Restore the original</button>' : ''}`
     : `<div class="row" style="margin-top:12px">${draftId?'<button class="pri grow" id="sv">Save</button>':''}<button class="${draftId?'':'pri '}grow" id="sn">Save as new${draftId?'…':''}</button></div>
-       ${draftId?'<button class="bad" style="width:100%;margin-top:8px" id="sd">Delete preset</button>':''}`;
+       ${draftId?'<button class="bad" style="width:100%;margin-top:8px" id="sd">Delete this look</button>':''}`;
   const el = h(`<div class="svs"><input type="text" id="snm" value="${esc(draft.name||'')}" placeholder="Name" aria-label="Name">
     <div class="grp">Tags</div><div class="tgt" id="stg"></div>
     <div class="row" style="margin-top:6px"><input type="text" id="newtag" placeholder="New tag" aria-label="New tag"><button class="sm" id="addtag">Add</button></div>

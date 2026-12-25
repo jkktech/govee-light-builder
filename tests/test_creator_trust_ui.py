@@ -292,15 +292,15 @@ class CreatorTrustInTheBrowser(unittest.TestCase):
 
         # 8. built-ins: no Delete; Save as my version; Restore the original when overridden
         b = out["builtin"]
-        self.assertNotIn("Delete preset", b["untouched"], b)
+        self.assertNotIn("Delete this look", b["untouched"], b)
         self.assertEqual(b["untouched"][0], "Save as my version", b)
         self.assertIn("Save as new", b["untouched"], b)
         self.assertNotIn("Restore the original", b["untouched"], b)
         self.assertIn("Restore the original", b["overridden"], b)
-        self.assertNotIn("Delete preset", b["overridden"], b)
+        self.assertNotIn("Delete this look", b["overridden"], b)
         self.assertTrue(b["restored"], b)
         self.assertEqual(b["draftIdAfterRestore"], "icicles", b)
-        self.assertIn("Delete preset", b["mine"], b)
+        self.assertIn("Delete this look", b["mine"], b)
 
         # 9. the review's cases
         v = out["review"]

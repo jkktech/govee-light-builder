@@ -347,7 +347,7 @@ const { chromium } = require('playwright');
       await page.waitForTimeout(250);
       v.saveInputs = await page.evaluate(() => [...document.querySelectorAll('#sheetBody input')].filter(i => i.offsetParent !== null)
         .map(i => [i.id, Math.round(i.getBoundingClientRect().height)]));
-      await tapText('Delete preset');
+      await tapText('Delete this look');
       await tapText('Tap again');
       await page.waitForFunction(() => !draftId, null, { timeout: 5000 }).catch(() => {});
       await page.waitForTimeout(300);
