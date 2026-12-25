@@ -47,7 +47,7 @@ header{position:sticky;top:0;z-index:20;background:var(--bg)}
 .hd h1 span.tappable{cursor:pointer;text-decoration:underline dotted var(--dim);text-underline-offset:3px}
 .npstop{flex:none;font-weight:700}
 .npstop.arm{background:#3b1517;border-color:var(--bad);color:#fecaca}
-#stage{position:relative}
+#stage{position:relative;overflow:hidden}
 /* the picture says what it shows; Push to LIVE floats on it while that isn't what the house shows */
 #pvTag{position:absolute;z-index:3;left:10px;top:8px;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.05em;background:#0b0e13cc;border:1px solid var(--line);color:var(--dim);pointer-events:none}
 #pvTag.pv{color:#dbe8ff;border-color:var(--blue)}#pvTag.live{color:#d9fbe5;border-color:#2f9e5a}
@@ -1025,7 +1025,8 @@ function tabTo(t, fromEditor){
 }
 document.querySelectorAll('#nav button').forEach(b => b.onclick = () => tabTo(b.dataset.t));
 let HOUSE3 = false;          // My house has its 3D house and lights saved: show it where the dots were
-function house3(t){ const on = HOUSE3 && t !== 'more', f = $('h3'); if (on && !f.src) f.src = '/house?view=1'; const hd = document.querySelector('header'); hd.classList.toggle('h3', on); hd.classList.toggle('ed', t === 'create') }
+function house3(t){ const on = HOUSE3 && t !== 'more', f = $('h3'); if (on && !f.src) f.src = '/house?view=1'; const hd = document.querySelector('header'); hd.classList.toggle('h3', on); hd.classList.toggle('ed', t === 'create'); headerMini();
+  if (t === 'create') document.documentElement.style.setProperty('--hdh', hd.offsetHeight + 'px') }
 function openSheet(title, body){ $('sheetTitle').textContent = title; const sb=$('sheetBody'); sb.innerHTML=''; if (typeof body === 'string') sb.innerHTML = body; else sb.appendChild(body); $('sheet').scrollTop=0; $('sheet').classList.add('on'); $('scrim').classList.add('on') }
 function closeSheet(){ $('sheet').classList.remove('on'); $('scrim').classList.remove('on'); if (typeof mini === 'object') mini.clear() }
 // the sheet's own Done: on the bulb check it means "give the house back", not just "hide this"
@@ -1066,19 +1067,24 @@ function highlight(target){
   hlUntil = performance.now() + 1800; draw(lastHex); setTimeout(()=>draw(lastHex), 1850);
 }
 addEventListener('resize', () => { layoutPreview(); thumbs.resize(); if (HV.open) hvFit() });
-/* Scrolled down a long form: the preview becomes a strip (with some slack, so it doesn't flicker).
+/* Scrolling down shrinks the house by as much as you scroll, down to a strip; a tap on the strip
+   opens it again until the next scroll. The header's margin takes up what the house gives, so the
+   page keeps its length: otherwise a short page jumps back to the top and the house springs open.
    Never while painting on it, and never in Create: you edit while you look at it. */
-let hdPinned = false;    // tapped the strip to open the house back up: stays open until the next scroll
-function headerMini(){ const hd = document.querySelector('header'), on = hd.classList.contains('mini'), y = window.scrollY;
-  const ed = document.querySelector('#s-create').classList.contains('on');
-  if (hdPinned) hdPinned = false;                 // any scroll ends a tap-open, so the house shrinks again
-  const want = !painting && !ed && (on ? y > 30 : y > 70); if (want !== on) hd.classList.toggle('mini', want) }
+let hdPinned = false, hdFull = 0;
+function headerMini(e){ const hd = document.querySelector('header'), st = $('stage'), y = Math.max(0, window.scrollY);
+  if (e) hdPinned = false;                        // a real scroll ends a tap-open
+  if (!hd.classList.contains('h3')) hdFull = geo ? geo.H + 2 : 112; else if (!hd.classList.contains('mini')) hdFull = $('h3').offsetHeight;
+  const keep = hdPinned || painting || document.querySelector('#s-create').classList.contains('on');
+  const h = keep ? hdFull : Math.max(44, hdFull - y), small = h < hdFull;
+  hd.classList.toggle('mini', small && h <= 44);
+  st.style.height = small ? h + 'px' : ''; hd.style.marginBottom = small ? hdFull - h + 'px' : '';
+  $('h3').style.transform = small ? `translateY(${(h - hdFull) / 2}px)` : '' }
 addEventListener('scroll', headerMini, {passive: true});
-/* Phone: the shrunk house strip is tappable to open the house back up (it shrinks again on the next scroll). */
-$('stage').addEventListener('click', e => { const hd = document.querySelector('header');
-  if (hd.classList.contains('mini') && !e.target.closest('button')){ e.stopPropagation(); hd.classList.remove('mini'); hdPinned = true } }, true);
+$('stage').addEventListener('click', e => {
+  if (document.querySelector('header').classList.contains('mini') && !e.target.closest('button')){ e.stopPropagation(); hdPinned = true; headerMini(); headerMini() } }, true);
 /* Create's sticky bar sits right under the header, whatever its height. */
-if (window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--hdh', document.querySelector('header').offsetHeight + 'px')).observe(document.querySelector('header'));
+if (window.ResizeObserver) new ResizeObserver(() => { if ($('s-create').classList.contains('on')) document.documentElement.style.setProperty('--hdh', document.querySelector('header').offsetHeight + 'px') }).observe(document.querySelector('header'));
 /* In Create, a tap on the preview opens the big house view. */
 cv.addEventListener('click', () => { if (!painting && draft && document.querySelector('#s-create').classList.contains('on')) hvOpen('look') });
 function openStream(){ const es = new EventSource('/api/stream'); es.onmessage = e => draw(e.data); es.onerror = () => { es.close(); setTimeout(openStream, 2000) } }

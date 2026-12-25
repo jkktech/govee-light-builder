@@ -164,7 +164,8 @@ function build(){
   const put = (name, ps, ns, c, uv) => { const v = by[name] ||= []; for (let i = 2; i < ps.length; i++) for (const k of [0, i-1, i]) v.push(...ps[k], ...ns, ...c, ...(uv ? uv[k] : [0, 0])) };
   for (const f of faces){
     let n = [0, 0, 0]; for (let i = 2; i < f.p.length; i++) cross(sub(f.p[i-1], f.p[0]), sub(f.p[i], f.p[0])).forEach((v, d) => { n[d] += v }); const l = Math.hypot(...n) || 1; n = n.map(x => x/l);
-    if (f.uv){ put('photo', f.p, n, f.c === 'lit' ? [3, 3, 3] : [1, 1, 1], f.uv); continue }
+    if (f.c === 'lit') continue;                       // lit rooms behind the windows, in older house files: the windows stay dark
+    if (f.uv){ put('photo', f.p, n, [1, 1, 1], f.uv); continue }
     if (!(B.tex[f.c] && B.tex[f.c].ok)){ put('flat', f.p, n, COL[f.c] || COL.wall); continue }
     // the picture covers 8 units: level lines run level on walls, and along the eave on roofs
     const g = Math.hypot(n[0], n[2]), [hx, hz] = g > .05 ? [n[0]/g, n[2]/g] : [0, 1], flat = Math.abs(n[1]) > .3;

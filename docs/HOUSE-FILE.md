@@ -32,7 +32,7 @@ The file stays on your own Pi. It holds pictures of your house, so don't post it
 >   the edge, at most 5000 pieces. `c` is one of `wall`, `stone`, `roof`, `trim` (fascia boards, gutters, window
 >   frames), `soffit` (the underside of the overhang), `course` (brick bands and sills), `shutter`, `lip` (the
 >   dark edge of the shingles), or `photo`. A `photo` piece also has `"uv": [[u,v], ...]`, one per corner: its
->   place on `photo`, from 0 to 1, with v = 0 at the top. Use `lit` in the same way for windows that glow at night.
+>   place on `photo`, from 0 to 1, with v = 0 at the top.
 > - `photo`: a JPEG or PNG data URI of the front of the house, straightened, for doors, windows and brickwork.
 > - `tiles`: `{"wall": data URI, "stone": ..., "roof": ..., "soffit": ...}`, square pictures that repeat without a
 >   seam, each covering 8 units (10 feet).

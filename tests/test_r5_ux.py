@@ -164,12 +164,16 @@ class PageStaticTests(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("node"), "node is not installed")
     def test_preview_collapses_on_scroll_but_not_while_painting(self):
-        out = run_node("""const cls = new Set(); const hd = {classList: {contains: c => cls.has(c), toggle(c, on){ on ? cls.add(c) : cls.delete(c) }}};
-const document = {querySelector: () => hd}, window = {scrollY: 0}; let painting = false, hdPinned = false;
+        out = run_node("""const cls = new Set(['h3']), hd = {style: {}, classList: {contains: c => cls.has(c), toggle(c, on){ on ? cls.add(c) : cls.delete(c) }}};
+const els = {stage: {style: {}}, h3: {style: {}, offsetHeight: 300}}, $ = id => els[id], create = {classList: {contains: () => false}};
+const document = {querySelector: q => q === 'header' ? hd : create}, window = {scrollY: 0}; let painting = false, hdPinned = false, hdFull = 0, geo = null;
 """ + extract(APP, "headerMini") + """
-const seen = []; for (const [y, p] of [[100,false],[20,false],[300,true]]){ window.scrollY = y; painting = p; headerMini(); seen.push(cls.has('mini')) }
+const px = v => parseFloat(v) || 0, seen = [];
+for (const [y, p] of [[0,false],[100,false],[256,false],[900,false],[900,true],[0,false]]){ window.scrollY = y; painting = p; headerMini({}); headerMini({});
+  seen.push([els.stage.style.height, cls.has('mini'), (px(els.stage.style.height) || 300) + px(hd.style.marginBottom)]) }
 console.log(JSON.stringify(seen))""")
-        self.assertEqual(out, [True, False, False])      # shrinks as soon as you scroll (70px), opens at the top, never while painting
+        self.assertEqual([x[:2] for x in out], [["", False], ["200px", False], ["44px", True], ["44px", True], ["", False], ["", False]])
+        self.assertEqual({x[2] for x in out}, {300})      # the page never changes length, so it can't bounce back
         self.assertIn("header.mini #pv{height:44px!important;object-fit:contain}", CSS)
         self.assertIn("hdPinned = true", APP)            # the strip is tappable to open the house back up
         self.assertIn("headerMini()", extract(APP, "togglePaint"))
