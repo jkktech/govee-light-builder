@@ -141,6 +141,8 @@ class PresetStore:
                         "favorite": bool(d.get("favorite")),
                         # "mine": the owner's own file (a look he saved, or his version of a built-in)
                         "mine": self.split and f.parent == self.user,
+                        # a ready-made look you deleted: out of the lists, but what already uses it still plays it
+                        "hidden": f.parent == self.dir and self.split and bool((meta.get(pid) or {}).get("hidden")),
                         "mtime": f.stat().st_mtime, "builtin": builtin,
                         "overridden": builtin and f.parent == self.user,
                         # the Colours sheet's name for the same thing (Save as my version)
@@ -153,6 +155,12 @@ class PresetStore:
             meta = self._meta()
             meta.setdefault(pid, {}).update(kw)
             write_json(self.user / META, meta, indent=2)
+
+    def hide(self, pid: str, on: bool = True):
+        """Delete a ready-made look, or put it back. Its file stays: an update would only bring it back."""
+        if not self.builtin(pid):
+            raise ValueError("only a look that came with the app can be put back")
+        self._set_meta(pid, hidden=bool(on))
 
     # Each look's own speed (the Play tab's "Speed of this look"), kept in _meta.json next to
     # the favourites, for built-ins and your own presets alike: never in a preset file.

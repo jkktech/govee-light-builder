@@ -1499,7 +1499,7 @@ async function editPalette(name){
 /* <option>s for picking a preset. */
 function presetOptions(cur, val = p => p.id, label = p => p.name){
   const miss = cur && !PRESETS.some(p => val(p) === cur) ? `<option value="${esc(cur)}" selected disabled>(missing: ${esc(cur)})</option>` : '';
-  return miss + PRESETS.map(p => opt(val(p), label(p), val(p) === cur)).join('');
+  return miss + PRESETS.filter(p => !p.hidden || val(p) === cur).map(p => opt(val(p), label(p), val(p) === cur)).join('');
 }
 /* "Mine": the owner's own looks (one he saved, or his version of a built-in). The preset list
    says so ("mine"); builtin/overridden flags, where the server sends them, mean the same. */
@@ -1508,7 +1508,7 @@ const chipLabel = t => t === 'all' ? 'All' : t === '★' ? '★ Favourites' : t 
 const lookFilter = (p, f) => f === 'all' || (f === '★' ? p.favorite : f === '_mine' ? isMine(p) : (p.tags||[]).includes(f));
 async function loadPresets(){
   PRESETS = await get('presets');
-  const main = PRESETS, hasMine = main.some(isMine);
+  const main = PRESETS.filter(p => !p.hidden), hasMine = main.some(isMine);
   const tags = [...new Set(main.flatMap(p => p.tags||[]))].sort();
   if (filter !== 'all' && filter !== '★' && !(filter === '_mine' && hasMine) && !tags.includes(filter)) filter = 'all';
   $('filters').innerHTML = ['all', ...(hasMine ? ['_mine'] : []), '★', ...tags].map(t => `<button class="chip ${filter===t?'on':''}" data-f="${esc(t)}" aria-pressed="${filter===t}">${chipLabel(t)}</button>`).join('');
@@ -1519,6 +1519,7 @@ async function loadPresets(){
   $('presetGrid').innerHTML = '';
   if (!list.length) $('presetGrid').innerHTML = `<p class="help" style="grid-column:1/-1">${filter === '★' ? 'No favourites yet. Tap the ★ on a look to keep it here.' : 'Nothing here yet.'}</p>`;
   list.forEach(p => { const el = presetCard(p); $('presetGrid').appendChild(el); thumbs.observe(el, p.id) });
+  if (filter === 'all') $('presetGrid').append(deletedBtn());
   thumbs.prune();          // forget the cards just replaced (the same cards open in a sheet keep animating)
   refresh();
 }
@@ -1527,7 +1528,7 @@ async function loadPresets(){
    after a favourite is toggled. */
 function presetCard(p, tagline, o = {}){
   const edit = o.edit !== false, tap = o.onTap || (() => playPreset(p.id));
-  const el = h(`<div class="pc" data-id="${esc(p.id)}" role="button" tabindex="0" aria-label="${edit ? 'Play' : 'Open'} ${esc(p.name)}"><canvas></canvas><div class="nm">${esc(p.name)}<span class="tg">${isMine(p) ? '<b class="mine">Mine</b>' : ''}${esc(tagline ?? (p.tags||[]).join(' · '))}</span></div>${edit ? `<button class="ed" aria-label="Edit ${esc(p.name)}" title="Edit this look">✎</button>` : ''}${isMine(p) && (edit || o.onDelete) ? `<button class="rm" aria-label="Delete ${esc(p.name)}" title="Delete this look">🗑</button>` : ''}<button class="st ${p.favorite?'on':''}" aria-label="favourite" aria-pressed="${!!p.favorite}">★</button></div>`);
+  const el = h(`<div class="pc" data-id="${esc(p.id)}" role="button" tabindex="0" aria-label="${edit ? 'Play' : 'Open'} ${esc(p.name)}"><canvas></canvas><div class="nm">${esc(p.name)}<span class="tg">${isMine(p) ? '<b class="mine">Mine</b>' : ''}${esc(tagline ?? (p.tags||[]).join(' · '))}</span></div>${edit ? `<button class="ed" aria-label="Edit ${esc(p.name)}" title="Edit this look">✎</button>` : ''}${edit || o.onDelete ? `<button class="rm" aria-label="Delete ${esc(p.name)}" title="Delete this look">🗑</button>` : ''}<button class="st ${p.favorite?'on':''}" aria-label="favourite" aria-pressed="${!!p.favorite}">★</button></div>`);
   el.onclick = tap;
   el.onkeydown = e => { if (e.target !== el) return; if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); tap() } };
   const rm = el.querySelector('.rm'); if (rm) rm.onclick = e => { e.stopPropagation(); deleteLook(p, o.onDelete) };
@@ -1546,17 +1547,28 @@ function lookUsed(id){
   const has = g => !!g && (g.preset === id || g.evolve === id);
   return [...Object.keys(PL).filter(n => (PL[n].items || []).some(has)).map(n => `the playlist “${n}”`), ...(has(SCH.default) ? ['every night'] : []), ...(SCH.rules || []).filter(r => has(r.program)).map(r => r.name || 'special dates'),
     ...Object.entries(userShows()).filter(([, d]) => (d.cues || []).some(has)).map(([n]) => `the show “${n}”`), ...MOMENTS.filter(([k]) => ((EXTRAS.game || {}).moments || {})[k]?.look === id).map(([, n]) => `Game day: ${n}`)] }
-/* Delete one of your looks, or your version of a ready-made one (which then comes back). after: what to show next. */
+/* Delete a look. One of yours is gone for good. One that came with the app leaves the lists, what uses it still
+   plays it, and it can be put back (deletedSheet). after: what to show next. */
 function deleteLook(p, after){
-  const used = lookUsed(p.id), done = after || closeSheet;
-  const el = h(`<div class="ask"><p>${p.builtin ? `<b>${esc(p.name)}</b> came with the app. This deletes your version and puts the original back.` : `Delete <b>${esc(p.name)}</b> for good? This can't be undone.`}</p>
-    ${used.length && !p.builtin ? `<p class="help">It is used in ${esc(used.join(', '))}. Those will skip it or have nothing to play until you pick another look.</p>` : ''}
-    <button class="bad" data-a="y">${p.builtin ? 'Put the original back' : 'Delete it'}</button><button data-a="n">Keep it</button></div>`);
-  el.querySelector('[data-a=n]').onclick = done;
-  el.querySelector('[data-a=y]').onclick = async e => { e.target.disabled = true; if (!await post('preset/delete', {id: p.id})){ e.target.disabled = false; return }
+  const used = lookUsed(p.id), done = after || closeSheet, over = p.builtin && isMine(p), where = used.length ? esc(used.join(', ')) : '';
+  const el = h(`<div class="ask"><p>${over ? `<b>${esc(p.name)}</b> came with the app, and you changed it. Your version can't be brought back.` : p.builtin ? `Delete <b>${esc(p.name)}</b>? It came with the app, so you can put it back later.` : `Delete <b>${esc(p.name)}</b> for good? This can't be undone.`}</p>
+    ${!where ? '' : p.builtin ? `<p class="help">It is used in ${where}. That keeps playing it.</p>` : `<p class="help">It is used in ${where}. Those will skip it or have nothing to play until you pick another look.</p>`}
+    <button class="bad" data-a="y">${over ? 'Delete it altogether' : 'Delete it'}</button>${over ? '<button data-a="o">Only undo my changes</button>' : ''}<button data-a="n">Keep it</button></div>`);
+  const go = async (e, all) => { e.target.disabled = true;
+    if ((!p.builtin || over) && !await post('preset/delete', {id: p.id}) || p.builtin && !await post('preset/hide', {id: p.id, on: all})){ e.target.disabled = false; return }
     delete thumbs.data[p.id]; if (draftId === p.id && !p.builtin){ forgetSaved(p.id); renderEditor() }      // still open in Create: unsaved now
-    await loadPresets().catch(() => {}); done(); toast(p.builtin ? `The original “${p.name}” is back` : `Deleted “${p.name}”`) };
-  openSheet(p.builtin ? 'Put the original back?' : 'Delete this look?', el) }
+    await loadPresets().catch(() => {}); done(); toast(all ? `Deleted “${p.name}”` : `The original “${p.name}” is back`) };
+  el.querySelector('[data-a=n]').onclick = done; el.querySelector('[data-a=y]').onclick = e => go(e, true); if (over) el.querySelector('[data-a=o]').onclick = e => go(e, false);
+  openSheet('Delete this look?', el) }
+/* The ready-made looks you deleted, to put back. */
+const deletedBtn = after => { const n = PRESETS.filter(p => p.hidden).length, b = h(`<button class="wide1" style="grid-column:1/-1">Put back a ready-made look (${n} deleted)</button>`); b.onclick = () => deletedSheet(after); return n ? b : '' };
+function deletedSheet(after){
+  const gone = PRESETS.filter(p => p.hidden), done = after || closeSheet; if (!gone.length) return done();
+  const el = h('<div><p class="help" style="margin-top:0">These came with the app. Tap one to put it back.</p><button class="wide1" data-a="all">Put them all back</button><div class="grid" style="margin-top:10px"></div><button class="wide1" data-a="done" style="margin-top:10px">Back</button></div>');
+  const back = async ps => { for (const p of ps) if (!await post('preset/hide', {id: p.id, on: false})) break; await loadPresets().catch(() => {}); toast(ps.length > 1 ? 'They are all back' : `“${ps[0].name}” is back`); deletedSheet(after) };
+  gone.forEach(p => { const c = presetCard(p, undefined, {edit: false, onTap: () => back([p])}); el.querySelector('.grid').appendChild(c); thumbs.observe(c, p.id) });
+  el.querySelector('[data-a=all]').onclick = () => back(gone); el.querySelector('[data-a=done]').onclick = done;
+  openSheet('Deleted looks', el) }
 /* The same cards as a picker: Open… and Create's first screen. Chips (Mine first, and picked
    for you once you have saved a look; ★; All; the occasion tags) and a search over every look,
    onPick(id) runs on a tap. */
@@ -1568,7 +1580,7 @@ function lookGrid(onPick, onDelete){
   let q = '';
   const card = p => { const c = presetCard(p, undefined, {edit:false, onTap: () => onPick(p.id), onChange: draw, onDelete}); thumbs.observe(c, p.id); return c };
   function draw(){
-    const main = PRESETS, hasMine = main.some(isMine);
+    const main = PRESETS.filter(p => !p.hidden), hasMine = main.some(isMine);
     const tags = [...new Set(main.flatMap(p => p.tags||[]))].sort();
     let f = lookF;
     if (!(f === 'all' || f === '★' || (f === '_mine' && hasMine) || tags.includes(f))) f = hasMine ? '_mine' : 'all';
@@ -1582,6 +1594,7 @@ function lookGrid(onPick, onDelete){
     grid.innerHTML = '';
     list.forEach(p => grid.appendChild(card(p)));
     if (!grid.children.length) grid.innerHTML = `<p class="help" style="grid-column:1/-1">${words.length ? 'No look matches “' + esc(q) + '”.' : 'Nothing here yet.'}</p>`;
+    if (onDelete && !words.length && f === 'all') grid.append(deletedBtn(onDelete));
     if (el.isConnected) thumbs.prune();
   }
   let t; inp.oninput = () => { clearTimeout(t); t = setTimeout(() => { q = inp.value.trim(); draw() }, 120) };
@@ -1600,8 +1613,8 @@ function tonightIds(s){
 }
 function featuredPresets(){
   const byId = new Map(PRESETS.map(p => [p.id, p]));
-  const out = [...new Set([...tonightIds(ST), ...FEATURED])].map(id => byId.get(id)).filter(Boolean);
-  PRESETS.forEach(p => { if ((p.tags||[]).some(t => String(t).toLowerCase() === 'featured') && !out.includes(p)) out.push(p) });
+  const out = [...new Set([...tonightIds(ST), ...FEATURED.filter(id => !byId.get(id)?.hidden)])].map(id => byId.get(id)).filter(Boolean);
+  PRESETS.forEach(p => { if (!p.hidden && (p.tags||[]).some(t => String(t).toLowerCase() === 'featured') && !out.includes(p)) out.push(p) });
   return out;
 }
 function drawFeatured(){
@@ -3651,7 +3664,7 @@ function shEditor(){
       if (a === 'look') return makeLook(n, c.preset, id => { c.preset = id; return saveExtras('shows').then(() => { shCur = n; tabTo('shows'); segTo('shows') }) });
       if (a==='up') [cs[k-1],cs[k]] = [cs[k],cs[k-1]]; if (a==='down') [cs[k+1],cs[k]] = [cs[k],cs[k+1]]; if (a==='del') cs.splice(k,1); shEditor() });
     cb.appendChild(el) });
-  box.querySelector('#cAdd').onclick = () => { sh.cues.push({preset: (PRESETS[0] || PRESETS[0])?.id, seconds: 20, transition: 'crossfade', fade: 1.5}); shEditor() };
+  box.querySelector('#cAdd').onclick = () => { sh.cues.push({preset: (PRESETS.find(p => !p.hidden) || PRESETS[0])?.id, seconds: 20, transition: 'crossfade', fade: 1.5}); shEditor() };
   box.querySelector('#shEnd').onchange = e => sh.end = e.target.value;
   box.querySelector('#shPlay').onclick = async () => { if (await saveExtras('shows', '')) post('show/play',{name:shCur}).then(refresh) };
   box.querySelector('#shDup').onclick = () => shCopy(shCur);

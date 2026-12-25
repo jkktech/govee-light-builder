@@ -919,6 +919,9 @@ def make_handler(ctl: Controller, on_quit, auth: Auth):
                 if changed:
                     ctl.build_engine()
                 return {"ok": True, "changed": changed}
+            if a == "preset/hide":                 # delete a ready-made look, or put it back ({"on": false})
+                ctl.presets.hide(b["id"], b.get("on", True) is not False)
+                return {"ok": True}
             if a == "preset/meta":
                 ctl.presets.set_meta(b["id"], b.get("favorite"), b.get("tags"))
                 return {"ok": True}
