@@ -22,6 +22,7 @@ from . import shows_builtin
 from . import schedule as sched
 from .bulbcheck import BulbCheck, clear_rehung, section_indices
 from .cloud import CloudError, CloudKey, CloudRunOutput, GoveeCloud
+from .color import hex_to_rgb
 from .config import Config, write_json
 from .diag_server import App as DiagApp
 from .effects_ext import strobe as _strobe
@@ -2266,8 +2267,25 @@ class Controller:
         with self.cfg.lock:
             v = house.view(self.cfg, self.engine.layout)
         w = self.bulbcheck.view()
-        v["walk"] = w if w and w.get("purpose") == "house" else None
+        v["walk"] = w if w and w.get("purpose") == "house" and w["mode"] == "find" else None
         return v
+
+    def house_show(self, colours) -> bool:
+        """My house: the real lights show what the picture does. colours: {mac: ["#rrggbb" per placed light]}; None: off.
+        It goes off by itself when the page stops asking (BulbCheck.IDLE_S)."""
+        bc = self.bulbcheck
+        if colours is None:
+            if bc.active and bc.st.get("purpose") == "house":
+                bc.stop("done")
+            return False
+        if not isinstance(colours, dict) or not all(isinstance(v, list) for v in colours.values()):
+            raise ValueError("colours must be {box: [colours]}")
+        paint = {}
+        for r in self.engine.layout.runs:
+            cols = [tuple(round(v * 255) for v in hex_to_rgb(str(c))) for c in colours.get(r.mac) or []]
+            paint[r.mac] = dict(zip(house.bulbs_in(r), cols))
+        bc.start("all", "paint", purpose="house", paint=paint)
+        return True
 
     def house_lights(self, mac: str, ls) -> dict:
         with self.cfg.lock:

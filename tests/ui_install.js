@@ -38,7 +38,7 @@ const { chromium, devices } = require('playwright');
       }
       return sizes;
     }, out.app.manifest);
-    await page.click('#nav button[data-t="more"]'); await page.evaluate(() => moreTo('app'));
+    await page.click('#nav button[data-t="more"]'); await page.evaluate(() => moreTo('away'));
     await page.waitForFunction(() => /\S/.test(document.getElementById('awayStatus').textContent), null, { timeout: 8000 });
     await page.locator('#awayCard').scrollIntoViewIfNeeded();
     out.away = await page.evaluate(() => {

@@ -104,7 +104,7 @@ const post = async (p, b = {}) => {
     const j = await r.json(); if (r.ok && j.ok !== false) return j; toast(j.error || 'That didn\'t work');
   } catch (e) { toast('Can\'t reach the lights\' computer') }
   return null };
-let H = null, MODEL = {}, mac = '', cur = -1, walking = false, tab = 'edit', look = '', hex = '', draft = null, fix = null, lamp = null, unsaved = false;
+let H = null, MODEL = {}, mac = '', cur = -1, walking = false, tab = 'edit', look = '', hex = '', draft = null, fix = null, lamp = null, unsaved = false, showing = false;
 const VIEW = !!window.HOUSE_VIEW || /[?&]view=1/.test(location.search); if (VIEW){ document.body.classList.add('view'); tab = 'looks' }
 const setH = v => { H = {...v, ...MODEL} };         // the lights as the lights' computer has them, on the house itself
 const run = () => H.runs.find(r => r.mac === mac), list = () => run() ? run().lights : [];
@@ -208,12 +208,25 @@ function shadows(){
   gl.bindFramebuffer(gl.FRAMEBUFFER, B.fb); gl.viewport(0, 0, SM, SM); gl.clearColor(1, 1, 1, 1); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.useProgram(P.s); gl.uniformMatrix4fv(uni(P.s, 'm'), false, B.sm); at(P.s, 'p', B.f, 3, 44, 0); gl.drawArrays(gl.TRIANGLES, 0, tris); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 }
+/* What a light is, and its colour: [in the picture, on the real house]. */
+const TINT = {none: [[.25, .6, 1], ''], tapped: [[1, 1, 1], '#ffffff'], inj: [[1, .25, 1], '#ff00ff'], box: [[.2, .75, 1], '#00c0ff'], peak: [[1, .18, .16], '#ff0000'], corner: [[.18, .9, .4], '#00ff20'], porch: [[1, .72, .38], '#ffb060'], line: [[.80, .55, .28], '#4a2408']};
+const kindOf = (m, j, inj, a) => !m ? 'none' : m === mac && j === cur ? 'tapped' : inj ? 'inj' : j === 0 && !a.includes('porch') ? 'box' : ['peak', 'corner', 'porch'].find(k => a.includes(k)) || 'line';
+/* The real lights show what the picture shows, sent again whenever that changes. */
+let shown = '', showT = 0;
+async function showReal(on){ if (on && walking) await shine(false); showing = on; shown = ''; drawEdit(); if (on) return sendReal(); clearTimeout(showT); await post('house/show', {colours: null}) }
+function sendReal(again){
+  if (!showing || H.runs.some(r => r.lights.length && !(r.parts || []).length)) return;       // a change is on its way to be worked out
+  const colours = Object.fromEntries(H.runs.map(r => [r.mac, r.lights.map((x, j) => TINT[kindOf(r.mac, j, x.inj, r.parts[j] || [])][1])])), s = JSON.stringify(colours);
+  if (s === shown && !again) return; shown = s; clearTimeout(showT);
+  showT = setTimeout(async () => { if (!await post('house/show', {colours})){ showing = false; return drawEdit() } if (showing) showT = setTimeout(() => sendReal(true), 60000) }, again ? 0 : 120) }
+addEventListener('pagehide', () => { if (showing) fetch('/api/house/show', {method: 'POST', keepalive: true, headers: {'Content-Type': 'application/json', 'X-Requested-With': 'lights'}, body: '{"colours":null}'}) });
+addEventListener('pageshow', e => { if (e.persisted && showing) sendReal(true) });
 /* What the lights show: the one you tapped white, peaks red, corners green; under Try a look, the house live. */
 function colours(){
   const c = new Float32Array(spots.length*3), part = Object.fromEntries(H.runs.map(r => [r.mac, r.parts || []])), px = {}; if (tab === 'looks') H.pixels.forEach(([m, j], i) => { px[m + j] = i });
   spots.forEach(({m, j, inj}, i) => { let q;
     if (tab === 'looks'){ const k = px[m + j], n = k == null ? 0 : parseInt(hex.substr(k*6, 6) || '0', 16); q = [(n >> 16)/255, (n >> 8 & 255)/255, (n & 255)/255] }
-    else { const a = part[m] && part[m][j] || []; q = !m ? [.25, .6, 1] : m === mac && j === cur ? [1, 1, 1] : inj ? [1, .25, 1] : (j === 0 && !a.includes('porch')) ? [.2, .75, 1] : a.includes('peak') ? [1, .18, .16] : a.includes('corner') ? [.18, .9, .4] : a.includes('porch') ? [1, .72, .38] : [.80, .55, .28] }
+    else q = TINT[kindOf(m, j, inj, part[m] && part[m][j] || [])][0];
     c.set(q, i*3) });
   return c;
 }
@@ -348,7 +361,7 @@ function tapFix(x, y){
 const say = () => lamp ? (lamp.mac ? 'Tap the house where this light hangs.' : ({lan: 'Looking for bulbs on your Wi-Fi…', look: 'Looking in your Govee account…', key: 'Your Govee key comes first, below.'})[lamp.step] || (lamp.found.length ? 'First pick the bulb from the list below.' : 'No bulb found yet. What to do is below.')) : fix ? (fix.add ? (fix.start ? 'Now tap where the new line ends.' : 'Tap where the new line starts.') : 'Drag a round corner, or drag a line.') : tab === 'looks' ? 'What the house is showing now.' : draft ? (draft.stops.length ? 'Now tap where the line ends. Keep tapping to go further.' : 'Tap the roof edge where the first light is.') : cur >= 0 ? 'Drag the white light to move it. Nothing else moves.' : list().length ? 'Tap a light to move it, delete it or add one next to it.' : 'Press Draw a line of lights to begin.';
 function draw(){
   requestAnimationFrame(draw);
-  if (!dirty || !H) return; dirty = false;
+  if (!dirty || !H) return; dirty = false; if (showing && !drag) sendReal();
   const cv = $('gl'), dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
   mat = matrix(w, h);
   const ring = $('ring'), pop = $('pop'), L = list(), p = tab === 'edit' && !draft && !fix && L[cur] && L[cur].p; ring.hidden = !p; pop.hidden = !p || drag || isLamp();
@@ -486,7 +499,7 @@ function drawEdit(){
       <button class="wide" id="zm">Zoom in on it</button>
       <div><h2>This light is at</h2><div class="three" style="margin-top:8px">${[['peak', 'A peak'], ['corner', 'A corner'], ['none', 'Neither']].map(([k, t]) => `<button data-k="${k}" aria-pressed="${k === kind}">${t}</button>`).join('')}</div></div>
       <button class="wide" id="inj" aria-pressed="${!!x.inj}">${x.inj ? '✓ Power injector is here' : 'Mark a power injector here'}</button><p class="help">Just a visual note of where power is fed in. It doesn't change the lights.</p>
-      <button class="wide" id="sh">${walking ? 'Stop shining it on the real house' : 'Shine it on the real house'}</button><button class="wide main" id="ok">Done with this light</button>`;
+      ${showing ? '<p class="help">Your real lights show this one in white.</p>' : `<button class="wide" id="sh">${walking ? 'Stop shining it on the real house' : 'Shine it on the real house'}</button>`}<button class="wide main" id="ok">Done with this light</button>`;
     on('prev', () => choose((cur - 1 + L.length) % L.length)); on('next', () => choose((cur + 1) % L.length)); on('bef', () => add(false)); on('aft', () => add(true)); on('del', del);
     on('sl', () => slide(-1)); on('sr', () => slide(1)); on('zm', () => zoomTo(x.p, 6)); on('sh', () => shine(!walking)); on('ok', () => { shine(false); choose(-1) });
     on('inj', () => { const N = copy(); N[cur].inj = !N[cur].inj; change(N) });
@@ -496,6 +509,8 @@ function drawEdit(){
       <div><p class="count">${L.length ? `${L.length} lights on the house` : 'Put your lights on the house'}</p><p class="help ${L.length > box ? 'warn' : ''}">${!L.length ? `Your box has ${box} lights.` : L.length === box ? 'The same as your box has.' : L.length > box ? `Your box has ${box}, so delete ${L.length - box}.` : `Your box has ${box}, so ${box - L.length} still to add.`}</p></div>
       ${kept ? '<div class="two"><button id="kmine">Keep the eave lines I moved</button><button id="knew">Use the new ones</button></div>' : ''}
       <button class="wide big main" id="draw">${icon(X.pen)}Draw a line of lights</button>
+      ${L.length ? `<button class="wide" id="real" aria-pressed="${showing}">${showing ? '✓ Your real lights match this picture. Turn off' : 'Show these colours on my real lights'}</button>
+      ${showing ? '<p class="help">Look outside and compare: <b style="color:#ff5a55">red</b> at each peak, <b style="color:#3ee06a">green</b> at each corner, <b style="color:#3cc0ff">cyan</b> at the control box, <b style="color:#ff40ff">magenta</b> at a power injector, dim orange in between. Lights you have not placed stay dark. Wrong spot? Tap that light here and move it, or say it is at a peak or a corner: the house changes with it.</p>' : ''}` : ''}
       ${!L.length && (H.lines || []).length ? '<button class="wide" id="auto">Place them for me to start with</button>' : ''}
       ${L.length ? '<ul class="how"><li><b>Tap a light</b> to delete it, or to add one before or after it.</li><li><b>Drag that light</b> to slide it along the roof edge. Only that one moves.</li><li><b>Pinch or scroll</b> to zoom in, and drag anywhere else to turn the house.</li><li>The <b style="color:#3cc0ff">cyan</b> light is the control-box end; <b style="color:#ff40ff">magenta</b> marks a power injector. Both are just visual notes.</li></ul>' : ''}
       ${(H.faces || []).length ? '<button class="wide" id="fix">Add, split or remove eave lines</button>' : ''}
@@ -504,7 +519,7 @@ function drawEdit(){
       <label class="inch">New lines get a light every <input id="inch" type="number" inputmode="decimal" min="4" max="60" value="${inches()}"> inches</label>
       ${L.length ? `<details class="lines" ${open ? 'open' : ''}><summary>Your lines, in the order the cable runs</summary>${lines().map((q, i) => `<div class="line"><span>${esc((r.names || [])[i] || `Line ${i+1}`)}<small>${q.length} lights, ${q[0]+1} to ${q[q.length-1]+1}</small></span><button data-up="${i}" ${i ? '' : 'disabled'}>Earlier</button><button data-flip="${i}">Flip</button><button class="del" data-dl="${i}">Delete</button></div>`).join('')}<p class="help">Flip a line if its lights run the other way.</p></details>` : ''}
       ${DEMO ? '' : `<label class="file">${icon(X.up)}${(H.faces || []).length ? 'Replace the 3D house' : 'Load your 3D house'}<input id="hf" type="file" accept=".json,application/json"></label>`}`;
-    on('draw', startDraw); on('fix', () => fixMode(true)); on('ladd', lampAdd); on('knew', () => { kept = null; drawEdit() });
+    on('real', () => showReal(!showing)); on('draw', startDraw); on('fix', () => fixMode(true)); on('ladd', lampAdd); on('knew', () => { kept = null; drawEdit() });
     on('kmine', () => { const far = Math.max(...H.edges.flat().map(q => q[2])), cut = ([a, b]) => { if (a[2] > far && b[2] > far) return null; const at = (p, q) => p[2] > far ? mix(p, q, (far - p[2])/(q[2] - p[2])) : p; return [at(a, b), at(b, a)] };
       keepEdges(kept.edges.map(cut).filter(q => q && dist(q[0], q[1]) > .3), kept.lines); kept = null; drawEdit() });     // none of them past where the new house ends
     el.querySelectorAll('[data-lp]').forEach(b => b.onclick = () => { const q = H.runs[+b.dataset.lp]; if (q.lights.length){ mac = q.mac; choose(0) } else lampPlace(q.mac) }); on('auto', () => change(H.lines.flatMap(q => along(q).map((p, i) => i ? {p} : {p, new: true})), -1));
@@ -546,10 +561,10 @@ function drawLooks(){
 
 /* ------------------------------------------------------------------ start */
 const save = async () => { const v = await post('house/apply'); if (v){ setH(v); unsaved = false; place(); drawEdit() } return v };
-async function tabTo(t){ if (draft) endDraw(false); if (lamp) lampEnd(); if (fix) fixMode(false); if (t === 'looks'){ await shine(false); if (unsaved && list().length && !await save()) return } tab = t; cur = -1; document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
+async function tabTo(t){ if (draft) endDraw(false); if (lamp) lampEnd(); if (fix) fixMode(false); if (t === 'looks'){ await shine(false); if (showing) await showReal(false); if (unsaved && list().length && !await save()) return } tab = t; cur = -1; document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
   for (const k of ['edit', 'looks']) $('t-' + k).hidden = k !== t; $('say').textContent = say(); if (t === 'looks') drawLooks(); drawEdit(); dirty = true }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => tabTo(b.dataset.t));
-$('use').onclick = async () => { if (walking) await shine(false); if (await save()) toast('Saved. Every look now follows your lights as you placed them.') };
+$('use').onclick = async () => { const again = showing; if (walking) await shine(false); if (again) await showReal(false); if (await save()) toast('Saved. Every look now follows your lights as you placed them.'); if (again) showReal(true) };
 function stream(){
   if (VIEW && parent !== self) return parent.addEventListener('frame', e => { hex = e.detail; dirty = true });      // in the app: its frames, not a second stream
   const es = new EventSource('/api/stream'); es.onmessage = e => { hex = e.data; if (tab === 'looks') dirty = true }; es.onerror = () => { es.close(); setTimeout(stream, 2000) } }

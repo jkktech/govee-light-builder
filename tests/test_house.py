@@ -218,6 +218,16 @@ class App(unittest.TestCase):
         with self.assertRaises(ValueError):
             ctl.house_apply()                                        # nothing laid out yet
         self.assertEqual(ctl.street_walk("start", mac, at=3, purpose="house")["bulb"], 3)
+        self.assertTrue(ctl.house_show({mac: ["#ff0000", "#00ff20"], "gone": ["#ffffff"]}))       # the real lights as the picture
+        self.assertEqual(ctl.bulbcheck.frames()[mac][:3], [(255, 0, 0), (0, 255, 32), (0, 0, 0)])
+        self.assertIsNone(ctl.house_view()["walk"])
+        self.assertIsNotNone(ctl.engine.takeover)
+        for bad in (["#fff"], {mac: "red"}, {mac: ["nope"]}):
+            with self.assertRaises(ValueError):
+                ctl.house_show(bad)
+        ctl.house_show(None)
+        self.assertIsNone(ctl.engine.takeover)
+        ctl.street_walk("start", mac, at=3, purpose="house")
         v = ctl.house_lights(mac, LIGHTS)
         self.assertEqual(v["walk"]["bulb"], 3)
         self.assertEqual([j for j, p in enumerate(v["runs"][0]["parts"]) if "peak" in p], [8, 9])

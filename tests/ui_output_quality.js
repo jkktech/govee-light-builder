@@ -16,7 +16,7 @@ const { chromium } = require('playwright');
     await page.addInitScript(() => { try { localStorage.setItem('setupSkip', '1') } catch (e) {} });
     await page.goto(url, { waitUntil: 'load' });
     await page.waitForTimeout(800);
-    await page.click('#nav button[data-t="more"]'); await page.evaluate(() => moreTo('output'));
+    await page.click('#nav button[data-t="more"]'); await page.evaluate(() => moreTo('health'));
     await page.waitForSelector('#ohBoxes .ohb', { timeout: 8000 });
     const api = async p => page.evaluate(async p => (await fetch('/api/' + p)).json(), p);
     const width = async where => {
@@ -43,6 +43,7 @@ const { chromium } = require('playwright');
     out.report = await page.evaluate(async () => (await fetch('/api/report')).text());
     out.steps.push('report');
     // ---- Make it look its best
+    await page.evaluate(() => moreTo('match'));
     await page.locator('#matchCard').scrollIntoViewIfNeeded();
     await page.click('#lbGo');
     await page.waitForSelector('#lbBox:not([hidden]) h3');

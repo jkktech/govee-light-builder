@@ -1071,6 +1071,8 @@ def make_handler(ctl: Controller, on_quit, auth: Auth):
             if a == "house/walk":                     # My house: the bright light (start / step / goto / stop)
                 return {"ok": True, "walk": ctl.street_walk(str(b.get("action", "")), b.get("mac"), b.get("at"),
                                                             b.get("by"), purpose="house")}
+            if a == "house/show":                     # My house: the real lights as the picture shows them
+                return {"ok": True, "on": ctl.house_show(b.get("colours"))}
             if a == "house/lights":                   # where one strand's lights hang, in order
                 return {"ok": True, **ctl.house_lights(str(b["mac"]), b.get("lights"))}
             if a == "house/model":                    # load a house file

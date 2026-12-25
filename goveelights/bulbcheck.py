@@ -146,6 +146,12 @@ class BulbCheck:
                     hid = set(self.ctl.cfg.devices.get(r.mac, {}).get("hidden") or [])
                     out[r.mac] = [(0, 0, 0) if k in hid else col for k in range(r.count)]
             return out
+        if st["mode"] == "paint":                 # My house: every bulb as the picture shows it
+            for r in L.runs:
+                for k, c in (st["paint"].get(r.mac) or {}).items():
+                    if k < r.count:
+                        out[r.mac][k] = c
+            return out
         r = L.run(st["mac"])
         if r is None:
             return out
@@ -194,7 +200,7 @@ class BulbCheck:
         ct = getattr(self.ctl, "colourtest", None)
         if ct is not None and ct.active:          # one test on the lights at a time (neither ends the other)
             raise ValueError("The colour order test is using the lights. Tap Done first.")
-        if mac != "all" or mode != "sweep":
+        if mac != "all" or mode not in ("sweep", "paint"):
             r = self._run(mac)
             name = r.name
             if not self.bulbs(self.ctl.cfg.devices.get(mac, {})):
@@ -241,7 +247,7 @@ class BulbCheck:
     def _set_mode(self, mode: str, **kw):
         st = self.st
         d = self.ctl.cfg.devices.get(st["mac"], {})
-        if st["mac"] == "all" and mode != "sweep":
+        if st["mac"] == "all" and mode not in ("sweep", "paint"):
             raise ValueError("pick one run to walk")
         if mode == "groups":
             st["mode"], st["size"] = "groups", max(2, min(50, int(kw.get("size") or GROUP)))
@@ -270,6 +276,8 @@ class BulbCheck:
         elif mode == "sweep":
             st["mode"] = "sweep"
             st["color"] = kw.get("color") if kw.get("color") in SWEEP else "red"
+        elif mode == "paint":
+            st["mode"], st["paint"] = "paint", kw["paint"]
         elif mode == "gap":
             n = int(d.get("pixel_count") or 0)
             a, b = int(kw.get("from", 0)), int(kw.get("to", n - 1))

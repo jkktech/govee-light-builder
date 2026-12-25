@@ -24,7 +24,7 @@ const { chromium } = require('playwright');
     // ---------------------------------------------------------- 1. Match the runs, two phones
     const A = await mk('play'), B = await mk('play');
     await A.goto(url); await B.goto(url); await A.waitForTimeout(800);
-    await A.click('#nav button[data-t="more"]'); await A.waitForSelector('#mtSw button[data-k="red"]');
+    await A.click('#nav button[data-t="more"]'); await A.evaluate(() => moreTo('match')); await A.waitForSelector('#mtSw button[data-k="red"]');
     await A.click('#mtSw button[data-k="red"]'); await A.waitForTimeout(1200);
     out.matchAfterA = (await st()).match;
     await B.waitForTimeout(3000);                                     // B's status polls see the test
@@ -39,7 +39,7 @@ const { chromium } = require('playwright');
     // ---------------------------------------------------------- 2. bulb check banner on phone B
     const B2 = await mk('play');
     await B2.goto(url); await B2.waitForTimeout(500);
-    await A.click('#nav button[data-t="more"]'); await A.waitForSelector('#bcRuns .bcr');
+    await A.click('#nav button[data-t="more"]'); await A.evaluate(() => moreTo('bulbs')); await A.waitForSelector('#bcRuns .bcr');
     await A.click('#bcRuns .bcr:first-child button[data-a="walk"]'); await A.waitForSelector('#bcWalk .big');
     await A.click('#bcWalk button[data-a="next"]'); await A.waitForTimeout(400);
     await B2.waitForFunction(() => /bulb check is on/.test(document.getElementById('banners').textContent), null, { timeout: 10000 });
@@ -62,15 +62,15 @@ const { chromium } = require('playwright');
     await F.route('**/api/fourth/answer', r => json(r, { ok: true, say: 'Good: it answers.' }));
     await F.route('**/api/fourth/release', r => { released++; json(r, { ok: true }) });
     await F.goto(url); await F.waitForTimeout(600);
-    await F.click('#nav button[data-t="more"]'); await F.waitForSelector('#frBoxes button[data-a="check"]');
+    await F.click('#nav button[data-t="more"]'); await F.evaluate(() => moreTo('add')); await F.waitForSelector('#frBoxes button[data-a="check"]');
     await F.click('#frBoxes button[data-a="check"]'); await F.waitForTimeout(500);
     await F.click('#nav button[data-t="shows"]'); await F.waitForTimeout(500);
-    await F.click('#nav button[data-t="more"]'); await F.waitForTimeout(300);
+    await F.click('#nav button[data-t="more"]'); await F.evaluate(() => moreTo('add')); await F.waitForTimeout(300);
     out.frBtnBack = (await F.textContent('#frBoxes button[data-a="check"]')).trim();
     await F.waitForTimeout(3500);
     out.frOut = (await F.textContent('#frBoxes .fr-out')).replace(/\s+/g, ' ');
     await F.click('#nav button[data-t="shows"]'); await F.waitForTimeout(300);
-    await F.click('#nav button[data-t="more"]'); await F.waitForTimeout(300);   // still there after another peek
+    await F.click('#nav button[data-t="more"]'); await F.evaluate(() => moreTo('add')); await F.waitForTimeout(300);   // still there after another peek
     await F.click('#frBoxes .fr-out [data-y="1"]'); await F.waitForTimeout(500);
     out.frAnswered = (await F.textContent('#frBoxes .fr-out .frv')).trim();
     out.frReleased = released;
