@@ -44,6 +44,7 @@ header{position:sticky;top:0;z-index:20;background:var(--bg)}
 .hd h1 span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow:hidden;font-size:15px;line-height:1.2;overflow-wrap:anywhere}
 .hd h1 span.on::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:6px;vertical-align:1px;box-shadow:0 0 6px var(--acc)}
 .hd h1 span.show::before{background:var(--warn);box-shadow:0 0 6px var(--warn)}
+.hd h1 span.tappable{cursor:pointer;text-decoration:underline dotted var(--dim);text-underline-offset:3px}
 .npstop{flex:none;font-weight:700}
 .npstop.arm{background:#3b1517;border-color:var(--bad);color:#fecaca}
 /* Where the lights show: on the house (the whole picture), or in the app only (the picture inside a phone) */
@@ -58,6 +59,7 @@ header.onphone:not(.mini) #stage>*{border:0;border-radius:14px}
 header.onphone:not(.mini) #stSay{display:block;text-align:center;font-size:12.5px;color:var(--dim);padding:8px 12px 9px;border-bottom:1px solid var(--line)}
 #pv{display:block;width:100%;background:#040608;border-top:1px solid #11161d;border-bottom:1px solid var(--line)}
 header.mini #pv{height:44px!important;object-fit:contain}
+header.mini #stage{cursor:pointer}
 /* Create: the effects on one side, one kind of setting at a time on the other */
 .edwho{margin:0 0 8px;color:var(--dim)}.edwho b{color:var(--text)}.edtabs{margin-bottom:10px;position:relative}.edtabs button{padding:6px 2px;min-height:48px}
 #layerPanel>.edsec[hidden]{display:none}#layerPanel>.edsec>h2{display:none}
@@ -301,7 +303,7 @@ h2 .sp{flex:1}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--p1);border-top:1px solid var(--line);border-radius:18px 18px 0 0;max-height:82vh;overflow:auto;transform:translateY(105%);transition:transform .22s;padding:6px 14px calc(16px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
 .sheet.on{transform:none}
 .sheet .grab{width:40px;height:5px;border-radius:99px;background:var(--line);margin:4px auto 10px}
-.sheet h3{margin:0 0 10px;font-size:16px;display:flex;align-items:center}
+.sheet h3{margin:0;font-size:16px;display:flex;align-items:center;position:sticky;top:0;z-index:2;background:var(--p1);padding:4px 0 10px}
 .sheet h3 span{flex:1}
 .sheet h3 button{min-height:44px;min-width:56px}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -608,7 +610,7 @@ body.hvon{overflow:hidden}
 <body>
 <header>
   <div class="hd">
-    <h1 id="title" aria-live="polite"><small id="sub">House Lights</small><span id="hdNow">Loading…</span></h1>
+    <h1 id="title" aria-live="polite"><small id="sub">House Lights</small><span id="hdNow" onclick="nowTap()">Loading…</span></h1>
     <button id="stopBtn" class="sm npstop" style="display:none" onclick="stopTap()">■ Stop</button>
     <div class="seg" id="where" role="group" aria-label="Where the lights show">
       <button data-w="house" onclick="showOn(true)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></svg><span>Live on the house</span></button>
@@ -1068,10 +1070,15 @@ function highlight(target){
 addEventListener('resize', () => { layoutPreview(); thumbs.resize(); if (HV.open) hvFit() });
 /* Scrolled down a long form: the preview becomes a strip (with some slack, so it doesn't flicker).
    Never while painting on it, and never in Create: you edit while you look at it. */
+let hdPinned = false;    // tapped the strip to open the house back up: stays open until the next scroll
 function headerMini(){ const hd = document.querySelector('header'), on = hd.classList.contains('mini'), y = window.scrollY;
   const ed = document.querySelector('#s-create').classList.contains('on');
-  const want = !painting && !ed && (on ? y > 30 : y > (hd.classList.contains('h3') ? 420 : 140)); if (want !== on) hd.classList.toggle('mini', want) }
+  if (hdPinned) hdPinned = false;                 // any scroll ends a tap-open, so the house shrinks again
+  const want = !painting && !ed && (on ? y > 30 : y > 70); if (want !== on) hd.classList.toggle('mini', want) }
 addEventListener('scroll', headerMini, {passive: true});
+/* Phone: the shrunk house strip is tappable to open the house back up (it shrinks again on the next scroll). */
+$('stage').addEventListener('click', e => { const hd = document.querySelector('header');
+  if (hd.classList.contains('mini')){ e.stopPropagation(); hd.classList.remove('mini'); hdPinned = true } }, true);
 /* Create's sticky bar sits right under the header, whatever its height. */
 if (window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--hdh', document.querySelector('header').offsetHeight + 'px')).observe(document.querySelector('header'));
 /* In Create, a tap on the preview opens the big house view. */
@@ -1208,11 +1215,20 @@ function headerNow(s){
   const sub = it && it.left < 86400 ? fmtS(it.left) + ' left · ' + mode0 : 'House Lights · ' + mode0;
   if ($('sub').textContent !== sub) $('sub').textContent = sub;
   el.className = it ? 'on show' : (p && s.live && !s.blackout ? 'on' : '');
+  el.classList.toggle('tappable', !!p && !it);          // tap the name to open its playlist, or the look in Create
   const mode = it ? 'end' : p ? 'stop' : '';
   b.style.display = mode ? '' : 'none'; b.parentNode.classList.toggle('stopping', !!mode);
   if (b.dataset.mode !== mode){ b.dataset.mode = mode; disarmStop() }
 }
 let stopArm = null;
+/* Tap the now-playing name: a playlist opens that playlist; anything we can edit (a look, a scene,
+   an evolving look) opens in Create. A show or celebration (interrupt) has nothing to open. */
+function nowTap(){
+  const p = ST.playing; if (!p || ST.interrupt) return;
+  if (p.kind === 'playlist'){ plCur = p.name; tabTo('shows'); segTo('list'); return }
+  if (p.kind === 'preset' || p.kind === 'evolve') return editPreset(p.id);
+  editCurrent();
+}
 function disarmStop(){ const b = $('stopBtn'); clearTimeout(stopArm); stopArm = null; b.classList.remove('arm'); b.textContent = b.dataset.mode === 'end' ? 'End' : '■ Stop' }
 /* End a show or celebration in one tap; Stop (lights off) needs a second tap so a pocket tap can't black out the house. */
 async function stopTap(){

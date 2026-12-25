@@ -164,12 +164,13 @@ class PageStaticTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "node is not installed")
     def test_preview_collapses_on_scroll_but_not_while_painting(self):
         out = run_node("""const cls = new Set(); const hd = {classList: {contains: c => cls.has(c), toggle(c, on){ on ? cls.add(c) : cls.delete(c) }}};
-const document = {querySelector: () => hd}, window = {scrollY: 0}; let painting = false;
+const document = {querySelector: () => hd}, window = {scrollY: 0}; let painting = false, hdPinned = false;
 """ + extract(APP, "headerMini") + """
-const seen = []; for (const [y, p] of [[100,false],[200,false],[100,false],[20,false],[300,true]]){ window.scrollY = y; painting = p; headerMini(); seen.push(cls.has('mini')) }
+const seen = []; for (const [y, p] of [[100,false],[20,false],[300,true]]){ window.scrollY = y; painting = p; headerMini(); seen.push(cls.has('mini')) }
 console.log(JSON.stringify(seen))""")
-        self.assertEqual(out, [False, True, True, False, False])
+        self.assertEqual(out, [True, False, False])      # shrinks as soon as you scroll (70px), opens at the top, never while painting
         self.assertIn("header.mini #pv{height:44px!important;object-fit:contain}", CSS)
+        self.assertIn("hdPinned = true", APP)            # the strip is tappable to open the house back up
         self.assertIn("headerMini()", extract(APP, "togglePaint"))
 
 
