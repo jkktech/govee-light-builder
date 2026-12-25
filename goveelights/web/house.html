@@ -345,7 +345,7 @@ function tapFix(x, y){
     if (!fix.start) fix.start = p; else if (dist(p, fix.start) > .5){ remember(); keepEdges([...H.edges, [fix.start, p]], H.lines || []); fix = {e: H.edges.length-1, end: null, add: false, start: null} } }
   $('say').textContent = say(); drawEdit(); place() }
 
-const say = () => lamp ? (lamp.mac ? 'Tap the house where this light hangs.' : 'Pick the light to add.') : fix ? (fix.add ? (fix.start ? 'Now tap where the new line ends.' : 'Tap where the new line starts.') : 'Drag a round corner, or drag a line.') : tab === 'looks' ? 'What the house is showing now.' : draft ? (draft.stops.length ? 'Now tap where the line ends. Keep tapping to go further.' : 'Tap the roof edge where the first light is.') : cur >= 0 ? 'Drag the white light to move it. Nothing else moves.' : list().length ? 'Tap a light to move it, delete it or add one next to it.' : 'Press Draw a line of lights to begin.';
+const say = () => lamp ? (lamp.mac ? 'Tap the house where this light hangs.' : ({lan: 'Looking for bulbs on your Wi-Fi…', look: 'Looking in your Govee account…', key: 'Your Govee key comes first, below.'})[lamp.step] || (lamp.found.length ? 'First pick the bulb from the list below.' : 'No bulb found yet. What to do is below.')) : fix ? (fix.add ? (fix.start ? 'Now tap where the new line ends.' : 'Tap where the new line starts.') : 'Drag a round corner, or drag a line.') : tab === 'looks' ? 'What the house is showing now.' : draft ? (draft.stops.length ? 'Now tap where the line ends. Keep tapping to go further.' : 'Tap the roof edge where the first light is.') : cur >= 0 ? 'Drag the white light to move it. Nothing else moves.' : list().length ? 'Tap a light to move it, delete it or add one next to it.' : 'Press Draw a line of lights to begin.';
 function draw(){
   requestAnimationFrame(draw);
   if (!dirty || !H) return; dirty = false;
@@ -426,12 +426,12 @@ const icon = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d
 /* Porch lights: single bulbs (Govee H6008 and the like). Over the home network when the bulb has LAN Control,
    else (last resort) through Govee's own cloud. */
 async function lampAdd(){
-  cur = -1; lamp = {step: 'lan'}; $('say').textContent = say(); drawEdit(); const me = lamp, r = await post('run/find-bulbs'); if (lamp !== me) return;
-  lamp = {step: 'near', found: r ? r.bulbs : [], r}; drawEdit() }
+  cur = -1; lamp = {step: 'lan', found: []}; $('say').textContent = say(); drawEdit(); const me = lamp, r = await post('run/find-bulbs'); if (lamp !== me) return;
+  lamp = {step: 'near', found: r ? r.bulbs : [], r}; $('say').textContent = say(); drawEdit() }
 async function lampCloud(){
   cur = -1; lamp = {step: 'look'}; $('say').textContent = say(); drawEdit(); const f = await get('fourth').catch(() => null); if (!lamp) return;
-  if (!f || !f.cloud.key_set){ lamp = {step: 'key'}; return drawEdit() }
-  const r = await post('cloud/devices'); if (!lamp) return; lamp = {step: 'pick', found: r ? r.devices.filter(d => !d.segments && !H.runs.some(q => q.mac === d.device)) : []}; drawEdit() }
+  if (!f || !f.cloud.key_set){ lamp = {step: 'key'}; $('say').textContent = say(); return drawEdit() }
+  const r = await post('cloud/devices'); if (!lamp) return; lamp = {step: 'pick', found: r ? r.devices.filter(d => !d.segments && !H.runs.some(q => q.mac === d.device)) : []}; $('say').textContent = say(); drawEdit() }
 async function lampTake(d, near){
   d.device ||= d.mac;
   if (!await post('run/add', {mac: d.device, count: 1, where: 'porch', name: d.name, ...(near ? {output: 'lan'} : {output: 'cloud', cloud: {sku: d.sku, device: d.device, segments: 0}})})) return;
@@ -443,7 +443,7 @@ function nearBulbs(el, d){
       <ol class="how"><li>In the Govee Home app, open the <b>bulb</b> and tap the gear.</li><li>Update its <b>firmware</b> if it offers one.</li><li>Turn on <b>LAN Control</b>. Do this for each bulb.</li><li>Come back and press Look again.</li></ol><p class="help">No LAN Control switch there? If the same page has <b>Matter</b>, that is another local way in, but this app can't use it yet.</p>`)
     + (d.step === 'lan' ? '' : '<button class="wide big main" id="lan2">Look again</button><button class="wide" id="lc">Last resort: use Govee\'s cloud</button>') + '<button class="wide" id="lx">Cancel</button>' }
 function lampPlace(m){ if (list().length === 0 || m !== mac) mac = m; cur = -1; lamp = {mac: m}; $('say').textContent = say(); drawEdit() }
-function tapLamp(x, y){ if (!lamp.mac) return; const p = onWall(x, y); if (!p) return toast('Tap on the house'); mac = lamp.mac; lamp = null; change([{p, new: true}], 0).then(() => { $('say').textContent = say() }) }
+function tapLamp(x, y){ if (!lamp.mac) return toast(say()); const p = onWall(x, y); if (!p) return toast('Tap on the house'); mac = lamp.mac; lamp = null; change([{p, new: true}], 0).then(() => { $('say').textContent = say() }) }
 function lampEnd(){ lamp = null; mac = strand(); $('say').textContent = say(); drawEdit() }
 async function lampGone(){ const m = mac; if (!await post('run/remove', {mac: m})) return; past.length = 0; const v = await get('house').catch(() => null); if (v){ setH(v); cur = -1; mac = strand(); unsaved = true; place(); $('say').textContent = say(); drawEdit() } }
 const X = {prev: 'm15 5-7 7 7 7', next: 'm9 5 7 7-7 7', plus: 'M12 5v14M5 12h14', bin: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6', pen: 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3', up: 'M12 16V4m-5 5 5-5 5 5M4 20h16'};
@@ -459,7 +459,7 @@ function drawEdit(){
       <button class="wide big main" id="done" ${draft.paths.length ? '' : 'disabled'}>Done</button><button class="wide" id="cancel">Cancel</button>`;
     on('done', () => endDraw(true)); on('cancel', () => endDraw(false)); return }
   if (lamp){
-    const d = lamp; el.innerHTML = d.mac ? `<h2>${esc(r.name)}</h2><p class="help">Tap the lantern on the house. You can drag it afterwards.</p><button class="wide" id="lx">Not now</button>`
+    const d = lamp; el.innerHTML = d.mac ? `<h2>${esc(r.name)}</h2><p class="help">Tap the lantern on the house. It can go anywhere on the walls, not only on an eave line, and you can drag it afterwards.</p><button class="wide" id="lx">Not now</button>`
       : `<h2>Add a porch light</h2>${d.step === 'key' ? `<p class="help">This way goes through Govee's cloud, so the app needs your Govee key once. The bulb then changes only a few times a minute. In the Govee Home app: your profile, the gear, <b>Apply for API Key</b>. Govee emails it to you.</p><input id="lk" type="password" autocomplete="off" aria-label="Govee API key" placeholder="Paste the key here"><button class="wide big main" id="ls">Save the key</button>`
         : d.step === 'look' ? '<p class="help">Looking in your Govee account…</p>' : d.found.length ? `<p class="help">Bulbs in your Govee account:</p>${d.found.map((q, i) => `<button class="wide big" data-g="${i}">${icon(X.plus)}<span>${esc(q.name)} <small style="color:var(--dim)">${esc(q.sku)}</small></span></button>`).join('')}` : '<p class="help">No more bulbs found in your Govee account. Set them up in the Govee Home app first.</p>'}<button class="wide" id="lx">Cancel</button>`;
     if (d.step === 'near' || d.step === 'lan') nearBulbs(el, d);

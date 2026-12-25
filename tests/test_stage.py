@@ -79,8 +79,9 @@ class StageTests(unittest.TestCase):
         self.assertEqual(self.c.interrupt["show"]["name"], "Christmas Eve spectacular")
         self.c.end_interrupt()
         self.st.api("play", {"preset": "candy-cane"})
-        for b in ({"kind": "win"}, {"kind": "snow"}, {"kind": "countdown"}, {"event": {"name": "NY", "countdown": 10, "minutes": 5}}):
+        for b in ({"kind": "win"}, {"kind": "snow"}, {"kind": "rain"}, {"kind": "storm"}, {"kind": "wind"}, {"kind": "countdown"}, {"event": {"name": "NY", "countdown": 10, "minutes": 5}}):
             self.st.api("live/test", b)
+            self.st._drawn = 0                                          # really draw it, not the frame just drawn
             self.assertTrue(self.st.frame())
             self.assertIsNone(self.c.interrupt)
         for _ in range(2):

@@ -225,7 +225,7 @@ class Stage:
         elif kind in c.WEATHER_KINDS:
             spec = c.weather_overlay(kind)
             name, now = kind.capitalize(), time.time()
-            over = (Scene.from_dict(spec[0]), spec[1], spec[2], now + 60, now)
+            over = (Scene.from_dict(spec[0]), spec[1], spec[2], now + 60, now, 0)      # until, start, no fading away
             under = self.on["scene"] if self.on else c.scene_dict
             cues = [{"make": lambda n: under, "seconds": 60}]
         elif kind == "countdown":
