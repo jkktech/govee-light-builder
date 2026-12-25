@@ -188,12 +188,14 @@ class BadFrameTests(unittest.TestCase):
 
     def test_keepalive_survives_a_rejected_frame(self):
         s = Streamer(FakeLan(), "1")
-        s.realtime, s.frame = True, [(1, 2, 3)] * 300
+        s.realtime, s.frame = True, [(1, 2, 3)] * 300   # a frame the razer packet can't carry
         s.set_keepalive(0.01)
         time.sleep(0.2)
-        self.assertEqual(s.lan.sent, [])
-        s.frame = [(1, 2, 3)] * 3                  # thread must still be alive to send this
-        s.set_keepalive(0.01)
+        # realtime keeps being re-asserted (the thread didn't die) and the bad frame is dropped
+        self.assertGreater(len(s.lan.sent), 0)
+        self.assertIsNone(s.frame)
+        s.lan.sent.clear()
+        s.frame = [(1, 2, 3)] * 3                        # a good frame now goes back out too
         time.sleep(0.2)
         self.assertGreater(len(s.lan.sent), 0)
         s.close()

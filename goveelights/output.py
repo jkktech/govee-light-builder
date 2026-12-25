@@ -16,6 +16,7 @@ from .lan import GoveeLan
 from .streamer import Streamer
 
 log = logging.getLogger(__name__)
+REALTIME_REFRESH_S = 60.0   # re-assert realtime this often: under the ~90 s session some boxes give
 RGB = tuple[int, int, int]
 
 
@@ -67,9 +68,9 @@ class GoveeRazerOutput:
             try:
                 s = self._streamer(mac)
                 s.stop_anim()
-                s.set_keepalive(0)
                 if force or not s.realtime:
                     s.enable()
+                s.set_keepalive(REALTIME_REFRESH_S)
                 self._retry_at.pop(mac, None)
             except OSError as e:
                 # One unreachable box (Wi-Fi drop, stale IP) must not keep the others dark,
@@ -131,6 +132,7 @@ class GoveeRazerOutput:
                 s.send_raw(packet)               # the packet send_frame would build, built ahead
             else:
                 s.send_frame(pixels, gradient=False)
+            s.frame = pixels                     # the realtime re-assert resends this current frame
             self._bad.discard(run_id)
             if self.health is not None:
                 self.health.sent(run_id)

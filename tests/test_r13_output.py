@@ -133,6 +133,27 @@ class PreviewShowsCalibration(unittest.TestCase):
         e.tick()
         self.assertIs(e.preview_colors, e.last_colors)
 
+class RealtimeKeepaliveTests(unittest.TestCase):
+    """Boxes like the H706C end a realtime session after ~90 s; the streamer must re-send the
+    enable before then, or the lights revert to the Govee app's scene."""
+    def test_the_enable_is_resent_on_a_cycle_while_live(self):
+        import time, types
+        from goveelights import protocol as p
+        from goveelights.streamer import Streamer
+        sent = []
+        lan = types.SimpleNamespace(send=lambda ip, m: None, send_razer=lambda ip, pkt: sent.append(pkt))
+        s = Streamer(lan, "10.0.0.9")
+        try:
+            s.enable(repeats=1, spacing=0)
+            s.frame = [(255, 0, 0)]
+            s.set_keepalive(0.03)
+            time.sleep(0.25)
+        finally:
+            s.close()
+        en = p.razer_enable_packet(True)
+        self.assertGreater(sent.count(en), 1, "realtime was never re-asserted after the first enable")
+        self.assertIn(p.razer_frame_packet([(255, 0, 0)], False), sent)   # and the current frame goes back out
+
 
 if __name__ == "__main__":
     unittest.main()

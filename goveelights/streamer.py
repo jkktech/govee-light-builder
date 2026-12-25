@@ -131,25 +131,33 @@ class Streamer:
                 if anim is None:
                     n, next_t, prev = 0, 0.0, 0.0
                     wait = None
-                    if self.keepalive_s and self.realtime and self.frame:
-                        due = self.last_send + self.keepalive_s
+                    if self.keepalive_s and self.realtime:
+                        due = self.last_enable + self.keepalive_s
                         wait = max(0.0, due - time.time())
-                        if wait == 0.0:
-                            frame = self.frame
-                        else:
+                        if wait > 0.0:
                             self._cv.wait(wait)
                             continue
                     else:
                         self._cv.wait(wait)
                         continue
             if anim is None:
+                # Some boxes (seen on H706C) end a realtime session after ~90 s and fall
+                # back to the Govee app's scene unless the *enable* is re-sent; the frames
+                # alone don't reset it. Re-assert ahead of the lapse, then resend the current
+                # frame so the box doesn't blank in between.
                 try:
-                    self.send_frame(frame)
-                except Exception as e:  # noqa: BLE001 - a bad frame must not kill this thread
-                    log.warning("keepalive send failed: %s", e)
-                    if not isinstance(e, OSError):
-                        with self._cv:
-                            self.keepalive_s = 0.0     # it would fail the same way every time
+                    self.lan.send_razer(self.ip, p.razer_enable_packet(True))
+                    self.last_enable = time.time()
+                except OSError as e:
+                    log.warning("realtime re-assert failed: %s", e)
+                if self.frame is not None:
+                    try:
+                        self.send_frame(self.frame)
+                    except OSError:
+                        pass
+                    except Exception as e:  # noqa: BLE001 - a frame the packet can't carry: drop it, keep the session alive
+                        log.warning("keepalive frame dropped: %s", e)
+                        self.frame = None
                 continue
 
             now = time.perf_counter()
