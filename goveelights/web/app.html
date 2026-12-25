@@ -2758,16 +2758,27 @@ async function drawCal(){
   const g = $('calG'); g.classList.toggle('dim', !SCH.enabled); g.innerHTML = [6, 0, 1, 2, 3, 4, 5].map(i => `<span>${DAYS[i]}</span>`).join('') + '<i class="cald out"></i>'.repeat(pad);
   r.nights.forEach((n, i) => { const k = keys[progKey(n.program)], b = h(`<button class="cald ${k ? '' : 'none'} ${n.date < today ? 'past' : ''} ${n.date === today ? 'today' : ''} ${n.date === CAL.sel ? 'sel' : ''}" style="--c:${k ? k[0] : 'none'}">${i+1}<em>${esc(progShort(n.program))}</em><u></u></button>`);
     b.setAttribute('aria-label', `${new Date(CAL.y, CAL.m, i+1).toLocaleDateString([], {month: 'long', day: 'numeric'})}: ${progShort(n.program)}`); b.onclick = () => calTap(n, b); g.appendChild(b) });
-  $('calL').innerHTML = Object.values(keys).map(([c, n]) => `<span style="--c:${c}"><i></i>${esc(n)}</span>`).join('') + (r.nights.some(n => !n.program) ? '<span><i class="none"></i>Lights off</span>' : '') + (SCH.enabled ? '' : '<span class="dim">Automatic lights are off, so this is only a plan.</span>') }
-/* First tap on a day: play that night's program in the preview and select it. Tap the same
-   day again to see or change it. */
+  $('calL').innerHTML = Object.values(keys).map(([c, n]) => `<span style="--c:${c}"><i></i>${esc(n)}</span>`).join('') + (r.nights.some(n => !n.program) ? '<span><i class="none"></i>Lights off</span>' : '') + (SCH.enabled ? '' : '<span class="dim">Automatic lights are off, so this is only a plan.</span>');
+  const now = r.nights.find(n => n.date === CAL.sel); if (now && CAL.plan !== undefined && JSON.stringify(now.program) !== CAL.plan) nightPlay(now) }      // you changed what the selected night plays: show it
+/* What a night plays, with what is in it now: a changed plan, playlist or look makes another stamp. */
+const nightStamp = n => { const g = n.program || {}, pl = PL[g.playlist], ids = pl ? (pl.items || []).map(x => x.preset) : [g.preset || g.evolve];
+  return JSON.stringify([n.program, pl, ids.map(id => (PRESETS.find(p => p.id === id) || {}).mtime)]) };
+/* The picture still shows this night as it is now (not an older version of it, nor something else). */
+function nightShown(n){ const g = n.program, p = ST.playing; if (CAL.stamp !== nightStamp(n)) return false; if (!g || CAL.busy) return true;
+  return !!p && (g.playlist ? p.kind === 'playlist' && p.name === g.playlist : g.evolve ? p.kind === 'evolve' && p.id === g.evolve : p.kind === 'preset' && p.id === g.preset) }
+/* A tap on a day plays that night in the preview and selects it. A tap on the day the picture shows opens it to
+   see or change; when it has changed since, the tap plays it again first. */
 function calTap(n, b){
-  if (CAL.sel === n.date) return nightSheet(n);
-  CAL.sel = n.date;
+  if (CAL.sel === n.date && nightShown(n)) return nightSheet(n);
   document.querySelectorAll('#calG .cald.sel').forEach(x => x.classList.remove('sel')); b.classList.add('sel');
+  nightPlay(n);
+}
+function nightPlay(n){
+  CAL.sel = n.date; CAL.stamp = nightStamp(n); CAL.plan = JSON.stringify(n.program);
   const prog = n.program && n.program.evolve ? {...n.program, minutes: 3} : n.program;
   if (!prog) return toast('Lights off that night · tap again to change it', 3500);
-  post('play', prog).then(r => { if (r){ toast('Preview: ' + progShort(n.program) + ' · tap again to change it', 3500); refresh() } });
+  CAL.busy = true;
+  post('play', prog).then(r => { if (r){ toast('Preview: ' + progShort(n.program) + ' · tap again to change it', 3500); return refresh() } CAL.stamp = '' }).finally(() => { CAL.busy = false });
 }
 function nightSheet(n){
   const d = new Date(n.date + 'T12:00'), r = n.rule == null ? null : SCH.rules[n.rule], tok = n.date.slice(5);
