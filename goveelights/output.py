@@ -41,6 +41,7 @@ class GoveeRazerOutput:
         self._last: dict[str, tuple] = {}
         self._last_t: dict[str, float] = {}
         self._retry_at: dict[str, float] = {}    # mac -> when to retry a failed enable
+        self.hand_back = False                   # True: released boxes stay on, for the Govee app (its own scene shows)
         self._retrying: set[str] = set()
         self.retry_s = 15.0
         # Bumped by stop(): an enable already running (retry thread) from an earlier
@@ -61,6 +62,7 @@ class GoveeRazerOutput:
         """Put every box in realtime mode. force=True re-sends the enable even if we
         think a box is already in realtime: the Govee app may have taken it back."""
         self.gen += 1                            # cancels a pending second release pass
+        self.hand_back = False
         for mac in list(self.devices):
             try:
                 s = self._streamer(mac)
@@ -179,7 +181,13 @@ class GoveeRazerOutput:
                 s = self._streamer(mac)
                 if again and (s.realtime or getattr(s, "anim", None) is not None):
                     continue                     # someone (diagnostics) has taken it since
+                # Taking a box switches it on (Streamer.enable), so letting go must switch it off:
+                # only leaving realtime puts its last Govee scene back, lit.
+                if not self.hand_back:
+                    s.lan.send(s.ip, p.turn_msg(False))
                 s.disable()
+                if not self.hand_back:
+                    s.lan.send(s.ip, p.turn_msg(False))      # some boxes ignore it while in realtime
             except OSError as e:
                 log.warning("disable %s failed: %s", mac, e)
 

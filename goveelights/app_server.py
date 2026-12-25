@@ -916,7 +916,7 @@ def make_handler(ctl: Controller, on_quit, auth: Auth):
                 ctl.stop()
                 return {"ok": True}
             if a == "release":                     # hand the lights back to the Govee app
-                ctl.stop()
+                ctl.hand_back()
                 ctl.diag.release_all()
                 return {"ok": True}
             if a == "settings":

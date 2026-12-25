@@ -545,6 +545,8 @@ class Controller:
                 if self.match_state:
                     self.match_state["took"] = False  # lights off ends a colour test too
                     self._end_match()
+        if on and manual and self.engine.scene is None and self.interrupt is None:
+            self._resume()                         # or the lights would come on black
         # a tap on Live always re-takes every box, in case the Govee app grabbed one
         self.engine.set_live(on, release=True, force=on and manual)
 
@@ -973,9 +975,35 @@ class Controller:
         if live:
             self.set_live(True, manual=manual)
 
+    def _resume(self):
+        """Lights on with nothing set up (after Stop): what was on last, else the schedule's, else warm white."""
+        p, d = getattr(self, "_last_on", None) or ({}, None)
+        prog = {"playlist": p.get("name")} if p.get("kind") == "playlist" else {"evolve": p.get("id")} if p.get("kind") == "evolve" \
+            else {"preset": p.get("id")} if p.get("kind") == "preset" else None
+        tries = [lambda: self.run_program(prog, live=False)] if prog else [lambda: self.play_scene(d, dict(p), manual=False)] if d else []
+        default = (self.cfg.data.get("schedule") or {}).get("default")
+        tries += [lambda: self.run_program(default, live=False)] if default else []
+        for go in (*tries, lambda: self.play_preset("warm-white", manual=False)):
+            try:
+                go()
+                return
+            except (OSError, ValueError, KeyError) as e:
+                log.info("couldn't put that back on (%s)", e)
+
+    def hand_back(self):
+        """Let go of the boxes but leave them on: the Govee app shows its own scene."""
+        self._boxes().hand_back = True
+        self.stop()
+
+    def _boxes(self):
+        out = self.engine.output
+        return getattr(out, "govee", out)
+
     def stop(self, manual: bool = True, release: bool = True):
         self._tests_stop("stop")
         with self.lock:
+            if self.playing:
+                self._last_on = (dict(self.playing), self.scene_dict)
             if manual:
                 self._manual()
                 self.phone_only = False               # lights off: the next tap lights the house again
@@ -983,6 +1011,8 @@ class Controller:
             self.interrupt = None                     # Stop really stops shows and celebrations too
             self.engine.set_scene(None)
             self.look = None
+            if manual and release and not self.engine.live and not self.diag_active:
+                self.engine.output.stop()             # Stop means dark, even if the lights are on without us (after a restart)
             self.engine.set_live(False, release=release)
 
     # ---------------------------------------------------- interruptions
@@ -2788,6 +2818,7 @@ class Controller:
     def shutdown(self):
         self._stop.set()
         self._tile_worker.close()                 # the preview-tile helper process goes too
+        self._boxes().hand_back = True            # a restart or update never darkens the house
         try:
             self.engine.stop(release=True)
         finally:

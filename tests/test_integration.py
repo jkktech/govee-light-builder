@@ -322,6 +322,37 @@ GAME = {"id": "g1", "state": "in", "team": "DEN", "opponent": "PIT", "score": 17
 
 
 # ------------------------------------------------------------ built-in shows
+class OnOffTests(unittest.TestCase):
+    def test_live_after_stop_brings_the_look_back(self):
+        c = Rig(self, datetime(2026, 7, 4, 12, 0)).ctl
+        c.play_preset("candy-cane")
+        c.set_live(True)
+        c.stop()
+        self.assertFalse(c.engine.live)
+        c.set_live(True)
+        self.assertEqual((c.engine.live, c.playing["id"]), (True, "candy-cane"))
+
+    def test_live_with_nothing_ever_played_is_not_black(self):
+        c = Rig(self, datetime(2026, 7, 4, 12, 0)).ctl
+        c.stop()
+        c.set_live(True)
+        self.assertIsNotNone(c.engine.scene)
+
+    def test_stop_switches_the_boxes_off_but_release_does_not(self):
+        from goveelights.output import GoveeRazerOutput
+        lan = types.SimpleNamespace(on=[], send=lambda ip, m: lan.on.append(m["msg"]["data"]["value"]), send_razer=lambda *a: None)
+        out = GoveeRazerOutput(lan, {"box": {"ip": "10.0.0.9", "pixel_count": 4}})
+        out.release_retry_s = 60
+        out.start()
+        self.assertEqual(lan.on, [1])
+        out.stop()
+        self.assertEqual(lan.on[-1], 0)
+        out.start()
+        out.hand_back = True
+        out.stop()
+        self.assertEqual(lan.on[-1], 1)
+
+
 class BuiltinShowTests(unittest.TestCase):
     def test_every_cue_preset_exists_and_renders(self):
         L = house()
