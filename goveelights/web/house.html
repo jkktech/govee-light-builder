@@ -530,13 +530,15 @@ const LOOKS = [['rain-down-the-roof', 'Rain down the roof', 'Drops start at the 
   ['warm-white', 'Warm white', 'Every light, soft white', '#ffb060'], ['candy-cane', 'Candy cane', 'Red and white, moving', 'repeating-linear-gradient(120deg,#e11 0 8px,#fff 8px 16px)']];
 const PARTS = [['peaks', 'Peak lights', '#ff0000'], ['corners', 'Corners', '#00ff20'], ['slopes', 'Gable slopes', '#ffb060'], ['eaves', 'Flat eaves', '#ffb060'], ['sides', 'Sides', '#ffb060'], ['porch', 'Porch lights', '#ffb060']];
 let parts = Object.fromEntries(PARTS.map(p => [p[0], p[2]]));
-const playParts = () => post('play', {scene: {name: 'Colour each part', layers: [{effect: 'house_colors', target: 'all', params: parts}]}});
+const playParts = () => post('play', {stage: true, scene: {name: 'Colour each part', layers: [{effect: 'house_colors', target: 'all', params: parts}]}});
 function drawLooks(){
   $('t-looks').innerHTML = `<div class="looks">${LOOKS.map(l => `<button class="look" data-l="${l[0]}" aria-pressed="${l[0] === look}"><i style="background:${l[3]}"></i><span><b>${l[1]}</b><small>${l[2]}</small></span></button>`).join('')}</div>
     ${look === 'parts' ? `<div class="parts">${PARTS.map(p => `<label><span>${p[1]}</span><input type="color" data-p="${p[0]}" value="${parts[p[0]]}"></label>`).join('')}</div>
-      <button class="wide" id="keep">Save as a look</button>` : ''}`;
+      <button class="wide" id="keep">Save as a look</button>` : ''}
+    ${look ? '<button class="wide main" id="live">▶ Push to LIVE</button><p class="help">The picture is a preview until you push it to the house.</p>' : ''}`;
+  if ($('live')) $('live').onclick = async e => { e.target.disabled = true; if (await post('push')) toast('Live on the house'); e.target.disabled = false };
   document.querySelectorAll('[data-l]').forEach(b => b.onclick = async () => { const id = b.dataset.l;
-    if (await (id === 'parts' ? playParts() : post('play', {preset: id, fade: 0.5}))){ look = id; drawLooks() } });
+    if (await (id === 'parts' ? playParts() : post('play', {stage: true, preset: id, fade: 0.5}))){ look = id; drawLooks() } });
   document.querySelectorAll('[data-p]').forEach(i => i.onchange = () => { parts[i.dataset.p] = i.value; playParts() });
   if ($('keep')) $('keep').onclick = async () => { if (await post('preset/save', {scene: {name: 'My house colours', layers: [{effect: 'house_colors', target: 'all', params: parts}]}})) toast('Saved as "My house colours" on the Play page') };
 }

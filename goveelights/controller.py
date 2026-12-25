@@ -29,6 +29,7 @@ from .engine import Engine
 from .layout import Layout
 from .output import GoveeRazerOutput, LanBulbOutput, MultiOutput
 from .scene import Scene
+from .stage import Stage
 from .team_colours import team_palettes
 
 log = logging.getLogger(__name__)
@@ -440,6 +441,7 @@ class Controller:
         self.bulbcheck = BulbCheck(self, lambda: time.time())   # More -> Bulb check (takes over the lights for a while)
         self.colourtest = colororder.ColourTest(self, lambda: time.time())   # "Colours look wrong?" (the same way)
         self.presets.on_save = self._look_saved
+        self.stage = Stage(self)                      # the preview: what the app shows until Push to LIVE
         self._forget_global_speed()
         self.build_engine()
         self.diag.scan()
@@ -593,6 +595,17 @@ class Controller:
         left = tr[1] - e.dim_clock() if tr else 0
         return {"level": tr[0], "left": round(left, 1)} if tr and left > 0 else None
 
+    @staticmethod
+    def clean_master(b: dict) -> dict:
+        out = {}
+        if "hue" in b:
+            out["hue"] = float(b["hue"]) % 1.0
+        if "palette" in b:
+            out["palette"] = str(b["palette"] or "")
+        if "bpm" in b:
+            out["bpm"] = max(20.0, min(300.0, float(b["bpm"])))
+        return out
+
     def set_master(self, b: dict):
         m = self.engine.master
         if "speed" in b:                          # older phones: the speed is now the look's own
@@ -605,17 +618,9 @@ class Controller:
             else:
                 m["speed"] = v
         with self.cfg.lock:
-            if "hue" in b:
-                m["hue"] = float(b["hue"]) % 1.0
-            if "palette" in b:
-                m["palette"] = str(b["palette"] or "")
-            if "bpm" in b:
-                m["bpm"] = max(20.0, min(300.0, float(b["bpm"])))
-            # save only what was set here
-            saved = self.cfg.data.setdefault("master", {})
-            for k in ("hue", "palette", "bpm"):
-                if k in b:
-                    saved[k] = m[k]
+            new = self.clean_master(b)
+            m.update(new)
+            self.cfg.data.setdefault("master", {}).update(new)      # save only what was set here
             self.cfg.save()
         if "blackout" in b:
             self.engine.blackout = bool(b["blackout"])
@@ -673,10 +678,10 @@ class Controller:
     COST_FRAMES = 10
     TILE_PROCESS = True        # draw preview tiles in a helper process (thumbs.py); False: in this one
 
-    def timeline(self) -> dict:
+    def timeline(self, scene=None) -> dict:
         """Where the playing scene's timeline is (Create's When strip): timeline_s, seconds
         since it started (within its length), and length_s (None: it doesn't loop)."""
-        sc = self.engine.scene
+        sc = scene or self.engine.scene
         t = sc.timeline_t() if isinstance(sc, Scene) else None
         return {"timeline_s": None if t is None else round(t, 3),
                 "length_s": sc.length_s if isinstance(sc, Scene) else None}
@@ -813,6 +818,8 @@ class Controller:
     def _look_saved(self, pid: str, scene: dict):
         """PresetStore's after-save hook: saving the look on the lights under a new id (a
         Create draft, or Save as new) carries its speed to the saved preset."""
+        if self.stage.saved(pid, scene):
+            return
         with self.lock:
             cur = self.look
             if cur is None or cur.get("key") == f"preset:{pid}" or self.presets.has_speed(pid):
@@ -975,11 +982,16 @@ class Controller:
         if live:
             self.set_live(True, manual=manual)
 
+    @staticmethod
+    def prog_of(p: dict) -> dict | None:
+        """The program a "playing" label stands for (None: a scene of its own)."""
+        kind = p.get("kind")
+        return {"playlist": p.get("name")} if kind == "playlist" else {kind: p.get("id")} if kind in ("preset", "evolve") else None
+
     def _resume(self):
         """Lights on with nothing set up (after Stop): what was on last, else the schedule's, else warm white."""
         p, d = getattr(self, "_last_on", None) or ({}, None)
-        prog = {"playlist": p.get("name")} if p.get("kind") == "playlist" else {"evolve": p.get("id")} if p.get("kind") == "evolve" \
-            else {"preset": p.get("id")} if p.get("kind") == "preset" else None
+        prog = self.prog_of(p)
         tries = [lambda: self.run_program(prog, live=False)] if prog else [lambda: self.play_scene(d, dict(p), manual=False)] if d else []
         default = (self.cfg.data.get("schedule") or {}).get("default")
         tries += [lambda: self.run_program(default, live=False)] if default else []
@@ -1740,13 +1752,16 @@ class Controller:
                 self._events_done.add(("party",) + key)
                 self._party(ev, float(ev["minutes"]) * 60)
 
-    def _party(self, ev: dict, seconds: float, phone: bool = False):
+    def party_scene(self, ev: dict) -> tuple[dict, str | None]:
         cel = ev.get("celebrate", "fireworks")
         try:
             d = self.presets.get(cel)
         except (OSError, ValueError):
             d, cel = shows.celebration("win", ["#ffd700", "#ffffff"], bool(self.cfg.data.get("house")))[0], None
-        d = _strobe.make_safe(d)                # celebrations keep Safe strobe on
+        return _strobe.make_safe(d), cel        # celebrations keep Safe strobe on
+
+    def _party(self, ev: dict, seconds: float, phone: bool = False):
+        d, cel = self.party_scene(ev)
         if self.start_interrupt(d, seconds, ev.get("name", "Celebration"), force_live=ev.get("lights_on", True), look=cel, phone=phone):
             self.interrupt["event"] = True
 
@@ -1833,6 +1848,17 @@ class Controller:
 
     WEATHER_STALE = 45 * 60.0       # conditions older than this (fetches failing) are not shown
 
+    WEATHER_KINDS = ("snow", "rain", "storm", "wind")
+
+    @staticmethod
+    def weather_overlay(kind: str, wind: float = 35) -> tuple[dict, str, float]:
+        return {"snow": ({"layers": [{"effect": "snowfall", "params": {"density": 0.8}}]}, "lighten", 1.0),
+                "rain": ({"layers": [{"effect": "rain"}]}, "lighten", 0.8),
+                "storm": ({"layers": [{"effect": "lightning", "params": {"interval": 7}}]}, "add", 1.0),
+                "wind": ({"layers": [{"effect": "solid", "params": {"color": "#ffffff"}, "fx": [
+                    {"type": "shimmer", "params": {"depth": min(0.6, (wind - 8) / 40), "rate": 1 + wind / 8}}]}]}, "multiply", 1.0),
+                }[kind]
+
     def _apply_weather(self):
         w = self.cfg.data.get("weather", {})
         now = time.time()
@@ -1840,30 +1866,36 @@ class Controller:
         cond = self.weather if w.get("enabled") else {}
         if now - float(cond.get("at") or 0) > self.WEATHER_STALE:
             cond = {}                                 # fetches failing for a while: drop old snow/storm/wind
-        want = {}
+        want = set()
         if (w.get("snow", True) and cond.get("snow")) or "snow" in forced:
-            want["snow"] = ({"layers": [{"effect": "snowfall", "params": {"density": 0.8}}]}, "lighten", 1.0)
+            want.add("snow")
         if (w.get("rain") and cond.get("rain")) or "rain" in forced:
-            want["rain"] = ({"layers": [{"effect": "rain"}]}, "lighten", 0.8)
+            want.add("rain")
         if (w.get("storm", True) and cond.get("storm")) or "storm" in forced:
-            want["storm"] = ({"layers": [{"effect": "lightning", "params": {"interval": 7}}]}, "add", 1.0)
+            want.add("storm")
         wind = max(float(cond.get("wind_mph") or 0), float(cond.get("gust_mph") or 0) * 0.7)
         if "wind" in forced:
             wind = 35
         if w.get("wind", True) and wind >= 12 or "wind" in forced:
-            depth = min(0.6, (wind - 8) / 40)
-            want["wind"] = ({"layers": [{"effect": "solid", "params": {"color": "#ffffff"},
-                                         "fx": [{"type": "shimmer", "params": {"depth": depth, "rate": 1 + wind / 8}}]}]},
-                            "multiply", 1.0)
+            want.add("wind")
         ov = self.engine.overlays
         for k in ("snow", "rain", "storm", "wind"):      # only our own keys: pad hits live here too
             if k in ov and k not in want:
                 ov.pop(k, None)
-        for k, (d, mode, op) in want.items():
+        for k in want:
+            d, mode, op = self.weather_overlay(k, wind)
             if k not in ov or getattr(ov[k][0], "_spec", None) != d:
                 sc = Scene.from_dict(d)
                 sc._spec = d
                 ov[k] = (sc, mode, op)
+
+    def test_moment(self, kind: str) -> tuple[dict, float]:
+        if kind not in ("touchdown", "field goal", "score", "win"):
+            raise ValueError(f"unknown test {kind}")
+        g = next(iter(self.games.values()), {}) or {}
+        mine = next((t["colors"] for t in team_palettes(self.cfg.data.get("game"), self.games) if t["mine"]), None)
+        d, secs = self.moment(kind, g.get("colors") or mine or ["#fc4c02", "#0a2343"], asked=True)
+        return d, min(secs, 20)
 
     def test_live(self, kind: str, phone: bool = False):
         if kind in ("snow", "rain", "storm", "wind"):
@@ -1871,10 +1903,8 @@ class Controller:
             self._apply_weather()
             return f"{kind} overlay for 60 s"
         if kind in ("touchdown", "field goal", "score", "win"):
-            g = next(iter(self.games.values()), {}) or {}
-            mine = next((t["colors"] for t in team_palettes(self.cfg.data.get("game"), self.games) if t["mine"]), None)
-            d, secs = self.moment(kind, g.get("colors") or mine or ["#fc4c02", "#0a2343"], asked=True)
-            self.start_interrupt(d, min(secs, 20), d["name"], force_live=True, phone=phone)
+            d, secs = self.test_moment(kind)
+            self.start_interrupt(d, secs, d["name"], force_live=True, phone=phone)
             return d["name"]
         if kind == "countdown":
             self.start_interrupt(shows.countdown_scene(time.time() + 12, 12, style="out"), 13, "Countdown test", force_live=True, phone=phone)
@@ -2400,6 +2430,7 @@ class Controller:
                 self._advance()
             self._evolve_tick(now)
             self._match_tick(now)
+        self.stage.tick()
         self.bulbcheck.tick(now)
         self.colourtest.tick(now)
         self._events_tick()
@@ -2677,6 +2708,7 @@ class Controller:
         return {
             "live": e.live, "phone_only": self.phone_only and not e.live,
             "version": getattr(self, "version", ""), "started": round(self.started),
+            "staged": self.stage.view(),           # the preview, when it isn't what the house shows
             "playing": self.playing, "playlist": pl, "diag_active": self.diag_active,
             "fps": e.fps, "gamma": e.gamma, "brightness": e.brightness, "stats": e.stats,
             "governor": e.governor.state(e.fps),

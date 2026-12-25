@@ -31,6 +31,7 @@ from . import firstrun
 from . import house
 from . import live
 from . import shows
+from . import stage
 from . import tonight
 from . import schedule as sched
 from . import shows_builtin
@@ -75,9 +76,13 @@ _PAGES: dict = {}                        # path -> ((mtime_ns, size), (body, gzi
 _HEX: dict = {}                          # one hex string per engine frame, shared by every open stream
 
 
-def _frame_hex(ctl_engine) -> str:
-    """The engine's preview colours as hex, worked out once per frame however many phones watch."""
-    e = ctl_engine
+def _frame_hex(ctl) -> str:
+    """The picture's colours as hex (the preview's, else the house's), worked out once per frame
+    however many phones watch."""
+    staged = ctl.stage.frame()
+    if staged is not None:
+        return staged
+    e = ctl.engine
     seq = getattr(e, "frame_seq", None)
     hit = _HEX.get("v")
     if hit is not None and seq is not None and hit[0] is e and hit[1] == seq:
@@ -547,7 +552,9 @@ def make_handler(ctl: Controller, on_quit, auth: Auth):
                     return self._json({"id": pid, "scene": st.get(pid), "builtin": st.builtin(pid),
                                        "own_copy": st.own_copy(pid)})
                 if path == "/api/scene":
-                    return self._json({"scene": ctl.scene_dict, "playing": ctl.playing, **ctl.scene_cost()})
+                    on = ctl.stage.on              # what the app shows: the preview, else the house
+                    d, now = (on["scene"], on["playing"]) if on else (ctl.scene_dict, ctl.playing)
+                    return self._json({"scene": d, "playing": now, **ctl.scene_cost(d)})
                 if path == "/api/playlists":
                     return self._json(ctl.cfg.data.get("playlists", {}), revalidate=True)
                 if path == "/api/shows":           # built-in and user shows, for pickers
@@ -652,7 +659,7 @@ def make_handler(ctl: Controller, on_quit, auth: Auth):
                     wait = sent + 1 / STREAM_FPS - time.perf_counter()
                     if wait > 0:
                         time.sleep(wait)
-                    h = _frame_hex(e)
+                    h = _frame_hex(ctl)
                     if h != last:
                         self.wfile.write(f"data: {h}\n\n".encode())
                         self.wfile.flush()
@@ -758,6 +765,14 @@ def make_handler(ctl: Controller, on_quit, auth: Auth):
 
         def _api(self, a: str, b: dict):
             cfg = ctl.cfg
+            if b.get("stage") is True and a in stage.API:       # the app's taps: only the preview changes
+                return {"ok": True, **ctl.stage.api(a, b)}
+            if a == "push":                         # Push to LIVE
+                ctl.stage.push()
+                return {"ok": True, "staged": False}
+            if a == "unstage":
+                ctl.stage.back()
+                return {"ok": True}
             if a == "play":
                 if b.get("evolve"):
                     ctl.play_evolve(b["evolve"], float(b.get("minutes", 3)), float(b.get("amount", 0.2)))

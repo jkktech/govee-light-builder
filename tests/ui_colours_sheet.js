@@ -53,10 +53,10 @@ const { chromium } = require('playwright');
     const card = () => page.locator(`#presetGrid .pc[data-id="${pid}"]`);
 
     // 1. play it on the house, open its colours
-    await page.click('#where [data-w=house]'); await page.waitForFunction(() => ST.live, null, { timeout: 6000 });
     await card().scrollIntoViewIfNeeded();
     await card().locator('canvas').click();
-    await page.waitForFunction(id => ST.playing && ST.playing.id === id && ST.live, pid, { timeout: 6000 });
+    await page.waitForFunction(id => ST.playing && ST.playing.id === id, pid, { timeout: 6000 });
+    await page.evaluate(() => pushLive()); await page.waitForFunction(() => ST.live && !ST.staged, null, { timeout: 9000 });
     await page.waitForTimeout(600);
     const A = await waitHex(v => v && v.length > 12);
     out.liveBefore = (await status()).live;

@@ -47,16 +47,15 @@ header{position:sticky;top:0;z-index:20;background:var(--bg)}
 .hd h1 span.tappable{cursor:pointer;text-decoration:underline dotted var(--dim);text-underline-offset:3px}
 .npstop{flex:none;font-weight:700}
 .npstop.arm{background:#3b1517;border-color:var(--bad);color:#fecaca}
-/* Where the lights show: on the house (the whole picture), or in the app only (the picture inside a phone) */
-#where{flex:none;margin:0}#where button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:6px 14px;font-weight:700;font-size:13.5px;white-space:nowrap}
-#where [data-w=house].on{background:var(--accbg);box-shadow:inset 0 0 0 1px #2f9e5a;color:#d9fbe5}#where [data-w=phone].on{background:#1d2c47;box-shadow:inset 0 0 0 1px var(--blue);color:#dbe8ff}
-@media (max-width:759px){.hd{flex-wrap:wrap}#where{order:5;flex:1 0 100%}#where button{flex:1}}
-#stage{position:relative}#stSay{display:none}
-header.onphone:not(.mini) #stage{box-sizing:border-box;width:min(calc(100% - 28px),620px);margin:8px auto 0;border:9px solid #1b2028;border-left-width:22px;border-right-width:22px;border-radius:30px;background:#040608;box-shadow:0 0 0 2px #59626f,0 10px 26px #0009}
-header.onphone:not(.mini) #stage::before{content:'';position:absolute;z-index:2;left:-15px;top:50%;width:7px;height:52px;margin-top:-26px;border-radius:9px;background:#000}
+#stage{position:relative}
+/* the picture says what it shows; Push to LIVE floats on it while that isn't what the house shows */
+#pvTag{position:absolute;z-index:3;left:10px;top:8px;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.05em;background:#0b0e13cc;border:1px solid var(--line);color:var(--dim);pointer-events:none}
+#pvTag.pv{color:#dbe8ff;border-color:var(--blue)}#pvTag.live{color:#d9fbe5;border-color:#2f9e5a}
+#pvBar{position:absolute;z-index:3;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:8px;pointer-events:none}#pvBar[hidden]{display:none}
+#pvBar button{pointer-events:auto;min-height:48px;padding:8px 18px;border-radius:99px;font-weight:700;box-shadow:0 6px 20px #000a}#pvBar button[hidden]{display:none}
+#liveBtn{background:#1f7a43;border-color:#2f9e5a;color:#fff}#backBtn{font-size:13.5px;padding:8px 14px}
+header.mini #pvBar{bottom:0;top:0;align-items:center;justify-content:flex-end;padding-right:8px}header.mini #pvBar button{min-height:40px}header.mini #backBtn{display:none}
 #forBar[hidden]{display:none}
-header.onphone:not(.mini) #stage>*{border:0;border-radius:14px}
-header.onphone:not(.mini) #stSay{display:block;text-align:center;font-size:12.5px;color:var(--dim);padding:8px 12px 9px;border-bottom:1px solid var(--line)}
 #pv{display:block;width:100%;background:#040608;border-top:1px solid #11161d;border-bottom:1px solid var(--line)}
 header.mini #pv{height:44px!important;object-fit:contain}
 header.mini #stage{cursor:pointer}
@@ -612,13 +611,10 @@ body.hvon{overflow:hidden}
   <div class="hd">
     <h1 id="title" aria-live="polite"><small id="sub">House Lights</small><span id="hdNow" onclick="nowTap()">Loading…</span></h1>
     <button id="stopBtn" class="sm npstop" style="display:none" onclick="stopTap()">■ Stop</button>
-    <div class="seg" id="where" role="group" aria-label="Where the lights show">
-      <button data-w="house" onclick="showOn(true)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></svg><span>Live on the house</span></button>
-      <button data-w="phone" onclick="showOn(false)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><span>Phone only</span></button></div>
     <button class="ghost sm" onclick="powerSheet()" aria-label="Power menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></button>
   </div>
-  <div id="stage"><canvas id="pv" height="80"></canvas><iframe id="h3" title="Your house, live. Drag to turn it."></iframe></div>
-  <div id="stSay" role="status"></div>
+  <div id="stage"><canvas id="pv" height="80"></canvas><iframe id="h3" title="Your house. Drag to turn it."></iframe><span id="pvTag" role="status"></span>
+    <div id="pvBar" hidden><button id="backBtn" onclick="pushBack()">Undo changes</button><button id="liveBtn" onclick="pushLive()">▶ Push to LIVE</button></div></div>
 </header>
 
 <main>
@@ -631,7 +627,7 @@ body.hvon{overflow:hidden}
     <div class="fstrip" id="featStrip"></div>
   </div>
   <div class="card">
-    <div class="row"><div class="grow"><div class="dim" style="font-size:12px">Now playing</div>
+    <div class="row wrap"><div class="grow" style="flex-basis:220px"><div class="dim" style="font-size:12px">In the picture</div>
       <div id="nowName" style="font-size:19px;font-weight:700">Nothing</div><div id="nowSub" class="dim" style="font-size:12.5px"></div></div>
       <div class="row nowbtns" style="gap:6px"><button class="sm" id="evoBtn" onclick="toggleEvolve()" title="Keep crossfading into fresh variations of this preset">✨ Evolve</button><button class="sm" id="csNowBtn" onclick="coloursNow()" title="Change the colours of what's playing">🎨 Colours</button><button class="sm" onclick="editCurrent()">Edit</button><button class="sm" id="aplBtn" style="display:none" onclick="addToPlaylist(ST.playing && ST.playing.id)" title="Add what's playing to a playlist">+ Playlist</button></div></div>
     <div style="margin-top:8px">
@@ -1005,11 +1001,12 @@ function fxText(){
     BLEND_INFO = t.blend_info || BLEND_INFO; fxTextOk = true; panelText(); return true })
     .catch(() => false).finally(() => { fxTextP = null });
 }
+const STAGED = new Set(['play', 'scene', 'colours/try', 'look/speed', 'master', 'stop', 'show/play', 'live/test']);     // stage.py
 async function post(p, body={}){
-  if (p === 'live/test' || p === 'show/play') body = {...body, phone: !ST.live};      // trying something never lights the house from "Phone only"
+  if (STAGED.has(p) && !('blackout' in body)) body = {...body, stage: true};      // only the preview changes, until Push to LIVE
   const r = await fetch('/api/'+p,{method:'POST',headers:{'Content-Type':'application/json','X-Requested-With':'lights'},body:JSON.stringify(body)});
   if (authFail(r)) return null;
-  const j = await r.json().catch(()=>({})); if(!r.ok||j.ok===false){ toast('Error: '+(j.error||r.status)); return null } return j;
+  const j = await r.json().catch(()=>({})); if(!r.ok||j.ok===false){ toast('Error: '+(j.error||r.status)); return null } if (j.staged !== undefined) pushUI(j.staged || !ST.live); return j;
 }
 const store = { get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:v }catch(e){ return d } }, set(k,v){ try{ localStorage.setItem(k,v) }catch(e){} } };
 
@@ -1078,7 +1075,7 @@ function headerMini(){ const hd = document.querySelector('header'), on = hd.clas
 addEventListener('scroll', headerMini, {passive: true});
 /* Phone: the shrunk house strip is tappable to open the house back up (it shrinks again on the next scroll). */
 $('stage').addEventListener('click', e => { const hd = document.querySelector('header');
-  if (hd.classList.contains('mini')){ e.stopPropagation(); hd.classList.remove('mini'); hdPinned = true } }, true);
+  if (hd.classList.contains('mini') && !e.target.closest('button')){ e.stopPropagation(); hd.classList.remove('mini'); hdPinned = true } }, true);
 /* Create's sticky bar sits right under the header, whatever its height. */
 if (window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--hdh', document.querySelector('header').offsetHeight + 'px')).observe(document.querySelector('header'));
 /* In Create, a tap on the preview opens the big house view. */
@@ -1152,13 +1149,16 @@ setInterval(() => { if (document.visibilityState === 'visible' && ($('s-play').c
 // ------------------------------------------------------------- status
 async function refresh(){
   const s = await get('status').catch(()=>null); if (!s) return; ST = s;
+  /* ST.playing and the rest are what the picture shows; ST.house is what the house is doing. */
+  s.house = {playing: s.playing, interrupt: s.interrupt};
+  if (s.staged){ const g = s.staged; s.playing = g.playing; s.look = g.look; s.master = g.master; s.timeline = g.timeline; s.evolve = s.playlist = s.interrupt = null }
   if ($('appVer')) $('appVer').textContent = s.version ? `Version ${s.version} · running since ${new Date(s.started*1000).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'})}` : '';
-  whereUI(s);
+  pushUI(!!s.staged || !!s.playing && !s.live);
   const p = s.playing, dusk = s.dusk_intro;
   $('nowName').textContent = p ? p.name : 'Nothing';
   headerNow(s);
-  $('nowSub').textContent = p ? (dusk ? `dusk intro · ${fmtS(dusk.left)} left, then ${progName(dusk.then)}` : p.kind==='playlist' ? `playlist · ${p.item_name||p.item} · next in ${fmtS(s.playlist?.next_in)}` :
-    p.kind==='evolve' ? `evolving · next variation in ${fmtS(s.evolve?.next_in)}` : (s.live ? 'on the lights' : 'on this phone only (tap Live on the house to light it up)')) : '';
+  $('nowSub').textContent = p ? (dusk ? `dusk intro · ${fmtS(dusk.left)} left, then ${progName(dusk.then)}` : p.kind==='playlist' ? `playlist · ${p.item_name||p.item}${s.playlist ? ` · next in ${fmtS(s.playlist.next_in)}` : ''}` :
+    p.kind==='evolve' ? `evolving${s.evolve ? ` · next variation in ${fmtS(s.evolve.next_in)}` : ''}` : (s.staged || !s.live ? 'preview, not on the house yet' : 'on the house')) : '';
   $('evoBtn').classList.toggle('pri', !!p && p.kind === 'evolve'); $('evoBtn').style.display = p && (p.kind === 'preset' || p.kind === 'evolve') ? '' : 'none';
   $('aplBtn').style.display = p && (p.kind === 'preset' || p.kind === 'evolve') && PRESETS.some(q => q.id === p.id) ? '' : 'none';
   setKnob('kBri','oBri', s.brightness, v => Math.round(v*100)+'%');
@@ -1175,7 +1175,7 @@ async function refresh(){
   }
   setKnob('gamma','oGamma', s.gamma, v => (+v).toFixed(1));
   const b = [];
-  if (s.interrupt) b.push(`<div class="banner">Playing <b>${esc(s.interrupt.label)}</b> ${s.interrupt.left < 86400 ? `(${fmtS(s.interrupt.left)} left), then back to what was on` : '(looping until you end it)'}. <button class="sm" onclick="post('interrupt/end').then(refresh)">End now</button></div>`);
+  const hi = s.house.interrupt; if (hi) b.push(`<div class="banner">Playing <b>${esc(hi.label)}</b> ${hi.left < 86400 ? `(${fmtS(hi.left)} left), then back to what was on` : '(looping until you end it)'}. <button class="sm" onclick="post('interrupt/end').then(refresh)">End now</button></div>`);
   if (s.strobe_fast) b.push(`<div class="banner" id="strobeBan">⚠ Fast strobe playing. <button class="sm" style="min-height:44px" onclick="strobeJs(S=>S.safeAll())">Make it safe</button></div>`);
   if (s.governor && s.governor.slowed) b.push(`<div class="banner" style="background:#1e293b;border-color:var(--line)">This computer is busy: the lights run at ${s.governor.fps} fps instead of ${s.governor.configured_fps} until it catches up (More → Output).</div>`);
   if (s.dim && s.dim < 0.99) b.push(`<div class="banner" style="background:#1e293b;border-color:var(--line)">Late-night dimming: ${Math.round(s.dim*100)}%</div>`);
@@ -1196,23 +1196,28 @@ async function refresh(){
   if ($('featStrip')._k !== JSON.stringify(tonightIds(s))) drawFeatured();      // tonight's program changed
   if (document.activeElement !== $('dthEn')) $('dthEn').checked = s.dither !== false;
 }
-/* Live on the house: the house fills the screen. Phone only: the house is drawn inside a phone. Anything you tap plays there. */
-let whereWant = null;            // tapped, and the lights are still switching over
-function whereUI(s){
-  const hd = document.querySelector('header'); if (!hd) return; const phone = !(whereWant ?? s.live);
-  document.querySelectorAll('#where button').forEach(b => { const on = (b.dataset.w === 'phone') === phone; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) });
-  if (hd.classList.contains('onphone') !== phone){ hd.classList.toggle('onphone', phone); layoutPreview() }
-  const say = phone ? 'Only on this screen. The lights on your house are off.' : ''; if ($('stSay') && $('stSay').textContent !== say) $('stSay').textContent = say;
+/* What the picture shows (a preview, or the house itself), and Push to LIVE while the two differ. */
+let pushing = false;
+function pushUI(need){
+  const t = $('pvTag'), say = need ? 'PREVIEW' : ST.live ? 'ON THE HOUSE' : 'LIGHTS OFF', c = need ? 'pv' : ST.live ? 'live' : '';
+  if (t.textContent !== say) t.textContent = say; t.className = c;
+  $('pvBar').hidden = !need && !pushing; $('backBtn').hidden = !ST.live || pushing;
+  $('liveBtn').disabled = pushing; $('liveBtn').textContent = pushing ? 'Pushing…' : '▶ Push to LIVE';
 }
-const onlyHere = () => { if (!ST.live) toast('Showing on this phone only') };
+async function pushLive(){
+  if (pushing) return; pushing = true; pushUI(true);
+  try { for (let k = 0; k < 40 && (pushWant || pushBusy); k++) await new Promise(r => setTimeout(r, 50));      // the last edit goes with it
+    if (await post('push')) toast('Live on the house') } finally { pushing = false; await refresh() }
+}
+async function pushBack(){ if (await post('unstage')){ await refresh(); if ($('s-create').classList.contains('on')) houseCheck() } }
 /* The header always says what the house is doing, with Stop (or End, for a show or celebration) in reach. */
 function headerNow(s){
-  const p = s.playing, it = s.interrupt, el = $('hdNow'), b = $('stopBtn');
+  const {playing: p, interrupt: it} = s.live || s.house.interrupt ? s.house : {}, el = $('hdNow'), b = $('stopBtn');
   /* The time left goes in the small line (which has room) so the ellipsis on a long name never hides it. */
   const name = it ? String(it.label || '').replace(/^Show:\s*/, '') : p ? p.name : (s.live ? (s.match ? 'Colour test' : 'Nothing playing') : 'Lights off');
   if (el.textContent !== name) el.textContent = name;
-  const mode0 = s.blackout ? 'blackout' : s.live ? 'live' : 'phone only';
-  const sub = it && it.left < 86400 ? fmtS(it.left) + ' left · ' + mode0 : 'House Lights · ' + mode0;
+  const mode0 = s.blackout ? 'blackout' : s.live ? 'On the house' : 'House Lights';
+  const sub = it && it.left < 86400 ? mode0 + ' · ' + fmtS(it.left) + ' left' : mode0;
   if ($('sub').textContent !== sub) $('sub').textContent = sub;
   el.className = it ? 'on show' : (p && s.live && !s.blackout ? 'on' : '');
   el.classList.toggle('tappable', !!p && !it);          // tap the name to open its playlist, or the look in Create
@@ -1224,9 +1229,9 @@ let stopArm = null;
 /* Tap the now-playing name: a playlist opens that playlist; anything we can edit (a look, a scene,
    an evolving look) opens in Create. A show or celebration (interrupt) has nothing to open. */
 function nowTap(){
-  const p = ST.playing; if (!p || ST.interrupt) return;
+  const p = ST.house.playing; if (!ST.live || !p || ST.house.interrupt) return;
   if (p.kind === 'playlist'){ plCur = p.name; tabTo('shows'); segTo('list'); return }
-  if (p.kind === 'preset' || p.kind === 'evolve') return editPreset(p.id);
+  if (PRESETS.some(x => x.id === p.id)) return editPreset(p.id);
   editCurrent();
 }
 function disarmStop(){ const b = $('stopBtn'); clearTimeout(stopArm); stopArm = null; b.classList.remove('arm'); b.textContent = b.dataset.mode === 'end' ? 'End' : '■ Stop' }
@@ -1235,7 +1240,7 @@ async function stopTap(){
   const b = $('stopBtn');
   if (b.dataset.mode === 'end'){ await post('interrupt/end'); return refresh() }
   if (!stopArm){ b.classList.add('arm'); b.textContent = 'Tap to stop'; stopArm = setTimeout(disarmStop, 3000); return }
-  disarmStop(); await post('stop'); toast('Stopped'); refresh();
+  disarmStop(); await post('stop'); toast('Lights off'); refresh();
 }
 function setKnob(id, out, v, fmt){ const el=$(id); if (document.activeElement !== el && !el._drag){ el.value = v; $(out).textContent = fmt(v) } }
 function fmtS(n){ if(n==null) return ''; const m=Math.floor(n/60), s=n%60; return m?`${m}m ${s}s`:`${s}s` }
@@ -1311,7 +1316,7 @@ const tl = f => jsOnce('timeline.js', () => window.TL).then(f).catch(() => {});
 const strobeJs = f => jsOnce('strobe.js', () => window.Strobe).then(f).catch(() => {});
 function powerSheet(){
   openSheet('Lights', h(`<div>
-    <button class="${ST.live?'':'pri'}" style="width:100%;margin-bottom:8px" onclick="closeSheet();showOn(${!ST.live})">${ST.live?'Phone only (house lights off)':'Live on the house'}</button>
+    ${ST.live ? '' : '<button class="pri" style="width:100%;margin-bottom:8px" onclick="closeSheet();pushLive()">Turn lights on</button>'}
     <button style="width:100%;margin-bottom:8px" onclick="post('master',{blackout:${!ST.blackout}}).then(()=>{closeSheet();refresh()})">${ST.blackout?'End blackout':'Blackout (keep playing, lights dark)'}</button>
     <button style="width:100%;margin-bottom:8px" onclick="post('stop').then(()=>{closeSheet();refresh()})">Turn lights off</button>
     <button class="bad" style="width:100%" onclick="confirm('Hand the lights back to the Govee app? Effects stop until you play something here again.') && post('release').then(()=>{closeSheet();toast('Released to the Govee app');refresh()})">Release to Govee app</button></div>`));
@@ -1559,9 +1564,9 @@ async function toggleEvolve(){ const p = ST.playing; if (!p) return;
   if (p.kind === 'evolve') { await post('play', {preset: p.id}); toast('Evolve off') }
   else if (p.kind === 'preset') { await post('play', {evolve: p.id, minutes: 3}); toast('Evolving: a fresh variation every 3 minutes') }
   refresh() }
-async function playPreset(id){ if (await post('play', {preset:id})) onlyHere(); refresh() }
+async function playPreset(id){ await post('play', {preset:id}); refresh() }
 function playlistChips(){ $('playlistChips').innerHTML = Object.keys(PL).map(n => `<button class="chip" data-pl="${esc(n)}">▶ ${esc(n)}</button>`).join('') || '<p class="help">None yet. Make one in Shows.</p>';
-  $('playlistChips').querySelectorAll('[data-pl]').forEach(b => b.onclick = () => post('play', {playlist:b.dataset.pl}).then(r => { if (r) onlyHere(); refresh() })) }
+  $('playlistChips').querySelectorAll('[data-pl]').forEach(b => b.onclick = () => post('play', {playlist:b.dataset.pl}).then(refresh)) }
 
 // ------------------------------------------------------------- editor: history
 /* Undo history: each entry is {s: the scene as JSON, id: its preset id, sel: the layer picked,
@@ -1649,7 +1654,7 @@ function staleBar(r){
   if (!r){ if (bar) bar.style.display = 'none'; return }
   if (!bar){ bar = h('<div id="staleBar" class="banner" role="status"></div>'); $('s-create').prepend(bar) }
   const nm = (r.playing && r.playing.name) || r.scene.name || 'something else';
-  bar.innerHTML = `The house is now playing <b>${esc(nm)}</b>. You have unsaved changes to <b>${esc(draft.name || 'Untitled')}</b>.
+  bar.innerHTML = `The picture now shows <b>${esc(nm)}</b>. You have unsaved changes to <b>${esc(draft.name || 'Untitled')}</b>.
     <div class="row"><button class="grow pri" data-a="that">Edit ${esc(nm)}</button><button class="grow" data-a="mine">Put my scene back on</button></div>`;
   bar.querySelector('[data-a=that]').onclick = () => fromHouse(r);
   bar.querySelector('[data-a=mine]').onclick = () => { staleBar(null); push() };   // the house goes back to what you're editing
@@ -1682,8 +1687,7 @@ async function editPreset(id){
     if (seq !== loadSeq && isDirty()) return;                     // you started editing something else meanwhile
     loadDraft(d, id); push(true); tabTo('create', true) });
 }
-/* Start over: a blank scene. It is sent like any edit: on the phone's drawing, and on the house
-   only when the house is live (showing what you edit). */
+/* Start over: a blank scene. It is sent like any edit: to the preview. */
 function newScene(){ return askUnsaved('Start over with a blank scene?', () => { loadDraft(blankScene(), null); push() }) }
 function norm(){ draft.layers.forEach(L => { L.params ||= {}; L.mod ||= {}; L.fx ||= []; L.fx.forEach(u => { u.params ||= {}; u.mod ||= {} }); if (L.enabled === undefined) L.enabled = true }) }
 /* Open…: the look grid, with Surprise me and Blank on top. A tap opens that look in the editor. */
@@ -1856,7 +1860,7 @@ function toneReset(L, p, row){
 }
 function swatchOwn(L){ const g = EFX[L.effect]; let cols=[]; g.params.forEach(p => { if (p.kind==='colors') cols = cols.concat(val(L,p)); else if (p.kind==='color' && p.name!=='background') cols.push(val(L,p)) }); return cols.length ? palCss(cols) : '#333' }
 /* Change effect: search, "Start here", "Recently used" (this phone), then every group. A tap
-   previews the effect on the layer (on the house only when it is live); "Use this" or a second
+   previews the effect on the layer (in the preview); "Use this" or a second
    tap keeps it, closing the sheet any other way puts the old one back. */
 const recentFx = () => { try { const a = JSON.parse(store.get('fxRecent', '[]')); return Array.isArray(a) ? a.filter(n => EFX[n] && EFX[n].group !== 'Utility') : [] } catch(e){ return [] } };
 function noteRecent(n){ store.set('fxRecent', JSON.stringify([n, ...recentFx().filter(x => x !== n)].slice(0, 6))) }
@@ -2272,19 +2276,6 @@ function quickUI(){
 }
 document.querySelectorAll('#quick [data-q]').forEach(b => b.onclick = () => draft && quick(b.dataset.q));
 $('sbrR').oninput = e => { if (!draft) return; draft.brightness = +e.target.value; $('sbrO').textContent = Math.round(e.target.value*100) + '%'; changed() };
-/* The switch at the top: this phone only, or the house. */
-async function showOn(house, sure){
-  if (!!ST.live === house) return;
-  // the house is in the middle of a show, celebration or playlist: ask before ending it
-  const what = ST.interrupt ? (ST.interrupt.label || 'a show') : (ST.playing && ST.playing.kind === 'playlist' ? `the ${ST.playing.name || ''} playlist`.replace('  ', ' ') : '');
-  if (!house && what && !sure){
-    const el = h(`<div><p class="help" style="margin-top:0">The house is playing <b>${esc(what)}</b>${/[.!?]$/.test(what) ? '' : '.'} Showing on this phone turns the house off and ends it.</p>
-      <div class="edrow2"><button class="bad" id="soOff">Turn the house off</button><button id="soKeep">Keep the house on</button></div></div>`);
-    el.querySelector('#soOff').onclick = () => { closeSheet(); showOn(false, true) };
-    el.querySelector('#soKeep').onclick = closeSheet;
-    openSheet('Turn the house off?', el); return }
-  whereWant = house; whereUI(ST); const ok = await post('live', {on: house}); await refresh(); whereWant = null; whereUI(ST); if (!ok) return;
-  toast(house ? 'Showing on the house' : 'Only on this screen now. The house is off.', house ? 2000 : 3500) }
 /* How hard the look works the computer: "Load: light / OK / heavy", from the render time of a
    frame. The draft's own cost comes first: lastSceneCost is the {cost_ms, budget_ms} that
    /api/scene answers with (push() keeps it); then what /api/state says the engine plays. */
@@ -2486,7 +2477,7 @@ function plCards(){
     const el = h(`<div class="card plc"><div class="hd3"><div><h2>${esc(n)}</h2><span class="dim">${plSay(pl)}</span></div><button class="pri" data-a="play">▶ Play</button><button data-a="edit">Edit</button></div>
       <div class="plth"></div>${used.length ? `<p class="help">Plays by itself: ${esc(used.slice(0, 3).join(', '))}${used.length > 3 ? ` and ${used.length - 3} more` : ''}</p>` : ''}</div>`);
     const th = el.querySelector('.plth'); (pl.items || []).slice(0, 6).forEach(it => th.appendChild(thumbOf(it.preset, presetName(it.preset))));
-    el.querySelector('[data-a=play]').onclick = () => post('play', {playlist: n}).then(r => { if (r) toast('Playing ' + n); refresh() });
+    el.querySelector('[data-a=play]').onclick = () => post('play', {playlist: n}).then(r => { if (r) toast('Preview: ' + n); refresh() });
     el.querySelector('[data-a=edit]').onclick = () => { plCur = n; segTo('list') };
     box.appendChild(el) });
   if (!box.children.length) box.innerHTML = '<p class="help">No playlists yet.</p>';
@@ -2548,7 +2539,7 @@ function plEditor(){
   $('plAdd').onclick = () => { const el = h('<div><p class="help" style="margin-top:0">Tap each look you want in the playlist, then Done.</p></div>');
     el.appendChild(lookGrid(id => { pl.items.push({preset: id, minutes: 5}); drawItems(); plSave(); toast(`${presetName(id)} added`) })); openSheet('Add looks to ' + plCur, el) };
   $('plFade').onchange = e => { pl.fade = +e.target.value; plSave() }; $('plShuf').onchange = e => { pl.shuffle = e.target.checked; drawItems(); plSave() };
-  $('plPlay').onclick = () => post('play', {playlist: plCur}).then(r => { if (r) toast('Playing ' + plCur); refresh() });
+  $('plPlay').onclick = () => post('play', {playlist: plCur}).then(r => { if (r) toast('Preview: ' + plCur); refresh() });
   $('plName').onclick = () => nameSheet('Rename the playlist', plCur, n => { if (n === plCur) return; if (PL[n]){ toast('You already have a playlist called ' + n); return false }
     const was = plCur, out = {}; Object.keys(PL).forEach(k => out[k === was ? n : k] = PL[k]); PL = out; plCur = n;
     const fix = p => { if (p && p.playlist === was) p.playlist = n }; fix(SCH.default); (SCH.rules || []).forEach(r => fix(r.program));   // the schedule keeps playing it
@@ -2666,12 +2657,12 @@ function ruleSheet(k){
 /* What is happening now, in one line. */
 function schedStatus(){ const s = ST.schedule || {}, box = $('schedStatus'); let a, b = '', off = false;
   const prog = progShort(s.active ? s.program : s.next_program), by = s.rule && s.rule !== 'default' && s.rule !== prog ? ` for ${s.rule === 'morning' ? 'the morning' : s.rule}` : '';
-  const T = TN && TN.enabled && !TN.current ? TN : null, mine = ST.live && ST.playing && !s.active;     // the plan is worked out afresh; the status only every few seconds
+  const T = TN && TN.enabled && !TN.current ? TN : null, mine = ST.live && ST.house && ST.house.playing && !s.active;     // the plan is worked out afresh; the status only every few seconds
   const day = iso => { const d = new Date(iso), n = new Date(); const k = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5); return k === 0 ? (d.getHours() >= 15 ? 'tonight' : 'today') : k === 1 ? 'tomorrow' : d.toLocaleDateString([], {weekday: 'long'}) };
   if (!SCH.enabled){ off = true; a = 'Off'; b = 'The lights only come on when you turn them on yourself.' }
   else if (!s.enabled) a = 'Starting…';
   else if (s.active){ a = `On until ${clockOf(s.off)}`; b = `Playing ${prog}${by}` }
-  else if (s.on && s.next_program){ off = !mine; a = `Starts ${day(s.on)} at ${T ? T.on_text : clockOf(s.on)}`; b = `${prog}${by}, until ${T ? T.off_text : clockOf(s.off)}.${mine ? ` You turned on ${ST.playing.name} yourself.` : ' The lights are off now.'}` }
+  else if (s.on && s.next_program){ off = !mine; a = `Starts ${day(s.on)} at ${T ? T.on_text : clockOf(s.on)}`; b = `${prog}${by}, until ${T ? T.off_text : clockOf(s.off)}.${mine ? ` You turned on ${ST.house.playing.name} yourself.` : ' The lights are off now.'}` }
   else { off = true; a = 'No lights tonight'; b = by ? `Because of ${s.rule}` : 'The plan is lights off' }
   let x = `<div class="scsay ${off ? 'off' : ''}">${esc(a)}</div><div class="scsub">${esc(b)}</div>`;
   if (SCH.enabled && s.enabled && s.override_until) x += `<div class="scwarn"><span>You picked something yourself, so this waits until ${esc(tfmt(s.override_until))}.</span><button class="sm" onclick="post('schedule/resume').then(()=>setTimeout(refresh,300))">Go back to the schedule</button></div>`;
@@ -2697,7 +2688,8 @@ function calTap(n, b){
   CAL.sel = n.date;
   document.querySelectorAll('#calG .cald.sel').forEach(x => x.classList.remove('sel')); b.classList.add('sel');
   const prog = n.program && n.program.evolve ? {...n.program, minutes: 3} : n.program;
-  (prog ? post('play', prog) : post('stop')).then(r => { if (r){ toast((prog ? (ST.live ? 'Playing ' : 'Showing ') + progShort(n.program) : 'Lights off that night') + ' · tap again to change it', 3500); refresh() } });
+  if (!prog) return toast('Lights off that night · tap again to change it', 3500);
+  post('play', prog).then(r => { if (r){ toast('Preview: ' + progShort(n.program) + ' · tap again to change it', 3500); refresh() } });
 }
 function nightSheet(n){
   const d = new Date(n.date + 'T12:00'), r = n.rule == null ? null : SCH.rules[n.rule], tok = n.date.slice(5);
@@ -3323,7 +3315,7 @@ function eventSheet(k){
     <label class="srow"><span>Turn the lights on for it if they are off</span><input type="checkbox" role="switch" data-a="lit" ${ev.lights_on ? 'checked' : ''}></label>
     <button class="bad wide1" data-a="del" style="margin-top:10px">Delete</button></div>`);
   const on = (a, f) => { const b = el.querySelector(`[data-a=${a}]`); b[b.type === 'checkbox' ? 'onchange' : 'onclick'] = f };
-  on('try', () => post('live/test', {event: ev}).then(r => { if (r) toast(ST.live ? 'Watch the lights' : 'Watch the picture at the top'); refresh() }));
+  on('try', () => post('live/test', {event: ev}).then(r => { if (r) toast('Watch the picture at the top'); refresh() }));
   on('look', () => lookPick('What happens at zero', id => { ev.celebrate = id; if (!+ev.minutes) ev.minutes = 5; again() }));
   on('edit', () => makeLook(ev.name || 'the countdown', ev.celebrate, id => { ev.celebrate = id; return keepEvents().then(() => { tabTo('shows'); segTo('events') }) }));
   on('lit', e => { ev.lights_on = e.target.checked; keepEvents() }); on('del', () => { EXTRAS.events.splice(k, 1); closeSheet(); keepEvents() });
@@ -3367,7 +3359,7 @@ function momentSheet(k){
     ${m.look ? `<label class="srow" style="margin-top:10px"><span>Put it in my team's colours</span><input type="checkbox" role="switch" data-a="team" ${m.team !== false ? 'checked' : ''}></label><button class="wide1" data-a="back">Go back to the ready-made one</button>` : ''}
     <div class="prm"><div class="top"><span class="lbl">Lasts</span><output>${secSay(m.seconds || dflt)}</output></div><input type="range" min="5" max="180" step="5" value="${m.seconds || dflt}" aria-label="Lasts"></div></div>`);
   const on = (a, f) => { const b = el.querySelector(`[data-a=${a}]`); if (b) b[b.type === 'checkbox' ? 'onchange' : 'onclick'] = f };
-  on('try', () => keepMoments().then(() => post('live/test', {kind: k})).then(r => { if (r) toast(ST.live ? 'Watch the lights' : 'Watch the picture at the top'); refresh() }));
+  on('try', () => keepMoments().then(() => post('live/test', {kind: k})).then(r => { if (r) toast('Watch the picture at the top'); refresh() }));
   on('look', () => lookPick(`Look for: ${name}`, id => { m.look = id; again() })); on('team', e => { m.team = e.target.checked; keepMoments() }); on('back', () => { delete m.look; delete m.team; again() });
   on('edit', async () => { const mine = id => { m.look = id; if (!('team' in m)) m.team = false; return keepMoments().then(() => { tabTo('shows'); segTo('game') }) };
     if (m.look) return makeLook(name, m.look, mine); const r = await get('moment?kind=' + encodeURIComponent(k)).catch(() => null); if (r) makeLook(name, {...r.scene, name: 'My ' + name.toLowerCase()}, mine) });
@@ -3483,7 +3475,7 @@ function shEditor(){
       <div class="cuelist">${cues.map(cueLine).join('')}</div>
       <div class="row" style="margin-top:10px"><button class="pri grow" id="shPlay">▶ Play now</button><button class="grow" id="shCopy">Make my own version</button></div>
       <p class="help">Your own version can be changed: its looks, their order, and how long each one stays.</p>`;
-    box.querySelector('#shPlay').onclick = () => post('show/play', {name: shCur}).then(r => { if (r) toast('Playing ' + shCur); refresh() });
+    box.querySelector('#shPlay').onclick = () => post('show/play', {name: shCur}).then(r => { if (r) toast('Preview: ' + shCur); refresh() });
     box.querySelector('#shCopy').onclick = () => shCopy(shCur);
     return cueMore(box);
   }
@@ -4469,8 +4461,8 @@ function csList(){
   const live = csLive(), pk = (ST.playing || {}).kind;
   const inPl = live && pk === 'playlist' ? ` It is playing inside the playlist <b>${esc(ST.playing.name || '')}</b>: your changes stay on until the playlist moves on, so save to keep them.`
     : live && pk === 'evolve' ? ' It is evolving: the next variations grow from your colours.' : '';
-  box.appendChild(h(`<p class="help" style="margin-top:0">${live ? (ST.live ? 'Tap a colour to change it. The house shows each change as you make it.' + inPl : 'Tap a colour to change it. The preview at the top of the app shows each change (the house is not lit).')
-    : 'Tap a colour to change it. The house is not showing this look, so the preview here shows your changes.'}</p>`));
+  box.appendChild(h(`<p class="help" style="margin-top:0">${live ? 'Tap a colour to change it. The picture at the top shows each change.' + inPl
+    : 'Tap a colour to change it. The picture at the top shows something else, so the preview here shows your changes.'}</p>`));
   if (!live){ c.pv = h('<canvas class="csPv" aria-label="Preview of this look"></canvas>'); box.appendChild(c.pv); csPreview() } else c.pv = null;
   const mp = (ST.master || {}).palette;
   if (mp){ const n = h(`<div class="csNote2"><span>The palette <b>${esc(mp)}</b> from Play is restyling every look right now, so colour changes won't show until it is off.</span><button class="sm">Turn it off</button></div>`);
@@ -4668,7 +4660,7 @@ async function csCancel(){
    on it). If the page comes back (the phone's back button), the sheet's changes go out again. */
 addEventListener('pagehide', () => { const c = CS; if (!c || !c.sent || !c.id) return; c.away = true;
   try { fetch('/api/colours/try', {method: 'POST', keepalive: true, headers: {'Content-Type': 'application/json', 'X-Requested-With': 'lights'},
-    body: JSON.stringify({scene: JSON.parse(c.orig), id: c.id})}) } catch (e) {} });
+    body: JSON.stringify({scene: JSON.parse(c.orig), id: c.id, stage: true})}) } catch (e) {} });
 addEventListener('pageshow', e => { const c = CS; if (!e.persisted || !c || !c.away) return; c.away = false; if (csDirty() && csLive()) csSend(c) });
 
 /* ------------------------------------------------------------- Shows -> Late-night dimming

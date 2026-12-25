@@ -202,11 +202,6 @@ const { chromium } = require('playwright');
       ['mask', 'multiply', 'add'].forEach(m => { draft.layers.push(blankLayer('gradient', { blend: m })); sel = draft.layers.length - 1; setTarget(draft.layers[sel], 'Peak'); res[m] = draft.layers[sel].blend; draft.layers.pop(); sel = 0 });
       changed(true); return res });
     // This phone while a show plays: asked first, in the page
-    out.houseOff = await page.evaluate(() => { $('toast').classList.remove('show'); const was = [ST.live, ST.interrupt]; ST.live = true; ST.interrupt = { label: 'Touchdown!' }; showOn(false);
-      const r = { title: $('sheetTitle').textContent, open: $('sheet').classList.contains('on'), text: $('sheetBody').textContent.replace(/\s+/g, ' ').trim(), label: document.querySelector('#where .on').textContent.trim() };
-      [ST.live, ST.interrupt] = was; return r });
-    await wait(500); await scan('turn the house off'); await shot('17-house-off-ask');
-    await tap('#soKeep');
     // the cost chip reads the draft's own cost first
     out.cost = await page.evaluate(() => { lastSceneCost = { cost_ms: 40, budget_ms: 50 }; costUI(); const heavy = $('costChip').textContent;
       lastSceneCost = { cost_ms: 5, budget_ms: 50 }; costUI(); const light = $('costChip').hidden ? 'hidden' : $('costChip').textContent; lastSceneCost = null; costUI(); return [heavy, light] });

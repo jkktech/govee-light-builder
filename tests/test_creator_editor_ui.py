@@ -96,11 +96,6 @@ class CreateScreenOnAPhone(unittest.TestCase):
         self.assertEqual(out["fxMod"], 1)
         # a part of the house keeps Stencil and Darken; an adding mix becomes Cover
         self.assertEqual(out["blendKept"], {"mask": "mask", "multiply": "multiply", "add": "normal"})
-        # This phone while a show plays asks first, in the page, and says the house goes off
-        h = out["houseOff"]
-        self.assertEqual((h["title"], h["open"]), ("Turn the house off?", True), h)
-        self.assertIn("Touchdown!", h["text"])
-        self.assertIn("Phone only", h["label"])
         # the cost chip: the draft's own cost, in words that don't read as a lights button
         self.assertEqual(out["cost"], ["Load: heavy", "hidden"])
         # text and time boxes are a finger tall

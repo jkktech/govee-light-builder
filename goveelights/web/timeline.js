@@ -340,7 +340,7 @@ function cues(box){
   const go = k => async () => {
     if (!builtin && !(await saveExtras('shows', ''))) return;
     const r = await post('show/play', {name: shCur, from: playable(cs, k)});
-    if (r){ toast(`Playing ${shCur} from cue ${k + 1}`); refresh() } };
+    if (r){ toast(`Preview: ${shCur} from cue ${k + 1}`); refresh() } };
   const rows = box.querySelectorAll(builtin ? '.cuero' : '#cues .cue');
   rows.forEach((el, k) => {
     const c = cs[k]; if (!c || el.querySelector('.cuego')) return;

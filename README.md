@@ -29,6 +29,13 @@ injectors are, and add porch bulbs to the same picture.
 
 ![The house editor with lights placed along the eaves](docs/img/builder.png)
 
+### Nothing changes outside until you say so
+
+Everything you pick, build or try plays in the picture first, marked **PREVIEW**. When it looks right, tap
+**▶ Push to LIVE** and the house matches the picture.
+
+![A look in the preview with the Push to LIVE button](docs/img/push-live.png)
+
 ### Pick a look or build your own
 
 Ready-made looks show a preview on your own house. In **Create**, stack effects, choose which part of the

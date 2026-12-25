@@ -84,16 +84,17 @@ class PhoneOnlyTests(_Denver, unittest.TestCase):
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
 class WhereItShowsTests(unittest.TestCase):
-    """The switch at the top: Live on the house, or Phone only. What it says is where taps play."""
-    def test_a_tap_never_changes_where_it_shows(self):
+    """Taps only change the preview; Push to LIVE puts it on the house."""
+    def test_taps_are_staged(self):
+        self.assertIn("stage: true", extract(APP, "post"))
         for fn in ("playPreset", "playlistChips"):
             self.assertNotIn("live:", extract(APP, fn))
-        self.assertIn("phone: !ST.live", extract(APP, "post"))
+        self.assertIn("post('push')", extract(APP, "pushLive"))
 
     def test_plain_words(self):
-        for gone in ("Switch to preview", "Stop playback", "tap Preview to go Live", ">Preview<", "Go live<"):
+        for gone in ("Phone only", "Live on the house</span>", "Switch to preview", "Stop playback"):
             self.assertNotIn(gone, HTML)
-        for word in ("Live on the house", "Phone only", "Turn lights off"):
+        for word in ("Push to LIVE", "PREVIEW", "ON THE HOUSE", "Turn lights off"):
             self.assertIn(word, HTML)
 
 
