@@ -1,5 +1,7 @@
 # Govee eave lights
 
+![The app showing a rendered 3D house with a candy-cane look playing along the eaves, peaks and porch](docs/img/house.png)
+
 Runs the Govee permanent outdoor lights on the house from a small container at home: effects
 that follow the shape of the roofline, playlists, shows, a sunset schedule, a holiday
 calendar, and game-day celebrations. It talks to the lights over the home network (LAN
