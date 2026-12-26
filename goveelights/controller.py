@@ -411,7 +411,7 @@ class Controller:
         self.engine: Engine | None = None
         # preview tiles: drawn on one low-priority thread between the house's frames, and
         # kept per house layout and colours (thumbs.py)
-        self._tiles = thumbs.Cache(400)
+        self._tiles = thumbs.Cache(200)
         self._tile_worker = thumbs.Tiles(lambda: self.engine, process=self.TILE_PROCESS)
         self._layout_sig = ""
         self._costs = thumbs.Cache(200)            # how heavy each look is (scene_cost)
@@ -672,8 +672,8 @@ class Controller:
             if self.scene_dict and isinstance(sc, Scene) and (sc.follows_team or self.engine.master.get("palette") == TEAM):
                 self.engine.set_scene(Scene.from_dict(self.scene_dict, self.user_palettes), 1.5, continuous=True)
 
-    def thumbnail(self, scene_dict: dict, key=None, frames: int = 24, fps: float = 8.0, warm: bool = True) -> dict:
-        """A short loop rendered by the real engine, for animated preset cards and picker tiles.
+    def thumbnail(self, scene_dict: dict, key=None, frames: int = 96, fps: float = 8.0, warm: bool = True) -> dict:
+        """A 12-second loop rendered by the real engine, for animated preset cards and picker tiles.
 
         It is drawn in the tile helper process (thumbs.py; without one, on a thread between the
         house's frames), so a picker full of tiles never makes the lights stutter. With a key, the

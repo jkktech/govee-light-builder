@@ -945,7 +945,7 @@ def make_handler(ctl: Controller, on_quit, auth: Auth):
                 return {"ok": True}
             if a == "thumb":                       # thumbnail for an unsaved scene (randomizer)
                 import hashlib
-                frames = max(4, min(32, int(b.get("frames", 16))))
+                frames = max(4, min(96, int(b.get("frames", 72))))
                 key = ("adhoc", hashlib.sha1(json.dumps(b["scene"], sort_keys=True).encode()).hexdigest(), frames)
                 return ctl.thumbnail(b["scene"], key=key, frames=frames, fps=max(1.0, min(30.0, float(b.get("fps", 8)))),
                                      warm=b.get("warm", True) is not False)

@@ -1144,7 +1144,7 @@ function drawThumb(c, hex){
    A tile is asked for only once its canvas comes into sight (IntersectionObserver), the
    newest in sight first; tiles that scrolled away, left the page or sit in a closed sheet
    are dropped from the queue (closeSheet drops the sheet's own), one entry per canvas, and at most MAX tiles are kept (the
-   least recently used go first). Blend tiles (the Mix tab, .blendc) are 6 frames with no
+   least recently used go first). Each is a 12-second loop. Blend tiles (the Mix tab, .blendc) get no
    run-up: they show a whole look, which costs the server the most to draw. */
 const mini = {
   els: new Map(), data: {}, queue: [], busy: 0, frame: 0, io: null, MAX: 150,
@@ -1159,7 +1159,7 @@ const mini = {
   pump(){ while (this.busy < 2 && this.queue.length){ const [key, c] = this.queue.shift();
     if (this.data[key] || this.gone(c)) continue;                       // drawn meanwhile, or out of sight now
     const scene = c._scene, blend = !!c.closest('.blendc'); this.data[key] = 'loading'; this.busy++;
-    post('thumb', blend ? {scene, frames: 6, fps: 6, warm: false} : {scene, frames: 12, fps: 6})
+    post('thumb', {scene, frames: 72, fps: 6, warm: !blend})
       .then(r => { delete this.data[key]; if (r) { this.data[key] = r; this.trim() } })
       .catch(() => { delete this.data[key] })
       .finally(() => { this.busy--; this.pump() }) } },
