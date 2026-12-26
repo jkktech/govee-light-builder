@@ -17,12 +17,15 @@ Only the owner of the app sets this up, once.
 
 ## 2. The mailbox
 
-1. On Cloudflare: **Workers & Pages** → **Create application** → start from the Hello World Worker, name it
+1. On Cloudflare: **Workers & Pages** → **Create application** → **Start with Hello World!**, name it
    `house-lights-mailbox` → **Deploy**.
 2. **Edit code**: replace everything with the text of `deploy/cloudflare-mailbox.js` → **Deploy**.
-3. The Worker's **Settings** → **Variables and Secrets** → **Add**: type **Secret**, name `GITHUB_KEY`, value: the key.
-   → **Deploy**.
-4. Open the Worker's address (`https://house-lights-mailbox.….workers.dev`) in a browser. It should say
+3. The Worker's **Settings** → **Add variable**: name `GITHUB_KEY`, value: the key, tick **Secret** →
+   **Add 1 variable and deploy**.
+4. Still in **Settings**, switch **Logs** off → **Deploy**. They can hold senders' addresses, and nothing here needs them.
+5. Optional: **Domains** → **Add Domain** gives it an address of your own. If that site has bot blocking on, it can
+   turn the app away; send a look from the app to be sure.
+6. Open the Worker's address (`https://house-lights-mailbox.….workers.dev`) in a browser. It should say
    *The mailbox works.*
 
 ## 3. The app

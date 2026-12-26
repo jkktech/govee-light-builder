@@ -30,7 +30,7 @@ from .palettes import BUILTIN, TEAM, TEAM_TOKENS
 from .scene import LIFE_KEYS, Scene
 
 REPO = "jkktech/govee-light-builder"
-MAILBOX = os.environ.get("GOVEE_MAILBOX", "")      # its https address (docs/MAILBOX.md); "": people share through GitHub
+MAILBOX = os.environ.get("GOVEE_MAILBOX", "https://lights.jkktechinc.com/")      # docs/MAILBOX.md; "": people share through GitHub
 TAG = "Community"
 MAX_JSON = 20000
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
