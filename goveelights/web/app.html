@@ -428,7 +428,7 @@ h2 .sp{flex:1}
 .tl li.on i{background:var(--acc);box-shadow:0 0 6px var(--acc)}.tl li.program i{background:var(--blue)}.tl li.show i{background:var(--mod)}
 .tl li.event i{background:var(--warn)}.tl li.game i{background:#fb923c}.tl li.dim i{background:#64748b}.tl li.off i{background:#0b0e13;border:2px solid var(--dim)}
 .upnext{display:block;width:100%;text-align:left;font-weight:400}.upnext[hidden]{display:none}.upnext>b{display:flex;font-size:16px}.upnext>b span{flex:1}.upnext>b i{font-style:normal;color:var(--dim)}.upnext .tl{margin-top:6px}.upnext .tl li{grid-template-columns:76px 14px 1fr}.upnext p{margin:6px 0 0}
-.tl li small{display:block;color:var(--dim);font-size:11.5px}
+.tl li.day{border-top:1px solid var(--line);margin-top:6px;padding-top:8px}.tl li.day i{visibility:hidden}.tl li small{display:block;color:var(--dim);font-size:11.5px}
 .ck{display:flex;gap:9px;align-items:flex-start;width:100%;text-align:left;background:none;border:none;border-radius:10px;padding:7px 4px;min-height:40px}
 button.ck:active{background:var(--p2)}
 .ck .dot{flex:none;width:11px;height:11px;border-radius:50%;margin-top:4px;background:var(--acc)}
@@ -2924,16 +2924,20 @@ async function loadTonight(){
   try { TN = await get('tonight') } catch(e){ if ($('tnBody').dataset.ok !== '1') $('tnBody').textContent = ''; return } finally { tnBusy = false }
   drawTonight();
 }
+/* The plan is for an evening that hasn't started: once tonight's is over, that is tomorrow's, so its times need the day over them. */
+const planDay = p => !p.current && p.day !== 'Tonight' ? `<li class="day"><span></span><i></i><b>${esc(p.day)}</b></li>` : '';
 /* The top of Play: what is on, and what comes next. */
 async function drawUpNext(){
   const p = TN, el = $('upNext'); if (!p) return;
   const hp = ST.house && ST.house.playing, it = ST.house && ST.house.interrupt, li = (t, k, l, d) => `<li class="${k}"><span class="t">${esc(t)}</span><i></i><span>${esc(l)}${d ? `<small>${esc(d)}</small>` : ''}</span></li>`;
-  const d = new Date(), p2 = n => String(n).padStart(2, '0'), day = k => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + k); return `${x.getFullYear()}-${p2(x.getMonth()+1)}-${p2(x.getDate())}` };
-  const ns = p.enabled ? (await get(`nights?from=${day(1)}&days=2`).catch(() => ({nights: []}))).nights : [];
+  const d = new Date(), p2 = n => String(n).padStart(2, '0'), iso = x => `${x.getFullYear()}-${p2(x.getMonth()+1)}-${p2(x.getDate())}`;
   const now = ST.live ? li('Now', 'on', it ? it.label : hp ? hp.name : 'Lights on') : li('Now', 'off', 'Lights off');
   const next = p.enabled ? (p.timeline || []).filter(x => new Date(x.at) > d).slice(0, 4).map(x => li(x.time, x.kind, x.label, x.detail)).join('') : '';
-  const days = ns.map(n => li(new Date(n.date + 'T12:00').toLocaleDateString([], {weekday: 'long'}), n.program ? 'program' : 'off', progShort(n.program), n.program ? `${clockOf(n.on)} to ${clockOf(n.off)}` : '')).join('');
-  const html = `<b><span>What's on</span><i>›</i></b><ul class="tl">${now}${next}${days}</ul>${p.enabled ? '' : '<p class="help">Automatic lights are off. Tap to set when they come on by themselves.</p>'}`;
+  const from = new Date(p.date + 'T12:00'); if (next || p.current) from.setDate(from.getDate() + 1);          // the nights after the one above
+  const ns = p.enabled ? (await get(`nights?from=${iso(from)}&days=2`).catch(() => ({nights: []}))).nights : [];
+  const name = n => { const t = new Date(n + 'T12:00'), k = Math.round((t - new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12)) / 864e5); return ['Tonight', 'Tomorrow'][k] || t.toLocaleDateString([], {weekday: 'long'}) };
+  const days = ns.map(n => li(name(n.date), n.program ? 'program' : 'off', progShort(n.program), n.program ? `${clockOf(n.on)} to ${clockOf(n.off)}` : '')).join('');
+  const html = `<b><span>What's on</span><i>›</i></b><ul class="tl">${now}${next && planDay(p) + next}${days}</ul>${p.enabled ? '' : '<p class="help">Automatic lights are off. Tap to set when they come on by themselves.</p>'}`;
   if (el._h !== html) el.innerHTML = el._h = html; el.hidden = false }
 function drawTonight(){
   drawUpNext();
@@ -2941,9 +2945,9 @@ function drawTonight(){
   const bad = p.checks.filter(c => c.level !== 'ok' && c.id !== 'schedule');
   const tl = p.enabled ? (p.timeline||[]).map(x => `<li class="${esc(x.kind)}"><span class="t">${esc(x.time)}</span><i></i><div>${esc(x.label)}${x.detail?`<small>${esc(x.detail)}</small>`:''}</div></li>`).join('') : '';
   const games = (p.games||[]).map(g => `<span class="${g.state==='pre'||g.state==='in'?'on':''}">🏈 ${esc(g.text)}</span>`).join('');
-  const html = `${tl ? `<ul class="tl" style="margin-top:12px">${tl}</ul>` : ''}${games ? `<div class="tnchips">${games}</div>` : ''}
+  const html = `${tl ? `<ul class="tl" style="margin-top:12px">${planDay(p)}${tl}</ul>` : ''}${games ? `<div class="tnchips">${games}</div>` : ''}
     ${bad.map(c => `<button class="ck ${esc(c.level)}" ${c.jump?`data-jump="${esc(c.jump)}"`:'tabindex="-1"'}><i class="dot"></i><div><b>${esc(c.title)}</b>${c.detail?`<span>${esc(c.detail)}</span>`:''}${c.fix?`<em>${esc(c.fix)}</em>`:''}</div>${c.jump?'<span class="go">›</span>':''}</button>`).join('')}
-    ${p.enabled && !bad.length ? '<div class="help" style="color:var(--acc);margin:10px 0 0">● Everything is ready for tonight</div>' : ''}`;
+    ${p.enabled && !bad.length ? '<div class="help" style="color:var(--acc);margin:10px 0 0">● Everything is ready for ' + (p.day === 'Tomorrow' ? 'tomorrow' : 'tonight') + '</div>' : ''}`;
   if (box._h !== html){ box.innerHTML = box._h = html; box.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => jumpTo(b.dataset.jump)) }
 }
 /* Where each check's fix lives: [tab, page on the Schedule tab, an element inside the card to show]. */
