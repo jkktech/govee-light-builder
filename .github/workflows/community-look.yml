@@ -16,7 +16,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       ISSUE: ${{ github.event.issue.number }}
     steps:
-      - run: gh issue comment "$ISSUE" --body "Thank you! This look is waiting for the owner. In the app, More → Community looks plays it on the house."
+      - run: gh issue comment "$ISSUE" --body "Thanks for sharing your look! We'll try it out before adding it to the app. If it's approved, everyone will get it in their next update, and we'll post here to let you know. Want to see it on your own house now? In the app, go to More → Community looks."
   add:
     concurrency: community-look
     if: github.event.action == 'labeled' && github.event.label.name == 'approved'
@@ -34,7 +34,7 @@ jobs:
           git add presets
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Community look from issue #$ISSUE"
           git push
-          gh issue close "$ISSUE" --comment "Added. Everyone gets it with their next update, tagged Community. Thank you!"
+          gh issue close "$ISSUE" --comment "Your look is in! Everyone will get it in their next update, under the Community tag. Thanks for sharing it."
       - name: Say so when it can't be added
         if: failure()
-        run: gh issue comment "$ISSUE" --body "This look couldn't be added. The workflow's log says why."
+        run: gh issue comment "$ISSUE" --body "Sorry, something went wrong while adding this look, so it isn't in the app yet. There's nothing you need to do. We'll take a look."
