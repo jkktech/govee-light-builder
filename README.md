@@ -4,37 +4,37 @@
 really hangs, and play effects that follow your peaks, corners and eaves. It runs on a small computer at home
 and talks to the lights over your own network: no Govee account, no cloud.
 
-![A 3D house at night with a colour gradient flowing along the eaves and peaks](docs/img/hero.png)
+![The house turning while a rainbow runs along the eaves and peaks](docs/img/hero.gif)
 
-[See it](#see-it) · [Install on Proxmox](#install-and-update-proxmox) · [Install on a Raspberry Pi](#install-and-update-raspberry-pi) · [First run](#first-run-setup) · [Troubleshooting](#troubleshooting)
+[See it](#see-it) · [What's new](CHANGELOG.md) · [Install on Proxmox](#install-and-update-proxmox) · [Install on a Raspberry Pi](#install-and-update-raspberry-pi) · [First run](#first-run-setup) · [Troubleshooting](#troubleshooting)
 
 ## See it
 
-*Every picture is the app itself, playing on a rendered house.*
+*Every picture and clip is the app itself, playing on a rendered house.*
+
+### Switch looks, then push them to the house
+
+Everything you pick, build or try plays in the picture first, marked **PREVIEW**. Nothing changes outside until you
+tap **▶ Push to LIVE**. **✕ Clear** throws it away.
+
+![Tapping two looks, each playing in the picture, then Push to LIVE](docs/img/switch-looks.gif)
 
 ### Live effects that know your roofline
 
-Rain runs down from the peaks, fireworks burst across the gables, candy stripes travel along the eaves. The
-picture at the top of the app shows what every light is doing, and you can turn the house with a finger.
+Fireworks burst across the gables, candy stripes travel along the eaves, rain runs down from the peaks. The picture at
+the top of the app shows what every light is doing, and you can turn the house with a finger.
 
 | Candy cane | Fireworks |
 |---|---|
-| ![Red and white candy stripes along the roofline](docs/img/effect-candy.png) | ![Fireworks bursting across the roofline](docs/img/effect-fireworks.png) |
+| ![Red and white stripes moving along the roofline](docs/img/effect-candy.gif) | ![Fireworks bursting across the roofline](docs/img/effect-fireworks.gif) |
 
 ### Draw your house, place every light
 
-Tap a roof edge where the lights start and where they end, and the app spaces them for you. Then drag, add or
-delete single lights until it matches the real thing. Mark which end has the control box and where the power
-injectors are, and add porch bulbs to the same picture.
+Tap a roof edge where the lights start and where they end, and the app spaces them for you. Then drag, add or delete
+single lights until it matches the real thing. Took a few out? **Space this eave evenly** gives the rest the same gap.
+Mark the control box and the power injectors, and add porch bulbs to the same picture.
 
-![The house editor with lights placed along the eaves](docs/img/builder.png)
-
-### Nothing changes outside until you say so
-
-Everything you pick, build or try plays in the picture first, marked **PREVIEW**. When it looks right, tap
-**▶ Push to LIVE** and the house matches the picture, or **✕ Clear** to throw it away and start over.
-
-![A look in the preview with the Push to LIVE button](docs/img/push-live.png)
+![Tapping a light, then spacing every light on that eave evenly](docs/img/space-evenly.gif)
 
 ### Pick a look or build your own
 
@@ -43,20 +43,24 @@ house each one plays on, and change colours, speed and timing while you watch.
 
 | Browse | Create |
 |---|---|
-| ![The gallery of ready-made looks](docs/img/looks.png) | ![The effect editor](docs/img/create.png) |
+| ![The Play page: what's on, and the ready-made looks](docs/img/looks.png) | ![The effect editor, choosing where an effect plays](docs/img/create.png) |
+
+Or paint the bulbs yourself:
+
+![Dragging over the bulbs to paint them red, green and gold](docs/img/paint.gif)
 
 ### Let it run itself
 
-On at sunset, off when you say. A calendar with holiday looks, countdowns and shows, and celebrations when
-your team scores.
+On at sunset, off when you say. A calendar with holiday looks, countdowns and shows, real snow and rain from the
+weather, and celebrations when your team scores.
 
-![The schedule calendar](docs/img/schedule.png)
+![The schedule and its calendar](docs/img/schedule.png)
 
 ### Share what you make
 
-**Create → Share this look** opens GitHub with your look filled in. Once it is approved it comes with the next
-update for everyone, tagged **Community**. Only the look is shared, nothing about your house. For the owner: put the
-label `approved` on the issue and it is checked and added by itself; close the issue to turn it down. **More → Community looks** plays each waiting look on your own house first.
+**Create → Share this look → Send it.** No account needed. Once it is approved, everyone gets it with their next
+update, tagged **Community**, with your app's made-up name (like *BearPillow*) under it. Only the look is sent, nothing
+about your house. More under [Sharing looks](#sharing-looks).
 
 ## About
 
@@ -121,6 +125,12 @@ end; the page puts a light every 20 inches along the edge, over peaks and round 
 lights: tap one to **delete** it or **add one before or after** it, or drag it to where it really hangs. Only
 that light moves. **Undo** takes back any change. Two lights beside a point count as a peak and one at a turn
 as a corner; the buttons under a light change that. **Shine it on the real house** lights that bulb white.
+
+**Space this eave evenly**, under a light you tapped, gives every light on that straight stretch the same gap. The first
+and the last stay where they are, so put those in place first.
+
+**Show these colours on my real lights** lights the house the way the picture does: red at each peak, green at each
+corner, cyan at the control box. Look outside to see which light is off.
 
 **Save to my lights** makes every effect follow that shape and adds *Peak lights*, *Corners*, *Gable
 slopes*, *Flat eaves* and *Sides* as parts a look can play on. Undoing a save is under More → Place the lights → *Map the bulbs
@@ -253,7 +263,8 @@ whose blue is strong (then "A bit warmer" for that run helps). Run the test firs
 
 The built-in presets were designed on a house with runs and zones called *Peak* (a zigzag
 up the front gable), *Eaves*, *Accent*, *Porch*, *Lower roofline*, *Whole front gable* and
-so on. On your house, a layer aimed at a name you don't have plays on a stand-in:
+so on. On your house, a layer aimed at a name you don't have plays on a stand-in, and
+Create shows that part instead:
 
 1. your own alias for it, from `"target_aliases"` in `govee_config.json`;
 2. otherwise a run or zone of the same role: *peak* (names with peak, gable, apex, tree,
@@ -265,11 +276,35 @@ so on. On your house, a layer aimed at a name you don't have plays on a stand-in
 "target_aliases": {"Peak": "Gable", "porch": "Front door", "Accent": ["Garage", "Shed"], "*": "all"}
 ```
 
+## Making your own look
+
+**Create** opens the look that is playing; **Open a look…** picks another. A look is a stack of effects: the top one goes
+over the ones below. For each one, choose the **Effect**, its **Colours**, **Where** it plays, and **Adjust** and **Timing**.
+
+* **Quick changes** (*Calmer*, *Livelier*, *More sparkle*…) change the whole look at once. **See what each one does**
+  plays each one next to yours.
+* **Paint bulbs myself**, under *Add another effect*: pick a colour, then tap or drag over the bulbs. The ones you don't
+  paint show the effect below.
+* **Save** a ready-made look and it becomes your version; the original can be put back. **Save as new** keeps both.
+* **🗑** on a card deletes a look. Deleted ready-made looks can be put back from the end of the list on Play.
+
+## Sharing looks
+
+**Create → Share this look**, on a look you saved. **Send it** needs no account; *Or send it through GitHub* does the
+same with yours. What goes along: the look's name, tags, effects and colours, and the name this install was given. Nothing
+about your house, your lights or your network. Parts with a name only your house has are left out.
+
+* **Your name** is two words picked from the computer's network id, like *BearPillow*. It is under More → **Community
+  looks**. It can't be changed, so nobody can put something rude there.
+* **See the looks waiting for approval**, on the same page, plays each one on your own house.
+* **For the owner of the repo:** put the label `approved` on the issue and the look is checked and added by itself.
+  Close the issue to turn it down. Setting up a mailbox for your own copy: [docs/MAILBOX.md](docs/MAILBOX.md).
+
 ## Shows, playlists and the schedule
 
 * **Playlists** rotate presets with crossfades. **Shows** are cue lists with transitions
   (wipe, rise, iris, flash...); **showtimes** start them automatically.
-* **Schedule** (Shows → Schedule): on at sunset (or a time), off at a time, with rules by
+* **Schedule**, in the menu: on at sunset (or a time), off at a time, with rules by
   date, holiday (`thanksgiving+1`, `easter`...) or weekday, late-night dimming and a morning
   window. Without a location the lights come on at the fixed on time.
 * **Late-night dimming:** from a time, the lights fade down to **How dim** (5-100% of their
@@ -284,11 +319,14 @@ so on. On your house, a layer aimed at a name you don't have plays on a stand-in
 * **Holiday calendar:** one tap adds a ready-made year (Valentine's, St Patrick's,
   Easter, July 4th, Halloween, Thanksgiving, Christmas, New Year, January winter scenes,
   and NFL Sundays in the fall for the team you follow), after your own rules.
-* **Tonight** (top of Shows): tonight's plan and a checklist with one-tap fixes.
+* **What's on** (top of Play): what is playing, what comes next, and the next two nights. The Schedule page has the same
+  plan with a checklist and one-tap fixes.
+* **Weather** (Schedule → Shows & extras): adds snow, rain, lightning or wind to whatever is playing when it happens
+  outside. Off until you switch it on.
 
 ## Game day
 
-Shows → Live → **Game day**. Off until you switch it on and add a team (or name one in the
+Schedule → Shows & extras → **Game day**. Off until you switch it on and add a team (or name one in the
 first-run setup). While the team plays, the app reads the score from ESPN's public
 scoreboard; when your team scores or wins, the lights play a short celebration in the team's
 colours and then go back to what they were doing. **Delay to match TV** (30 seconds unless

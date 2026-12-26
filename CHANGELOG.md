@@ -1,0 +1,46 @@
+# Change log
+
+What is new in the app, newest first. **More → Updates** gets the newest version.
+
+## December 25, 2026
+
+### New
+* **Share a look without an account.** Create → *Share this look* → *Send it*. Once it is approved, everyone gets it
+  with their next update, tagged *Community*, with the sender's name under it.
+* **A name for what you share.** The app gives every install two words, like *BearPillow*. Nobody types them, so
+  nothing rude gets in. Yours is under More → Community looks.
+* **See the shared looks that are waiting,** playing on your own house: More → Community looks.
+* **Space an eave evenly.** In My house, tap a light: every light on that eave gets the same gap, and the first and last stay.
+* **Show the picture's colours on the real lights** from My house, to check peaks and corners from outside.
+* **Team 1 and Team 2 colours.** A look made with them changes with the team that is playing.
+* **Check my teams** tries every team's celebrations without a game.
+* **Clear,** next to *Push to LIVE*, throws a preview away.
+* **Delete any look,** ready-made ones too, and put the ready-made ones back later.
+* **Save as new** keeps the look you opened and saves your changes as another one.
+* **See what each one does:** short moving examples of *Calmer*, *Livelier* and the other quick changes.
+* **What's on,** at the top of Play: what is playing now, and what comes next.
+
+### Better
+* Previews of looks and effects play for 12 seconds instead of one to three.
+* Paint opens the picture to paint on right away, says what to do, and shows the colours you used.
+* The lights in the picture tilt with the eave they are screwed to.
+* The More page is a short menu in groups, with your house at the top like every other page.
+* *What's on* puts *Tomorrow* over times that are tomorrow's, and lists no day twice.
+* Tags wrap on a computer instead of running off the screen.
+
+### Fixed
+* A ready-made look aimed at a part your house doesn't have said "0 bulbs", and that part could not be switched off.
+* Trying the weather froze the picture.
+* *Add a porch light* showed nothing to pick. Porch lights can now hang anywhere on a wall.
+* Tapping the selected day in the calendar did not play it again after a change.
+* Setting a password could lock you out.
+* On a wide screen the plain picture (without a 3D house) was cut off at the top.
+
+## December 24, 2026
+
+* First public version.
+* **Push to LIVE:** everything plays in the picture first, and the house changes only when you say so.
+* **Fade out before off,** over the last 5 to 60 minutes of the evening.
+* *Stop* and the end of the evening switch the light boxes off, instead of leaving them on black.
+* The lights no longer flash and go off after about a minute and a half.
+* On a phone the house shrinks as you scroll.

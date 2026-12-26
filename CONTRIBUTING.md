@@ -33,6 +33,7 @@ location, device ids and login secrets.
 * Keep changes backwards compatible with existing `govee_config.json` files: a new
   setting needs a default in `config.DEFAULTS`, and a changed default must not change an
   existing house (see `goveelights/legacy_defaults.py`).
+* A change people will notice gets a line in `CHANGELOG.md`, and in the README when it says how something works.
 * The web app is one file per page (`goveelights/web/*.html`), no build step.
 
 ## Presets
