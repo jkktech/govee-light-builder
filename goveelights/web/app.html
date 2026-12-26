@@ -1867,7 +1867,12 @@ const AXIS_WORDS = {strip: 'along the lights', run: 'each run', x: 'left → rig
 // looks made to go over another one (their dark parts are meant to show what's under them)
 const OVERLAYS = new Set(['glitter', 'twinkle', 'sparkle', 'comet', 'fizz', 'fireflies', 'sequins', 'snowfall', 'rain', 'lightning', 'shimmer', 'paint', 'scanner', 'bursts']);
 const SPARKLY = new Set(['glitter', 'twinkle', 'sparkle', 'sequins', 'fizz', 'fireflies', 'shimmer']);
-const tgtList = t => Array.isArray(t) ? t : [t || 'all'];
+/* The parts a layer plays on. A name from another house gives the parts that stand in for it here, as Layout.layer_indices does. */
+function tgtList(t){
+  const a = Array.isArray(t) ? t : [t || 'all'], si = LAYOUT?.stand_in || {};
+  if (a.includes('all') || !a.some(n => si[n])) return a;
+  const out = [...new Set(a.flatMap(n => si[n] || [n]))]; return out.length ? out : si['*'];
+}
 /* "Peak (+ Tip)": a run that another continues says so. */
 function tgtName(n){ if (!n || n === 'all') return 'Everywhere'; const ex = (LAYOUT.extends || {})[n]; return ex && ex.length ? `${n} (+ ${ex.join(', ')})` : n }
 function tgtIdx(n){ if (!n || n === 'all') return LAYOUT.pixels.map((_, i) => i); return (LAYOUT.target_idx || {})[n] || LAYOUT.zones[n] || LAYOUT.runs_idx[n] || [] }
@@ -2106,7 +2111,7 @@ function wherePanel(L, card){
 /* The list (more than one part at a time is fine here). */
 function whereChips(L, box){
   const tg = tgtList(L.target);
-  ['all', ...LAYOUT.targets].forEach(n => { const on = tg.includes(n); const b = h(`<button class="chip ${on?'on':''}" aria-pressed="${on}">${esc(tgtName(n))}</button>`);
+  [...new Set(['all', ...LAYOUT.targets, ...tg])].forEach(n => { const on = tg.includes(n); const b = h(`<button class="chip ${on?'on':''}" aria-pressed="${on}">${esc(tgtName(n))}</button>`);
     b.onclick = () => { let cur = [...tgtList(L.target)];
       if (n==='all') cur = ['all']; else { cur = cur.filter(x => x!=='all'); cur = cur.includes(n) ? cur.filter(x=>x!==n) : [...cur, n]; if (!cur.length) cur = ['all'] }
       setTarget(L, cur.length===1 ? cur[0] : cur) };
@@ -4632,7 +4637,7 @@ function csBulbNote(hx){
   return {warn: false, t: 'Bright and clean on the bulbs.'} }
 
 /* Where a layer plays, in words: 'the whole house', 'the Peak', 'the Eaves and the Tip'. */
-function csWhere(t){ const a = (Array.isArray(t) ? t : [t || 'all']).map(x => String(x));
+function csWhere(t){ const a = tgtList(t).map(String);
   if (!a.length || a.includes('all')) return 'the whole house';
   const n = a.map(x => 'the ' + x); return n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0] }
 const csPalOf = (L, li) => L.palette && PALS[L.palette] && PALS[L.palette].length && !(L.blend === 'mask' && li) ? L.palette : '';

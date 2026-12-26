@@ -340,7 +340,7 @@ class GzipAndETag(unittest.TestCase):
     def test_json_replies(self):
         s, h, b = self.req("/api/layout", {"Accept-Encoding": "gzip"})
         self.assertEqual((s, h["content-encoding"]), (200, "gzip"))
-        self.assertEqual(json.loads(gzip.decompress(b)), self.layout)
+        self.assertEqual(json.loads(gzip.decompress(b)), {**self.layout, "stand_in": {}})
         s, _, b = self.req("/api/layout", {"If-None-Match": h["etag"]})
         self.assertEqual((s, b), (304, b""))
         self.layout["bounds"] = [0, 0, 401, 1]                          # the layout changed: a new reply

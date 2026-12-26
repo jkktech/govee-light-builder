@@ -501,7 +501,7 @@ def make_handler(ctl: Controller, on_quit, auth: Auth):
                 if path == "/api/status":
                     return self._json(ctl.status())
                 if path == "/api/layout":
-                    return self._json(ctl.layout_info(), revalidate=True)
+                    return self._json({**ctl.layout_info(), "stand_in": tonight.missing_targets(ctl)["stand_in"]}, revalidate=True)
                 if path == "/api/fourth":             # More -> Fourth run (never the API key itself)
                     return self._json(ctl.fourth_state())
                 if path == "/api/colours":            # Match the runs -> Colours look wrong?

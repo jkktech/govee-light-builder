@@ -745,13 +745,14 @@ def missing_targets(ctl) -> dict:
     have, and where each such target plays instead (GET /api/targets)."""
     layout = getattr(getattr(ctl, "engine", None), "layout", None)
     if not layout or not layout.n:
-        return {"presets": [], "targets": {}, "aliases": {}, "names": []}
+        return {"presets": [], "targets": {}, "stand_in": {}, "aliases": {}, "names": []}
     plist = ctl.presets.list()
     names = {p["id"]: p.get("name", p["id"]) for p in plist}
     dark = _dark_targets(ctl, layout, plist)
     miss = sorted({t for ts in dark.values() for t in ts})
     return {"presets": [{"id": pid, "name": names.get(pid, pid), "targets": ts} for pid, ts in sorted(dark.items())],
             "targets": {t: layout.plays_on(t) for t in miss},
+            "stand_in": {**{t: layout.substitute(t) for t in miss}, "*": layout.fallback()},      # the same, as names: the editor shows these
             "aliases": dict(getattr(layout, "aliases", {}) or {}),
             "names": layout.target_names()}
 

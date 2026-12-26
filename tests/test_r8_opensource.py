@@ -291,6 +291,7 @@ class TargetsWorkAnywhere(unittest.TestCase):
         self.assertEqual(out["targets"]["Porch"], "the whole house")
         self.assertIn("Gable", out["names"])
         json.dumps(out)
+        self.assertEqual((out["stand_in"]["Whole front gable"], out["stand_in"]["Porch"], out["stand_in"]["*"]), (["Gable"], [], ["all"]))
         ctl.engine.layout = house()
         self.assertEqual(tonight.missing_targets(ctl)["presets"], [])
 
