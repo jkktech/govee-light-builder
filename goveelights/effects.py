@@ -13,6 +13,7 @@ Positional effects take `axis`:
   run   - along each run separately, in bulbs
   x     - left/right across the unrolled house, in bulb-spacing units
   y     - bottom to top (fills / rising effects on the peak), same units
+and each of them the other way round with a minus after it ("x-" is right to left)
 """
 from __future__ import annotations
 
@@ -197,11 +198,14 @@ def frame_effect(name: str, label: str, params: list[Param], description: str = 
 
 
 # ------------------------------------------------------------ helpers
-AXES = ["strip", "run", "x", "y"]
+AXES = ["strip", "strip-", "run", "run-", "x", "x-", "y", "y-"]
 
 
 def coord(p: Pixel, axis: str) -> tuple[float, float]:
     """Position along an axis and that axis' span, in bulb units."""
+    if axis[-1] == "-":
+        s, span = coord(p, axis[:-1])
+        return span - 1.0 - s, span
     if axis == "run":
         return float(p.ri), float(p.rn)
     if axis == "x":
@@ -456,14 +460,14 @@ FIRE = [hex_to_rgb(c) for c in ("#000000", "#3a0000", "#a01000", "#ff4000", "#ff
 def fire(t, p, P):
     s, _ = coord(p, P["axis"])
     sc = P["scale"]
-    if P["axis"] == "y":
-        # flames move upward: sample noise along x, scroll the y lookup with time
-        n = fbm2(p.sx / sc, (p.sy - P["speed"] * 4 * t) / sc, 3, P["seed"])
+    if P["axis"] in ("y", "y-"):
+        # flames move upward (down with y-): sample noise along x, scroll the y lookup with time
+        n = fbm2(p.sx / sc, (s - P["speed"] * 4 * t) / sc, 3, P["seed"])
     else:
         n = fbm2(s / sc, t * P["speed"], 3, P["seed"])
     heat = clamp((n - 0.25) * 1.8 * P["intensity"])
     if P["rise"] > 0:
-        heat *= clamp(1.0 - p.rny * P["rise"] * 1.2)
+        heat *= clamp(1.0 - (1 - p.rny if P["axis"] == "y-" else p.rny) * P["rise"] * 1.2)
     return palette([BLACK, *P["colors"]], heat, cyclic=False)
 
 

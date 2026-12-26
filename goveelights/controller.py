@@ -2104,7 +2104,8 @@ class Controller:
             u = sm.pop("undo", None) if isinstance(sm, dict) else None
             if isinstance(u, dict):
                 if isinstance(u.get("zones"), list):            # (an undo saved before zone_moves)
-                    self.cfg.data["zones"] = u["zones"]
+                    mine = [z for z in self.cfg.data.get("zones") or [] if isinstance(z, dict) and z.get("mine")]
+                    self.cfg.data["zones"] = [z for z in u["zones"] if not (isinstance(z, dict) and z.get("mine"))] + mine
                 for mv in u.get("zone_moves") or []:            # only the edges the map moved, if still there
                     z = next((z for z in self.cfg.data.get("zones") or []
                               if isinstance(z, dict) and z.get("name") == mv.get("zone")), None)
@@ -2320,6 +2321,35 @@ class Controller:
         self.bulbcheck.stop("house applied")
         self.build_engine()
         return self.house_view()
+
+    def part_save(self, name, bulbs, old=None) -> str:
+        """A part of the house made by hand: the bulbs somebody picked, under a name of their own. `old` is the
+        part being changed; bulbs [] deletes it. Kept as the box's own bulb numbers, like every zone."""
+        L = self.engine.layout
+        name = " ".join("".join(c for c in str(name or "") if c.isprintable()).split())[:30].strip()
+        with self.cfg.lock:
+            zs = [z for z in self.cfg.data.get("zones") or [] if not (isinstance(z, dict) and z.get("mine") and z.get("name") == old)]
+            if old and len(zs) == len(self.cfg.data.get("zones") or []):
+                raise ValueError("that part isn't one you made")
+            if not isinstance(bulbs, list) or not all(type(i) is int and 0 <= i < L.n for i in bulbs) or not (bulbs or old):
+                raise ValueError("pick at least one bulb")
+            if bulbs:
+                taken = {n.lower() for n in [r.name for r in L.runs] + [str(z.get("name")) for z in zs if isinstance(z, dict)]}
+                if not name:
+                    raise ValueError("give it a name")
+                if name.lower() in taken | {"all", "everywhere", "*"}:
+                    raise ValueError(f"there is already a part called {name}")
+                px = [L.pixels[i] for i in sorted(set(bulbs))]
+                zs.append({"name": name, "mine": True, "parts": [{"run": p.mac, "from": p.local, "to": p.local} for p in px]})
+                al = self.cfg.data.get("target_aliases")
+                al = {k: v for k, v in al.items() if k != name} if isinstance(al, dict) else {}
+                if old and old != name:
+                    al[old] = name                   # looks saved with the old name follow it
+                self.cfg.data["target_aliases"] = al
+            self.cfg.data["zones"] = zs
+            self.cfg.save()
+        self.build_engine()
+        return name
 
     # ------------------------------------------------- the fourth run (add a run)
     def fourth_state(self) -> dict:
@@ -2939,6 +2969,7 @@ class Controller:
     def layout_info(self) -> dict:
         L = self.engine.layout
         return {"runs": [r.name for r in L.runs], "targets": L.target_names(), "zones": L.zones,
+                "mine": [z["name"] for z in L.zone_specs if z.get("mine") and z.get("name") in L.zones],       # made by hand
                 "runs_idx": {r.name: [p.i for p in r.pixels] for r in L.runs},
                 # the bulbs the engine really lights for each target (the Peak's include the
                 # Tip that continues it), so the Create screen highlights exactly those

@@ -238,6 +238,26 @@ class App(unittest.TestCase):
         self.assertEqual((ctl.cfg.devices[mac].get("geometry"), ctl.cfg.data.get("zones")), before)
 
 
+    def test_a_part_of_your_own(self):
+        ctl = T.Rig(self, datetime(2026, 12, 10, 19, 0).astimezone()).ctl
+        run = ctl.engine.layout.runs[0]
+        lit = lambda t: ctl.engine.layout.layer_indices(t)                               # noqa: E731
+        self.assertEqual(ctl.part_save("  Left   side ", [5, 2, 2, 9]), "Left side")
+        self.assertEqual((lit("Left side"), ctl.layout_info()["mine"]), ([2, 5, 9], ["Left side"]))
+        for name, bulbs, old in (("left side", [1], None), (run.name, [1], None), ("All", [1], None), ("", [1], None), ("X", [], None),
+                                 ("X", [10 ** 6], None), ("X", ["1"], None), ("X", [1], run.name)):
+            with self.assertRaises(ValueError):
+                ctl.part_save(name, bulbs, old)
+        ctl.house_lights(run.mac, LIGHTS)
+        ctl.house_apply()
+        ctl.part_save("Door", [3], "Left side")                          # renamed after the house was saved
+        self.assertEqual((lit("Door"), lit("Left side")), ([3], [3]))    # an old look follows the new name
+        ctl.map_undo()                                                   # and undoing the house keeps it
+        self.assertEqual(lit("Door"), [3])
+        ctl.part_save("", [], "Door")
+        self.assertEqual(ctl.layout_info()["mine"], [])
+
+
 class Celebrations(unittest.TestCase):
     def test_bursts_start_at_the_peak_and_the_count_ends_there(self):
         _, L = built()

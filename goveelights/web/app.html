@@ -338,6 +338,8 @@ h2 .sp{flex:1}
 .pvbar{position:sticky;bottom:-16px;z-index:2;background:var(--p2);border:1px solid var(--blue);border-radius:14px;padding:10px 12px;margin:10px 0 0;box-shadow:0 -10px 24px #000a}
 .pvbar b{font-size:15px}.pvbar p{margin:3px 0 8px;font-size:12.5px;color:var(--dim);max-height:5.4em;overflow:auto}
 .pvbar .row button{min-height:44px;flex:1}
+.lgrip{flex:none;width:30px;margin-right:-4px;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:18px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.sorting .lchip:not(.drag){transition:transform .15s}.lchip.drag{position:relative;z-index:2;opacity:.92;cursor:grabbing}
 .lchips{margin:0 -14px 8px;padding-left:14px;padding-right:14px}
 #startPane .lchips{margin:0 -12px 8px;padding-left:12px;padding-right:12px}   /* main's 12 px, not the sheet's 14 */
 .lchips .chip,#filters .chip{min-height:44px;min-width:48px}
@@ -680,7 +682,7 @@ body.hvon{overflow:hidden}
       <div class="edrow2"><button onclick="openSheet('Open another look', loadPicker())">Open a look…</button><button onclick="newScene()">Start over</button><button class="qsur" onclick="surpriseSheet()">Surprise me</button><button onclick="shareSheet()">Share this look</button></div>
       <div class="card">
         <h2 id="layersH">Effects in this look</h2>
-        <p class="help" id="layersTip" style="margin-top:0">The one at the top goes over the ones below it. Tap one to change it.</p>
+        <p class="help" id="layersTip" style="margin-top:0">The one at the top goes over the ones below it. Tap one to change it, or drag it to move it.</p>
         <div id="layerList" role="list" aria-labelledby="layersH"></div>
         <button class="wide1" onclick="addLayer()">+ Add another effect</button>
       </div>
@@ -1865,7 +1867,8 @@ const BLEND_WORDS = {
 };
 const blendName = m => (BLEND_WORDS[m || 'normal'] || [m])[0];
 const SHAPE_WORDS = {sine: 'Gentle wave', triangle: 'Rise and fall', saw: 'Ramp', square: 'Pulse', random: 'Flicker', step: 'Steps'};
-const AXIS_WORDS = {strip: 'along the lights', run: 'each run', x: 'left → right', y: 'bottom → top'};
+const AXIS_WORDS = {strip: 'along the lights', 'strip-': 'along, backwards', run: 'each run', 'run-': 'each run, backwards', x: 'left → right', 'x-': 'right → left', y: 'bottom → top', 'y-': 'top → bottom'};
+const axisFlip = a => a.endsWith('-') ? a.slice(0, -1) : a + '-';
 // looks made to go over another one (their dark parts are meant to show what's under them)
 const OVERLAYS = new Set(['glitter', 'twinkle', 'sparkle', 'comet', 'fizz', 'fireflies', 'sequins', 'snowfall', 'rain', 'lightning', 'shimmer', 'paint', 'scanner', 'bursts']);
 const SPARKLY = new Set(['glitter', 'twinkle', 'sparkle', 'sequins', 'fizz', 'fireflies', 'shimmer']);
@@ -1904,15 +1907,31 @@ function renderLayers(){
   const n = draft.layers.length; $('layersTip').hidden = n < 2; $('edWho').innerHTML = n < 2 || !draft.layers[sel] ? '' : `Changing <b>${esc(fxName(draft.layers[sel]))}</b>`;
   [...draft.layers.keys()].reverse().forEach(i => {   // top of list = top layer
     const L = draft.layers[i], g = EFX[L.effect], on = L.enabled !== false, nm = g?.label || L.effect;
-    const el = h(`<div class="lchip ${i===sel?'sel':''} ${on?'':'off'}" role="listitem">
+    const el = h(`<div class="lchip ${i===sel?'sel':''} ${on?'':'off'}" role="listitem">${n > 1 ? '<span class="lgrip" aria-hidden="true">⠿</span>' : ''}
       <button class="lmain" aria-pressed="${i===sel}" aria-label="${esc(`Layer ${i+1} of ${n}: ${nm}, ${tgtSummary(L.target)}${on ? '' : ', off'}`)}"><i class="sw" style="background:${swatch(L)}"></i><span class="lname"><b>${esc(nm)}</b><span>${esc(layerSummary(L))}</span></span></button>
       <button class="lsw ${on?'on':''}" role="switch" aria-checked="${on}" aria-label="${esc(nm)} on"><i></i></button>
       <button class="lmore" aria-label="${esc('More for ' + nm + ': move, copy, delete')}">⋯</button></div>`);
     el.querySelector('.lmain').onclick = () => { if (sel === i) return; sel = i; renderEditor() };
     el.querySelector('.lsw').onclick = () => { L.enabled = !on; changed() };
     el.querySelector('.lmore').onclick = () => layerMenu(i);
+    if (n > 1) dragRow(el, box, (a, b) => { const [x] = draft.layers.splice(n-1-a, 1); draft.layers.splice(n-1-b, 0, x); sel = n-1-b; changed(true) });
     box.appendChild(el);
   });
+}
+/* Drag a row up or down its list: by the dots, or with a mouse anywhere on the row. done(from, to) counts from the top. */
+function dragRow(el, box, done){
+  let y0, a, b, tops, moved = false;
+  const show = dy => [...box.children].forEach((r, k) => r.style.transform = k === a ? `translateY(${dy}px)` : k > a && k <= b ? `translateY(${tops[a] - tops[a+1]}px)` : k < a && k >= b ? `translateY(${tops[a] - tops[a-1]}px)` : '');
+  el.addEventListener('pointerdown', e => { moved = false; if (e.button || !(e.target.closest('.lgrip') || e.pointerType === 'mouse' && e.target.closest('.lmain'))) return;
+    const rows = [...box.children]; y0 = e.clientY; a = b = rows.indexOf(el); tops = rows.map(r => r.offsetTop);
+    document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', stop) });
+  const move = e => { const dy = e.clientY - y0; if (!moved && Math.abs(dy) < 6) return;
+    if (!moved){ moved = true; box.classList.add('sorting'); el.classList.add('drag') }
+    const at = tops[a] + dy; b = tops.reduce((m, t, k) => Math.abs(t - at) < Math.abs(tops[m] - at) ? k : m, 0); show(dy) };
+  const end = drop => { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', stop); if (!moved) return; box.classList.remove('sorting'); el.classList.remove('drag');
+    if (drop && a !== b) done(a, b); else { b = a; show(0) } };
+  const up = () => end(true), stop = () => end(false);
+  el.addEventListener('click', e => { if (moved){ e.stopPropagation(); e.preventDefault(); moved = false } }, true);
 }
 function layerMenu(i){
   const ls = draft.layers, L = ls[i];
@@ -2124,6 +2143,36 @@ function whereChips(L, box){
       if (n==='all') cur = ['all']; else { cur = cur.filter(x => x!=='all'); cur = cur.includes(n) ? cur.filter(x=>x!==n) : [...cur, n]; if (!cur.length) cur = ['all'] }
       setTarget(L, cur.length===1 ? cur[0] : cur) };
     b.addEventListener('pointerenter', () => highlight(n)); box.appendChild(b) });
+  tg.filter(n => LAYOUT.mine?.includes(n)).forEach(n => { const b = h(`<button class="chip">✎ Change ${esc(n)}</button>`); b.onclick = () => groupOpen(n); box.appendChild(b) });
+  const add = h('<button class="chip">＋ Make your own part</button>'); add.onclick = () => groupOpen(); box.appendChild(add);
+}
+/* A part of your own: pick bulbs on the big picture, name it, and it joins the list. old: the one being changed. */
+let GR = null;
+function groupOpen(old){ GR = {old, name: old || '', set: new Set(old ? tgtIdx(old) : []), last: -1}; hvOpen('group') }
+function groupSay(){ const n = GR.set.size; $('grN').textContent = `${n} bulb${n === 1 ? '' : 's'} picked`; $('grSave').disabled = !n || !GR.name.trim(); hvDraw() }
+/* The first bulb a finger touches sets what the drag does: pick, or unpick. */
+function groupAt(e, first){ const i = nearBulb(HV.g, e, $('hvc')); if (first) GR.last = -1; if (i < 0 || i === GR.last) return;
+  if (GR.last < 0) GR.add = !GR.set.has(i); GR.last = i; GR.set[GR.add ? 'add' : 'delete'](i); groupSay() }
+function groupPanel(box){
+  const el = h(`<div><p class="help" style="margin-top:0">Tap the bulbs you want, or drag along them. Tap one again to take it out.</p>
+    <p class="edwhere" id="grN" aria-live="polite"></p>
+    <label class="grp" for="grName">Name</label><input type="text" id="grName" maxlength="30" autocomplete="off" placeholder="Like: Left of the door" value="${esc(GR.name)}">
+    <div class="edrow2" style="margin-top:10px"><button id="grCancel">Cancel</button><button class="pri" id="grSave">Save</button></div>
+    ${GR.old ? '<button class="wide1 bad" id="grDel" style="margin-top:8px">Delete this part</button>' : ''}
+    <div class="grp">Add or take out a whole part</div><div class="tgt" id="grParts"></div><button class="sm" id="grClear" style="margin-top:8px">Start over</button></div>`);
+  box.appendChild(el);
+  $('grName').oninput = e => { GR.name = e.target.value; groupSay() };
+  $('grCancel').onclick = hvClose; $('grClear').onclick = () => { GR.set.clear(); groupSay() };
+  LAYOUT.targets.filter(n => n !== GR.old).forEach(n => { const b = h(`<button class="chip">${esc(tgtName(n))}</button>`);
+    b.onclick = () => { const ix = tgtIdx(n), all = ix.every(i => GR.set.has(i)); ix.forEach(i => GR.set[all ? 'delete' : 'add'](i)); groupSay() }; $('grParts').appendChild(b) });
+  const save = async bulbs => { const old = GR.old, r = await post('part', {name: GR.name, bulbs, old}); if (!r) return;
+    LAYOUT = await get('layout');
+    draft.layers.forEach(L => { const t = tgtList(L.target); if (old && t.includes(old)){ const k = t.map(x => x === old ? (bulbs.length ? r.name : '') : x).filter(Boolean); L.target = k.length > 1 ? k : k[0] || 'all' } });
+    if (bulbs.length && !old) draft.layers[sel].target = r.name;
+    hvClose(); changed(true); reloadLayout(); toast(bulbs.length ? `${r.name} saved. It is in the list with the other parts` : `${old} deleted`) };
+  $('grSave').onclick = () => save([...GR.set]);
+  if (GR.old) $('grDel').onclick = () => { if (confirm(`Delete ${GR.old}? Other looks that use it will play somewhere else, often the whole house.`)) save([]) };
+  groupSay();
 }
 /* The parts of the house that hold bulb i, smallest first, then the whole house; a tap on a
    part already chosen moves on to the next bigger one. */
@@ -2316,8 +2365,9 @@ function paramRow(obj, p, owner){
   } else if (p.kind === 'choice'){
     const tg = h('<div class="tgt" style="margin-top:4px" role="group"></div>'); tg.setAttribute('aria-label', p.label);
     const words = p.name === 'axis' || p.options.every(o => o in AXIS_WORDS) ? AXIS_WORDS : {};
-    p.options.forEach(o => { const on = o===val(obj,p), b = h(`<button class="chip ${on?'on':''}" aria-pressed="${on}">${esc(words[o] || o)}</button>`);
-      b.onclick = () => { set(o); tg.querySelectorAll('.chip').forEach(x => { x.classList.toggle('on', x===b); x.setAttribute('aria-pressed', x===b) }) }; tg.appendChild(b) });
+    const back = p.options.includes('x-') && obj.params.speed < 0, now = back ? axisFlip(val(obj,p)) : val(obj,p);      // a negative speed runs the other way: show the way it really goes
+    p.options.forEach(o => { const on = o===now, b = h(`<button class="chip ${on?'on':''}" aria-pressed="${on}">${esc(words[o] || o)}</button>`);
+      b.onclick = () => { if (back && obj.params.speed < 0) obj.params.speed *= -1; set(o); if (back) return renderEditor(); tg.querySelectorAll('.chip').forEach(x => { x.classList.toggle('on', x===b); x.setAttribute('aria-pressed', x===b) }) }; tg.appendChild(b) });
     el.appendChild(tg);
   } else if (p.kind === 'bool'){
     const lb = h('<label class="top hck"></label>'); while (top.firstChild) lb.appendChild(top.firstChild); top.replaceWith(lb);
@@ -3033,7 +3083,7 @@ function hvBuild(){
   c.addEventListener('pointerdown', e => { try { c.setPointerCapture(e.pointerId) } catch (er) {}
     HV.ptrs.set(e.pointerId, [e.clientX, e.clientY, e.clientX, e.clientY, false]);
     if (HV.ptrs.size === 2){ HV.ptrs.forEach(p => p[4] = true); const [mx, my, d] = mid(); HV.pinch = {d, z: HV.z, mx, my}; return }
-    if (HV.ptrs.size === 1 && HV.mode === 'paint') paintAt(e) });
+    if (HV.ptrs.size === 1 && HV.mode === 'paint') paintAt(e); if (HV.ptrs.size === 1 && HV.mode === 'group') groupAt(e, true) });
   c.addEventListener('pointermove', e => { const p = HV.ptrs.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY;
     if (HV.ptrs.size === 2 && HV.pinch){ const [mx, my, d] = mid();
       HV.z = Math.max(1, Math.min(8, HV.pinch.z * d / Math.max(1, HV.pinch.d)));
@@ -3041,6 +3091,7 @@ function hvBuild(){
       HV.pinch.mx = mx; HV.pinch.my = my; hvFit(); return }
     if (p[4]) return;
     if (HV.mode === 'paint') return paintAt(e);
+    if (HV.mode === 'group') return groupAt(e);
     if (HV.z > 1 && HV.g){ HV.cx -= dx / HV.g.s; HV.cy += dy / (HV.g.s * 2.2); hvFit() } });
   const up = e => { const p = HV.ptrs.get(e.pointerId); HV.ptrs.delete(e.pointerId); if (HV.ptrs.size < 2) HV.pinch = null;
     if (p && !p[4] && HV.mode === 'pick' && Math.hypot(e.clientX - p[2], e.clientY - p[3]) < 12 && draft){ const i = nearBulb(HV.g, e, c); if (i >= 0){ const L = draft.layers[sel]; setTarget(L, nextTarget(L, i)) } } };
@@ -3056,10 +3107,11 @@ function hvOpen(mode){
 function hvClose(){
   if (painting){ painting = false; headerMini() }
   if (HV.solo){ HV.solo = false; push() }
+  if (HV.mode === 'group') HV.mode = 'pick';
   HV.open = false; $('hv')?.classList.remove('on'); document.body.classList.remove('hvon'); renderEditor();
 }
 function hvMode(m){
-  HV.mode = m; painting = m === 'paint'; headerMini();
+  HV.mode = m; painting = m === 'paint'; headerMini(); $('hvMode').style.display = m === 'group' ? 'none' : '';
   if (painting && paintFound()) sel = draft.layers.indexOf(paintFound())   // the Paint layer is made on the first stroke
   document.querySelectorAll('#hvMode button').forEach(b => { const on = b.dataset.v === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) });
   hvRender();
@@ -3086,12 +3138,13 @@ function hvStageSize(){ const st = $('hvStage'); if (!st) return;
   st.style.height = Math.round(Math.max(190, Math.min(innerHeight*.36, houseH*1.5))) + 'px' }
 function hvFit(){ const c = $('hvc'); if (!c || !HV.open) return; hvStageSize(); HV.g = fitHouse(c, 0, HV); hvDraw() }
 function hvDraw(){ const c = $('hvc'); if (!c || !HV.g || !draft) return; const L = draft.layers[sel];
+  if (HV.mode === 'group') return paintHouse(c, HV.g, '', GR.set);
   paintHouse(c, HV.g, lastHex, HV.mode === 'pick' && L && !tgtList(L.target).includes('all') ? layerSet(L) : null) }
 function hvRender(){
   if (!HV.open || !draft) return;
   const bar = $('hvBar'); bar.innerHTML = '';
   const zb = h(`<button class="hvz">${HV.z > 1.05 ? '⤢ Whole house' : '🔍 Zoom on the Peak'}</button>`); zb.onclick = () => { hvZoom(HV.z <= 1.05); hvRender() }; bar.appendChild(zb);
-  [...draft.layers.keys()].reverse().forEach(i => { const L = draft.layers[i], on = i === sel;
+  if (HV.mode !== 'group') [...draft.layers.keys()].reverse().forEach(i => { const L = draft.layers[i], on = i === sel;
     const b = h(`<button class="chip ${on?'on':''}" aria-pressed="${on}">${esc(fxName(L))}</button>`);
     b.setAttribute('aria-label', `${fxName(L)} layer. Tap to pick it, hold to see it alone`);
     let held = null, soloed = false;
@@ -3105,6 +3158,7 @@ function hvRender(){
   const box = $('hvSheet'); box.innerHTML = '';
   const L = draft.layers[sel];
   if (HV.mode === 'paint') renderPaint(box);
+  else if (HV.mode === 'group') groupPanel(box);
   else if (HV.mode === 'pick'){ box.appendChild(h(`<p class="edwhere" aria-live="polite">${esc(fxName(L))} plays <b>${esc(tgtSummary(L.target))}</b>. Tap the house to pick a part; tap it again for more.</p>`));
     const tg = h('<div class="tgt"></div>'); whereChips(L, tg); box.appendChild(tg) }
   else { const card = h('<div></div>'); howPanel(L, card); box.appendChild(card) }

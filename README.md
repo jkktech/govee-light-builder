@@ -268,7 +268,14 @@ plays on a stand-in, and Create shows you which part that is. The app tries thes
 ## Making your own look
 
 Create opens the look that is playing, and **Open a look…** picks another. A look is a stack of effects, where the top one
-goes over the ones below. Each effect has tabs for what it is, its colours, where it plays, its settings and its timing.
+goes over the ones below; drag them to change the order. Each effect has tabs for what it is, its colours, where it plays, its settings and its timing.
+
+Under Where, tap the drawing or choose from the list: the whole house, or a part such as the peak lights or the garage.
+**Make your own part** lets you tap or drag along any bulbs and give them a name, and it then sits in the list with the
+others. If you rename one, the looks that use it follow. Your parts belong to the bulbs, so check them if you later add or
+delete lights in My house.
+
+Effects that move can run along the lights, left to right or bottom to top, and the opposite way for each.
 
 Quick changes such as *Calmer*, *Livelier* and *More sparkle* change the whole look at once. **See what each one does**
 plays each of them next to yours.
