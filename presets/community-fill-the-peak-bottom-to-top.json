@@ -1,0 +1,26 @@
+{
+  "name": "Fill the peak, bottom to top",
+  "brightness": 1,
+  "layers": [
+    {
+      "effect": "wipe",
+      "params": {
+        "colors": [
+          "#ff0000",
+          "#00c000",
+          "#ffd8a0"
+        ],
+        "hold": 1.5,
+        "speed": 3,
+        "axis": "y"
+      },
+      "blend": "normal",
+      "opacity": 1,
+      "target": "all",
+      "enabled": true
+    }
+  ],
+  "tags": [
+    "Community"
+  ]
+}
