@@ -129,8 +129,8 @@ float seen(vec2 o,float b){return step(s.z-b,dot(texture2D(sh,s.xy+o/${SM}.),vec
 void main(){float on=(1.-smoothstep(rear,rear+7.,q.z))*smoothstep(-.2,1.5,q.y);if(on<.01)discard;vec3 n=normalize(w);if(dot(n,eye-q)<0.)n=-n;vec3 c=v*texture2D(x,t).rgb;if(under*n.y<-.2)c=vec3(.66,.61,.54);c*=c;   // a roof from below is boards, not shingles
 float d=max(dot(n,sun),0.),l=0.,b=.0012+.003*(1.-d);if(d>0.){for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)l+=seen(vec2(i,j)*1.6,b);l*=d/9.;}
 float a=.62+.38*n.y;vec3 g=vec3(0.);
-${K ? `for(int i=0;i<${K};i++){float k=float(i);if(k>=num)break;float u=(k+.5)/${K}.;vec3 z=texture2D(lamp,vec2(u,.25)).xyz-q;float r=dot(z,z);if(r>150.)continue;vec4 yy=texture2D(lamp,vec2(u,.75));vec3 y=yy.rgb;z/=sqrt(r+1e-4);
-float f=dot(n,z);if(yy.a>.5){g+=y*(max(f+.15,0.)*3.2/(.25+r*.45));continue;}g+=y*(step(-.02,f)*(f*.55+.45)*smoothstep(.70,.92,z.y)*2.6/(.45+r*.42)+step(-.02,f)*exp(-r*9.)*.8+max(f+.3,0.)*.045/(1.+r*.12));}` : ''}
+${K ? `for(int i=0;i<${K};i++){float k=float(i);if(k>=num)break;float u=(k+.5)/${K}.;vec3 z=texture2D(lamp,vec2(u,.17)).xyz-q;float r=dot(z,z);if(r>150.)continue;vec4 yy=texture2D(lamp,vec2(u,.5));vec3 y=yy.rgb;z/=sqrt(r+1e-4);
+float f=dot(n,z);if(yy.a>.5){g+=y*(max(f+.15,0.)*3.2/(.25+r*.45));continue;}g+=y*(step(-.02,f)*(f*.55+.45)*smoothstep(.70,.92,-dot(z,texture2D(lamp,vec2(u,.83)).xyz))*2.6/(.45+r*.42)+step(-.02,f)*exp(-r*9.)*.8+max(f+.3,0.)*.045/(1.+r*.12));}` : ''}
 float a0=.9;if(v.r>2.){gl_FragColor=vec4(sqrt(mix(vec3(dot(c,vec3(.33)))/9.*vec3(2.6,1.65,.85),c/9.*a0,day)),1.)*on;return;}
 vec3 e=c*mix(a*vec3(.085,.09,.105)+l*vec3(.21,.205,.20)+g,a*vec3(.62,.68,.78)+l*vec3(1.05,.95,.80),day);
 gl_FragColor=vec4(sqrt(e/(1.+e*.12)),1.)*on;}`);
@@ -185,15 +185,22 @@ function eaves(){
 /* The lights: a small round fitting each, the cable between them, and a lamp for the glow on the walls. */
 let spots = [];
 const same = (a, b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]) < .02;
+/* A light is screwed flat to its eave, so it shines square to that line; where lines meet, between them. */
+function aim(p){
+  const on = (H.edges || []).map(([a, b]) => { const u = sub(b, a), l = Math.hypot(...u) || 1, t = Math.max(0, Math.min(1, sub(p, a).reduce((s, v, i) => s + v*u[i], 0)/l/l)); return [dist(p, mix(a, b, t)), u.map(v => v/l)] });
+  const near = Math.min(...on.map(q => q[0])) + .02, v = [0, -1e-4, 0]; for (const [d, u] of on) if (d <= near){ v[0] += u[0]*u[1]; v[1] += u[1]*u[1] - 1; v[2] += u[2]*u[1] }
+  const l = Math.hypot(...v); return v.map(x => x/l) }
 function place(){
   dirty = true; if (!H) return; eaves();
   spots = H.runs.flatMap(r => r.lights.map((x, j) => ({m: r.mac, j, p: x.p, first: x.new || !j, lamp: r.lamp, inj: x.inj}))).concat(draft ? draft.lights.map((p, j) => ({m: '', j, p, first: !j})) : []);
+  for (const q of spots) q.aim = q.lamp ? [0, -1, 0] : aim(q.p);
   if (!gl) return; const v = [], quad = (ps, n, c) => { for (const k of [0, 1, 2, 0, 2, 3]) v.push(...ps[k], ...n, ...c, 0, 0) };
-  spots.forEach(({p, first, lamp}, s) => { if (lamp) return;
-    for (let i = 0; i < 8; i++){ const [a, b] = [i, i+1].map(j => [p[0] + Math.cos(j*.7854)*.085, p[2] + Math.sin(j*.7854)*.085]), m = i*.7854 + .39; quad([[a[0], p[1]+.02, a[1]], [b[0], p[1]+.02, b[1]], [b[0], p[1]+.10, b[1]], [a[0], p[1]+.10, a[1]]], [Math.cos(m), 0, Math.sin(m)], COL.puck) }
-    const q = !first && spots[s-1].p; if (q) quad([[q[0], q[1]+.085, q[2]], [p[0], p[1]+.085, p[2]], [p[0], p[1]+.105, p[2]], [q[0], q[1]+.105, q[2]]], [0, 0, -1], COL.cable) });
+  spots.forEach(({p, first, lamp, aim}, s) => { if (lamp) return;
+    const up = (q, h) => q.p.map((v, i) => v - q.aim[i]*h), l = Math.hypot(aim[0], aim[1]), X = [-aim[1]/l, aim[0]/l, 0], Z = cross(X, aim), turn = j => X.map((v, i) => v*Math.cos(j*.7854) + Z[i]*Math.sin(j*.7854)), rim = (j, h) => up({p, aim}, h).map((v, i) => v + turn(j)[i]*.085);
+    for (let i = 0; i < 8; i++) quad([rim(i, .02), rim(i+1, .02), rim(i+1, .10), rim(i, .10)], turn(i + .5), COL.puck);
+    const q = !first && spots[s-1]; if (q) quad([up(q, .085), up({p, aim}, .085), up({p, aim}, .105), up(q, .105)], [0, 0, -1], COL.cable) });
   B.nfit = v.length/11; gl.bindBuffer(gl.ARRAY_BUFFER, B.g); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
-  const size = Math.ceil(spots.length/(P.K || 1)) || 1; B.lamps = []; for (let i = 0; i < spots.length; i += size){ const q = spots.slice(i, i+size); B.lamps.push({i: q.map((_, k) => i+k), p: q[0].p, round: q[0].lamp}) }
+  const size = Math.ceil(spots.length/(P.K || 1)) || 1; B.lamps = []; for (let i = 0; i < spots.length; i += size){ const q = spots.slice(i, i+size); B.lamps.push({i: q.map((_, k) => i+k), p: q[0].p, aim: q[0].aim, round: q[0].lamp}) }
   nLights = spots.length; gl.bindBuffer(gl.ARRAY_BUFFER, B.lp); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(spots.flatMap(q => q.p)), gl.DYNAMIC_DRAW);
 }
 const at = (pr, n, b, size, stride, off) => { const l = gl.getAttribLocation(pr, n); if (l < 0) return; gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, stride, off) };
@@ -376,9 +383,9 @@ function draw(){
   // the house goes back as far as its lights do, then fades into the page; all of it shows while drawing
   const back = draft || fix ? (H.edges || []).flat().map(q => q[2]) : spots.length ? spots.map(q => q.p[2]) : (H.lines || []).flat().map(q => q[2]); const rear = back.length ? Math.max(...back) + 1.5 : 1e4; gl.uniform1f(U('rear'), rear);
   gl.uniform1f(U('day'), cam.day); for (const [n, v] of [['eye', mat.eye], ['sun', SUN]]) gl.uniform3fv(U(n), v);
-  if (P.K){ const d = new Float32Array(P.K*8);
-    B.lamps.forEach((q, j) => { d[(P.K+j)*4+3] = q.round ? 1 : 0; for (let k = 0; k < 3; k++){ d[j*4+k] = q.p[k]; for (const i of q.i) d[(P.K+j)*4+k] += cols[i*3+k]**2/q.i.length } });
-    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, B.lamp ||= gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, P.K, 2, 0, gl.RGBA, gl.FLOAT, d);
+  if (P.K){ const d = new Float32Array(P.K*12);
+    B.lamps.forEach((q, j) => { d[(P.K+j)*4+3] = q.round ? 1 : 0; for (let k = 0; k < 3; k++){ d[j*4+k] = q.p[k]; d[(P.K*2+j)*4+k] = q.aim[k]; for (const i of q.i) d[(P.K+j)*4+k] += cols[i*3+k]**2/q.i.length } });
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, B.lamp ||= gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, P.K, 3, 0, gl.RGBA, gl.FLOAT, d);
     for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     gl.uniform1i(U('lamp'), 2); gl.uniform1f(U('num'), B.lamps.length) }
   gl.uniform1i(U('x'), 0); gl.uniform1i(U('sh'), 1); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, B.sh); gl.activeTexture(gl.TEXTURE0);
