@@ -1067,7 +1067,7 @@ function tabTo(t, fromEditor){
 }
 document.querySelectorAll('#nav button').forEach(b => b.onclick = () => tabTo(b.dataset.t));
 let HOUSE3 = false;          // My house has its 3D house and lights saved: show it where the dots were
-function house3(t){ const on = HOUSE3 && t !== 'more', f = $('h3'); if (on && !f.src) f.src = '/house?view=1'; const hd = document.querySelector('header'); hd.classList.toggle('h3', on); hd.classList.toggle('ed', t === 'create'); headerMini();
+function house3(t){ const on = HOUSE3, f = $('h3'); if (on && !f.src) f.src = '/house?view=1'; const hd = document.querySelector('header'); hd.classList.toggle('h3', on); hd.classList.toggle('ed', t === 'create'); headerMini();
   if (t === 'create') document.documentElement.style.setProperty('--hdh', hd.offsetHeight + 'px') }
 function openSheet(title, body){ $('sheetTitle').textContent = title; const sb=$('sheetBody'); sb.innerHTML=''; if (typeof body === 'string') sb.innerHTML = body; else sb.appendChild(body); $('sheet').scrollTop=0; $('sheet').classList.add('on'); $('scrim').classList.add('on') }
 function closeSheet(){ $('sheet').classList.remove('on'); $('scrim').classList.remove('on'); if (typeof mini === 'object') mini.clear() }
@@ -1085,10 +1085,10 @@ function layoutPreview(){
   if (!LAYOUT || !LAYOUT.pixels.length) return;
   const dpr = devicePixelRatio||1, W = cv.clientWidth, [x0,y0,x1,y1] = LAYOUT.bounds, YEX = 2.2, pad = 9;
   // at least 110 px tall, so the house stays readable while you edit (Create never shrinks it)
-  const s = (W-2*pad)/Math.max(1,x1-x0), Hn = (y1-y0)*s*YEX + 2*pad, H = Math.max(110, Math.min(150, Hn));
+  const w = Math.max(1, x1-x0), s = Math.min((W-2*pad)/w, (150-2*pad)/Math.max(1, y1-y0)/YEX), Wn = w*s + 2*pad, Hn = (y1-y0)*s*YEX + 2*pad, H = Math.max(110, Math.min(150, Hn));
   cv.width = W*dpr; cv.height = H*dpr; cv.style.height = H+'px';
   const lift = Math.max(0, (H-Hn)/2);
-  geo = {dpr, H, W, r: Math.max(1.5, Math.min(4.2, s*.36)), pts: project(W, H, pad, YEX).pts.map(([x,y]) => [x, y-lift])};
+  geo = {dpr, H, W, r: Math.max(1.5, Math.min(4.2, s*.36)), pts: project(Wn, H, pad, YEX).pts.map(([x,y]) => [x + (W-Wn)/2, y-lift])};
   draw(lastHex);
 }
 function draw(hex){
@@ -2618,7 +2618,7 @@ const optsWithMissing = (items, cur) => (cur && !items.some(([v]) => v === cur) 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 /* More: a short menu in groups; each thing opens on a page of its own. [page, name, what it is for, state now] */
 const MORE = [
-  ['This app', [['updates', 'Updates', 'Get the newest version', () => (ST.version || '').split(' ')[0]], ['security', 'Security', 'The password, and who may use the app'],
+  ['This app', [['updates', 'Updates', 'Get the newest version', () => (ST.version || '').split(/[ ,]/)[0]], ['security', 'Security', 'The password, and who may use the app'],
     ['away', 'Use it away from home', 'Control the lights from anywhere'], ['app', 'App', 'Run the first setup again, or quit']]],
   ['Your lights', [['devices', 'Devices', 'Your light boxes, and a test page for each', () => { const r = ST.runs || []; return r.length ? plural(r.reduce((n, q) => n + q.count, 0), 'bulb') : '' }],
     ['add', 'Add a light box', 'A new Govee box, or one that stopped answering'], ['place', 'Place the lights', 'Tell the app where each bulb hangs'],
