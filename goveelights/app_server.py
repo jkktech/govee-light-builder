@@ -933,10 +933,10 @@ def make_handler(ctl: Controller, on_quit, auth: Auth):
                 if a == "share/send":
                     if not share.MAILBOX:
                         raise ValueError("this copy of the app has no mailbox: send it through GitHub")
-                    share.send(look, str(b.get("by") or ""))
+                    share.send(look, str(b.get("by") or "").strip() or share.nickname(ctl.cfg))
                     return {"ok": True}
                 return {"ok": True, "name": look["name"], "tags": look["tags"], "notes": notes, "url": share.issue_url(look),
-                        "mailbox": bool(share.MAILBOX)}
+                        "mailbox": bool(share.MAILBOX), "by": share.nickname(ctl.cfg)}
             if a == "preset/hide":                 # delete a ready-made look, or put it back ({"on": false})
                 ctl.presets.hide(b["id"], b.get("on", True) is not False)
                 return {"ok": True}

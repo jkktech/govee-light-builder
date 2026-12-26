@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import random
 import re
 import sys
 import unicodedata
@@ -33,6 +34,12 @@ REPO = "jkktech/govee-light-builder"
 MAILBOX = os.environ.get("GOVEE_MAILBOX", "https://lights.jkktechinc.com/")      # docs/MAILBOX.md; "": people share through GitHub
 TAG = "Community"
 MAX_JSON = 20000
+_FIRST = ("Amber Autumn Bold Brave Breezy Bright Calm Cheery Clever Copper Cosmic Cozy Crimson Dapper Dizzy Electric Evening Fancy "
+          "Festive Frosty Gentle Golden Happy Humble Indigo Jolly Lucky Lunar Mellow Merry Midnight Mighty Misty Neon Nimble Patient "
+          "Plucky Polar Quiet Rustic Silver Snowy Solar Speedy Starry Sunny Swift Twilight Velvet Winter").split()
+_SECOND = ("Acorn Badger Beacon Bear Bison Candle Cardinal Cedar Comet Coyote Cricket Eagle Ember Falcon Firefly Fox Gable Heron "
+           "Juniper Lantern Lark Lighthouse Lynx Maple Marmot Meadow Moose Moth Otter Owl Panda Pepper Pine Puffin Quail Rabbit "
+           "Raccoon Raven Robin Rooftop Sparrow Spruce Squirrel Star Tiger Turtle Walrus Willow Wolf Wren").split()
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 _BLOCK = re.compile(r"```json\s*(\{.*?\})\s*```", re.S)
 _PARTS = {z.lower() for z in ZONES.values()} | set(ROLES) | {"all"}      # names every house has
@@ -42,6 +49,15 @@ def _words(s, most: int) -> str:
     """Plain words: letters, digits and simple punctuation."""
     s = "".join(c for c in str(s) if unicodedata.category(c)[0] in "LN" or c in " -'&+,.!():")
     return re.sub(r"\s+", " ", s).strip()[:most].strip()
+
+
+def nickname(cfg) -> str:
+    """This install's name on the looks it shares: two words, picked once at random and kept in its settings.
+    Not made from the hardware: that could be traced back, and copies of one container would all be the same person."""
+    if not cfg.data.get("share_name"):
+        cfg.data["share_name"] = f"{random.choice(_FIRST)} {random.choice(_SECOND)}"
+        cfg.save()
+    return str(cfg.data["share_name"])
 
 
 def _part(name) -> bool:

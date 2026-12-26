@@ -5,6 +5,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import types
 import unittest
 import urllib.error
 from pathlib import Path
@@ -69,6 +70,14 @@ class Share(unittest.TestCase):
         self.assertEqual(share.look_in(body)["layers"][0]["target"], "all")          # and share.py reads it
         with mock.patch.object(share, "fetch_json", return_value=[{**r["first"], "number": 5, "user": {"login": "jkktech"}}]):
             self.assertEqual(share.waiting()[0]["by"], "Kim evil")
+
+    def test_nickname(self):
+        saved = []
+        cfg = types.SimpleNamespace(data={}, save=lambda: saved.append(1))
+        a = share.nickname(cfg)
+        self.assertRegex(a, r"^[A-Z][a-z]+ [A-Z][a-z]+$")
+        self.assertEqual((share.nickname(cfg), len(saved), share._words(a, 30)), (a, 1, a))       # picked once, kept, and sent whole
+        self.assertLessEqual(max(map(len, share._FIRST)) + max(map(len, share._SECOND)), 29)
 
     def test_sending(self):
         d, _ = share.clean(LOOK, {})
