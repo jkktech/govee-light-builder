@@ -268,7 +268,8 @@ function edgeAt(x, y, near, snap){
   tries.sort((a, b) => a[0] - b[0]); const ok = tries.find(q => !hidden(q[1].p)); return ok ? ok[1] : null;
 }
 /* The nearest place on any roof edge to a point of the house. */
-function onEdge(p){ let best = p, d = 1e9; for (const [a, b] of H.edges || []){ const u = sub(b, a), l = u[0]**2 + u[1]**2 + u[2]**2, t = Math.max(0, Math.min(1, ((p[0]-a[0])*u[0] + (p[1]-a[1])*u[1] + (p[2]-a[2])*u[2])/l)), q = mix(a, b, t); if (dist(p, q) < d){ d = dist(p, q); best = q } } return best }
+const onto = (p, [a, b]) => { const u = sub(b, a), l = u[0]**2 + u[1]**2 + u[2]**2 || 1; return mix(a, b, Math.max(0, Math.min(1, ((p[0]-a[0])*u[0] + (p[1]-a[1])*u[1] + (p[2]-a[2])*u[2])/l))) };
+function onEdge(p){ let best = p, d = 1e9; for (const e of H.edges || []){ const q = onto(p, e); if (dist(p, q) < d){ d = dist(p, q); best = q } } return best }
 /* The way along the roof edges from A to B, corner by corner; null when they are on different roofs. */
 function way(A, B){
   if (A.e === B.e) return [A.p, B.p]; const key = p => p.map(v => v.toFixed(2)).join(), go = {}, link = (p, q) => { (go[key(p)] ||= []).push(q); (go[key(q)] ||= []).push(p) };
@@ -303,6 +304,18 @@ function del(){ const L = copy(), [x] = L.splice(cur, 1); if (x.new && L[cur] &&
 function slide(d){                                   // toward the light before (-1) or after (+1)
   const L = copy(), x = L[cur], joined = d > 0 ? L[cur+1] && !L[cur+1].new : L[cur-1] && !x.new, o = joined ? L[cur+d] : (d > 0 ? !x.new && L[cur-1] : L[cur+1] && !L[cur+1].new && L[cur+1]); if (!o) return;
   const u = sub(o.p, x.p), l = Math.hypot(...u) || 1, k = (joined ? 1 : -1)*2/15/l; x.p = onEdge(x.p.map((v, i) => v + u[i]*k)).map(v => +v.toFixed(3)); change(L) }
+/* The lights along the same straight eave as light j, as [first, last]. A light at a corner or a peak is on two eaves: one for each. */
+function straight(j){
+  const L = list(), E = H.edges || [], out = [], dir = ([a, b]) => { const u = sub(b, a), l = Math.hypot(...u) || 1; return u.map(v => v/l) };
+  E.forEach((edge, e) => { if (dist(L[j].p, onto(L[j].p, edge)) > .2) return;
+    const g = [e]; for (const k of g) E.forEach((q, i) => { if (!g.includes(i) && q.some(c => E[k].some(o => same(c, o))) && Math.abs(dir(q).reduce((s, v, n) => s + v*dir(E[k])[n], 0)) > .995) g.push(i) });      // an eave broken in two is still one
+    const on = i => L[i] && g.some(k => dist(L[i].p, onto(L[i].p, E[k])) <= .2); let a = j, b = j;
+    while (!L[a].new && on(a-1)) a--; while (on(b+1) && !L[b+1].new) b++;
+    if (b - a > 1 && !out.some(q => q[0] === a && q[1] === b)) out.push([a, b]) });
+  return out }
+function even(){                                     // the same gap between all of them; the first and the last stay
+  const L = copy(), S = straight(cur); for (const [a, b] of S) for (let i = a+1; i < b; i++) L[i].p = onEdge(mix(L[a].p, L[b].p, (i-a)/(b-a))).map(v => +v.toFixed(3));
+  change(L); toast(S.map(([a, b]) => `Lights ${a+1} to ${b+1} are now ${+(dist(L[a].p, L[b].p)/(b-a)*15).toFixed(1)} inches apart`).join('. ')) }
 function choose(j){ cur = j; if (j < 0 && isLamp()) mac = strand(); $('say').textContent = say(); drawEdit(); isLamp() || shine(); dirty = true }
 
 /* Shine the chosen light on the real house. */
@@ -498,17 +511,18 @@ function drawEdit(){
       <button class="wide" id="lf">Flash it on the real house</button><button class="wide" id="zm">Zoom in on it</button><button class="wide del" id="lg">${icon(X.bin)}Take it out of the show</button><button class="wide main" id="ok">Done with this light</button>`;
     on('lf', async () => { const q = await post('run/blink', {mac}); if (q) toast(r.cloud ? 'It flashes in a few seconds' : 'It is flashing now') }); on('zm', () => zoomTo(x.p, 6)); on('lg', lampGone); on('ok', () => choose(-1)); return }
   if (x){
-    const a = (r.parts || [])[cur] || [], kind = a.includes('peak') ? 'peak' : a.includes('corner') ? 'corner' : 'none';
+    const S = straight(cur), a = (r.parts || [])[cur] || [], kind = a.includes('peak') ? 'peak' : a.includes('corner') ? 'corner' : 'none';
     el.innerHTML = `<div class="now"><button id="prev" aria-label="Light before">${icon(X.prev)}</button><div><b>Light ${cur+1}</b><span>of ${L.length}. Light 1 is next to the control box.</span></div><button id="next" aria-label="Light after">${icon(X.next)}</button></div>
       <div class="two"><button class="big" id="bef">${icon(X.plus)}Add before</button><button class="big" id="aft">${icon(X.plus)}Add after</button></div>
       <button class="wide big del" id="del">${icon(X.bin)}Delete this light</button>
       <div><h2>Move it</h2><p class="help">Drag it on the house, or slide it 2 inches at a time. Only this light moves.</p><div class="two" style="margin-top:8px"><button id="sl">${icon(X.prev)}Toward ${cur ? cur : 'start'}</button><button id="sr">Toward ${cur+2 <= L.length ? cur+2 : 'end'}${icon(X.next)}</button></div></div>
+      ${S.length ? `<div><button class="wide" id="even">Space this eave evenly</button><p class="help">Gives lights ${S.map(([a, b]) => `${a+1} to ${b+1}`).join(' and ')} the same gap. The first and last stay where they are, so put those in place first.</p></div>` : ''}
       <button class="wide" id="zm">Zoom in on it</button>
       <div><h2>This light is at</h2><div class="three" style="margin-top:8px">${[['peak', 'A peak'], ['corner', 'A corner'], ['none', 'Neither']].map(([k, t]) => `<button data-k="${k}" aria-pressed="${k === kind}">${t}</button>`).join('')}</div></div>
       <button class="wide" id="inj" aria-pressed="${!!x.inj}">${x.inj ? '✓ Power injector is here' : 'Mark a power injector here'}</button><p class="help">Just a visual note of where power is fed in. It doesn't change the lights.</p>
       ${showing ? '<p class="help">Your real lights show this one in white.</p>' : `<button class="wide" id="sh">${walking ? 'Stop shining it on the real house' : 'Shine it on the real house'}</button>`}<button class="wide main" id="ok">Done with this light</button>`;
     on('prev', () => choose((cur - 1 + L.length) % L.length)); on('next', () => choose((cur + 1) % L.length)); on('bef', () => add(false)); on('aft', () => add(true)); on('del', del);
-    on('sl', () => slide(-1)); on('sr', () => slide(1)); on('zm', () => zoomTo(x.p, 6)); on('sh', () => shine(!walking)); on('ok', () => { shine(false); choose(-1) });
+    on('sl', () => slide(-1)); on('sr', () => slide(1)); on('zm', () => zoomTo(x.p, 6)); on('sh', () => shine(!walking)); on('ok', () => { shine(false); choose(-1) }); on('even', even);
     on('inj', () => { const N = copy(); N[cur].inj = !N[cur].inj; change(N) });
     el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const N = copy(); N[cur].k = b.dataset.k; change(N) });
   } else {
