@@ -1133,7 +1133,7 @@ LOOKS = {
     "fizz": "Tiny bright bubbles rising up the zigzag like champagne, twinkling along the flat eaves.",
     "fireflies": "Soft warm points that glow up, drift a bulb or two, and fade away.",
     "off": "Nothing: a dark layer. Useful as a mask or to blank part of the house.",
-    "paint": "Exactly what you painted with your finger in paint mode.",
+    "paint": "You colour the bulbs yourself. Pick a colour, then tap or drag over the bulbs on a big picture of the house.",
     "countdown": "Big digits counting down on the zigzag while the eaves fill up, then a bright flash at zero.",
     "digits": "A number shown on the zigzag, gently pulsing (used for 'days to go').",
     "snowfall": "Single white snowflakes gliding down the zigzag row by row, and twinkling along the eaves as they pass.",

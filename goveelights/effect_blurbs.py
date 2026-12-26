@@ -89,7 +89,7 @@ BLURBS: dict[str, str] = {
     "call_response": "The roof calls with light, the porch answers.",
     # paint, countdown
     "countdown": "The lights fill up to the moment, then flash.",
-    "paint": "What you painted with your finger.",
+    "paint": "Colour the bulbs yourself, one by one.",
     # scenes
     "dusk": "The house glows like tonight's sky at sunset.",
     "starry_night": "A calm blue night with soft twinkling stars.",

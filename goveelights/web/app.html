@@ -1887,7 +1887,7 @@ const raw = (obj, p) => (obj.params[p.name] ?? p.default);          // a colour 
 const val = (obj, p) => { const v = raw(obj, p); return p.kind === 'color' ? hexOf(v) : p.kind === 'colors' ? v.map(hexOf) : v };
 function layerSummary(L){ const fx = (L.fx||[]).filter(u=>u.enabled!==false).map(u => FXD[u.type]?.label||u.type);
   return [tgtSummary(L.target), L.palette ? L.palette : '', fx.length ? '+ '+fx.join(', ') : '', Object.keys(L.mod||{}).length ? 'moves by itself' : ''].filter(Boolean).join(' · ') }
-function swatch(L){ const g = EFX[L.effect]; let cols = [];
+function swatch(L){ const g = EFX[L.effect]; let cols = L.effect === 'paint' ? [...new Set(Object.values(L.params?.pixels || {}))] : [];
   if (L.palette && PALS[L.palette]) cols = PALS[L.palette];
   else g.params.forEach(p => { if (p.kind==='colors') cols = cols.concat(val(L,p)); else if (p.kind==='color' && p.name!=='background') cols.push(val(L,p)) });
   if (L.effect==='rainbow') cols = PALS.Rainbow || ['#f00','#0f0','#00f'];
@@ -1976,10 +1976,16 @@ function whatPanel(L, card){
   card.appendChild(top);
   g.params.filter(p => p.kind === 'text').forEach(p => card.appendChild(paramRow(L, p)));
   if (g.about || g.description) card.appendChild(h(`<p class="help">${esc(g.about || g.description)}</p>`));
+  if (L.effect === 'paint') card.appendChild(paintBtn(L));
 }
+/* Paint is done on the big picture: the way there, and how much is painted. */
+function paintBtn(L){
+  const n = Object.keys(L.params.pixels || {}).length, el = h(`<div><p class="help">${n ? `${n} bulb${n > 1 ? 's' : ''} painted so far.` : 'Nothing is painted yet, so this effect is dark.'}</p><button class="wide1 pri">🖌 Paint the bulbs</button></div>`);
+  el.querySelector('button').onclick = togglePaint; return el }
 function colourPanel(L, card){
   const g = EFX[L.effect];
-  if (!g.params.some(isColour)) card.appendChild(h('<p class="help" style="margin-top:0">This effect picks its own colours.</p>'));
+  if (L.effect === 'paint') card.appendChild(paintBtn(L));
+  else if (!g.params.some(isColour)) card.appendChild(h('<p class="help" style="margin-top:0">This effect picks its own colours.</p>'));
   else {
     const own = g.params.filter(isColour), cur = own.flatMap(p => [].concat(val(L, p))).join();
     const team = !L.palette && !own.some(p => [].concat(raw(L, p)).some(isTeam)) && (PAL_TEAMS.find(t => { const c = teamCols(t); return own.some(p => p.kind === 'colors') ? c.join() === cur : c[0] === cur.split(',')[0] }) || {}).name;
@@ -2067,7 +2073,7 @@ function effectPicker(L){
     used = true; const n = pick;
     L.effect = orig.effect; L.params = orig.params; L.mod = orig.mod;
     closeSheet(); forgetPreview();
-    if (n !== orig.effect){ L.effect = n; L.params = {}; L.mod = {}; noteRecent(n); changed(true) }
+    if (n !== orig.effect){ L.effect = n; L.params = {}; L.mod = {}; noteRecent(n); changed(true); if (n === 'paint') togglePaint() }
   }
   function finish(){                       // the sheet closed or moved on: put the old effect back unless kept
     if (over) return; over = true; mo.disconnect(); if (sheetDoneHook === use) sheetDoneHook = null;
@@ -3054,7 +3060,7 @@ function hvClose(){
 }
 function hvMode(m){
   HV.mode = m; painting = m === 'paint'; headerMini();
-  if (painting){ const i = draft.layers.findIndex(L => L.effect === 'paint'); if (i >= 0) sel = i }   // the Paint layer is made on the first stroke
+  if (painting && paintFound()) sel = draft.layers.indexOf(paintFound())   // the Paint layer is made on the first stroke
   document.querySelectorAll('#hvMode button').forEach(b => { const on = b.dataset.v === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) });
   hvRender();
 }
@@ -3105,13 +3111,15 @@ function hvRender(){
   requestAnimationFrame(hvFit);
 }
 /* The Paint layer, made only when something is painted, so opening Paint and leaving
-   adds nothing to the scene. */
-function paintLayer(){
-  let i = draft.layers.findIndex(L => L.effect === 'paint');
+   adds nothing to the scene. Painting a bulb outside the part it plays on takes in the whole house, or it wouldn't show. */
+function paintLayer(hits = []){
+  let i = draft.layers.indexOf(paintFound());
   if (i < 0){ draft.layers.push(blankLayer('paint', {blend:'lighten', params:{pixels:{}}})); i = draft.layers.length-1; if (HV.open) requestAnimationFrame(hvRender) }
-  sel = i; draft.layers[i].params.pixels ||= {}; return draft.layers[i];
+  const L = draft.layers[sel = i], on = layerSet(L); L.params.pixels ||= {};
+  if (hits.some(k => !on.has(k))){ L.target = 'all'; if (i && L.blend === 'normal') L.blend = 'lighten' }
+  return L;
 }
-const paintFound = () => draft.layers.find(L => L.effect === 'paint');
+const paintFound = () => draft.layers[sel]?.effect === 'paint' ? draft.layers[sel] : draft.layers.find(L => L.effect === 'paint');
 async function togglePaint(){
   if (!draft) await (draftLoading || editCurrent(true));
   painting = !painting; headerMini();
@@ -3124,14 +3132,14 @@ function renderPaint(box){
     <div class="grp" style="margin-top:0">Colour</div><div class="tools" id="brushes" role="group" aria-label="Paint colour"></div>
     <div class="grp">Tool</div><div class="tools" id="tools"></div>
     <div class="grp">Brush size</div><div class="tools" id="sizes"></div>
-    <p class="help">Painting goes on a "Paint" layer on top, so the layers under it still show where you haven't painted. Add the Glitter extra to it.</p>
+    <p class="help">Pick a colour, then tap or drag over the bulbs in the picture. Bulbs you don't paint stay as they were.</p>
     <button style="width:100%" id="pdone">Done painting</button></div>`);
   const bb = el.querySelector('#brushes');
   swatches.forEach(c => { const on = c === brush, b = h(`<button class="brush ${on?'on':''}" style="background:${c}" aria-pressed="${on}" aria-label="Paint colour ${c}"></button>`); b.onclick = () => { brush = c; tool = 'brush'; hvRender() }; bb.appendChild(b) });
   const ci = h(`<input type="color" value="${brush}" aria-label="Any paint colour">`); ci.oninput = e => { brush = e.target.value; tool = 'brush' }; bb.appendChild(ci);
   const tb = el.querySelector('#tools');
   [['brush','🖌 Brush'],['erase','⌫ Erase'],['fill','▦ Fill all'],['clear','✕ Clear']].forEach(([k,l]) => { const on = tool === k, b = h(`<button class="sm ${on?'on':''}" aria-pressed="${on}">${l}</button>`);
-    b.onclick = () => { if (k==='fill'){ const px = paintLayer().params.pixels; LAYOUT.pixels.forEach((_,i) => px[i] = brush); changed() }
+    b.onclick = () => { if (k==='fill'){ const px = paintLayer(LAYOUT.pixels.map((_, i) => i)).params.pixels; LAYOUT.pixels.forEach((_,i) => px[i] = brush); changed() }
       else if (k==='clear'){ const P = paintFound(); if (P){ P.params.pixels = {}; changed() } } else tool = k; hvRender() }; tb.appendChild(b) });
   const sb = el.querySelector('#sizes');
   [[1,'1 bulb'],[3,'Small'],[6,'Big']].forEach(([n,l]) => { const on = brushSize === n, b = h(`<button class="sm ${on?'on':''}" aria-pressed="${on}">${l}</button>`); b.onclick = () => { brushSize = n; hvRender() }; sb.appendChild(b) });
@@ -3145,7 +3153,7 @@ function paintAt(ev){
   const hits = brushSize === 1 ? [nearBulb(HV.g, ev, c)].filter(i => i >= 0)
     : HV.g.pts.map(([qx, qy], i) => (qx-x)**2 + (qy-y)**2 <= rad*rad ? i : -1).filter(i => i >= 0);
   if (!hits.length || (tool === 'erase' && !paintFound())) return;
-  const px = paintLayer().params.pixels;
+  const px = paintLayer(tool === 'erase' ? [] : hits).params.pixels;
   hits.forEach(i => { if (tool === 'erase') delete px[i]; else px[i] = brush });
   changed();
 }
