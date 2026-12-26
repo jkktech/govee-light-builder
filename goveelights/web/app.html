@@ -261,7 +261,7 @@ h2 .sp{flex:1}
 .pc{position:relative;background:var(--p1);border:1px solid var(--line);border-radius:var(--r);padding:0;overflow:hidden;text-align:left}
 .pc canvas{display:block;width:100%;height:88px;background:#040608}
 .pc .nm{padding:7px 9px 8px;font-weight:600;font-size:13.5px;line-height:1.25}
-.pc .tg{display:block;color:var(--dim);font-weight:400;font-size:11px}
+.pc .tg,.pc .by{display:block;color:var(--dim);font-weight:400;font-size:11px}
 .pc.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
 .pc .st{position:absolute;right:0;top:0;font-size:18px;color:#ffffff60;background:none;border:none;padding:0;width:42px;height:40px;display:flex;align-items:flex-start;justify-content:flex-end;padding:5px 8px 0 0}
 .pc .st.on{color:var(--warn)}
@@ -905,6 +905,7 @@ body.hvon{overflow:hidden}
   </div>
   <div class="mpage" data-p="community" hidden>
   <div class="card"><h2>Community looks</h2><p class="help" style="margin-top:0">Looks people share come with an update once they are approved. Share yours in Create.</p>
+    <p>You share as <b id="shName"></b><br><span class="help">The app gave this install its name. It can't be changed.</span></p>
     <button class="wide1" onclick="waitingSheet()">See the looks waiting for approval</button></div>
   </div>
   <div class="mpage" data-p="updates" hidden>
@@ -1557,7 +1558,7 @@ async function loadPresets(){
    after a favourite is toggled. */
 function presetCard(p, tagline, o = {}){
   const edit = o.edit !== false, tap = o.onTap || (() => playPreset(p.id));
-  const el = h(`<div class="pc" data-id="${esc(p.id)}" role="button" tabindex="0" aria-label="${edit ? 'Play' : 'Open'} ${esc(p.name)}"><canvas></canvas><div class="nm">${esc(p.name)}<span class="tg">${isMine(p) ? '<b class="mine">Mine</b>' : ''}${esc(tagline ?? (p.tags||[]).join(' · '))}</span></div>${edit ? `<button class="ed" aria-label="Edit ${esc(p.name)}" title="Edit this look">✎</button>` : ''}${edit || o.onDelete ? `<button class="rm" aria-label="Delete ${esc(p.name)}" title="Delete this look">🗑</button>` : ''}<button class="st ${p.favorite?'on':''}" aria-label="favourite" aria-pressed="${!!p.favorite}">★</button></div>`);
+  const el = h(`<div class="pc" data-id="${esc(p.id)}" role="button" tabindex="0" aria-label="${edit ? 'Play' : 'Open'} ${esc(p.name)}"><canvas></canvas><div class="nm">${esc(p.name)}${p.by && !isMine(p) ? `<span class="by">by ${esc(p.by)}</span>` : ''}<span class="tg">${isMine(p) ? '<b class="mine">Mine</b>' : ''}${esc(tagline ?? (p.tags||[]).join(' · '))}</span></div>${edit ? `<button class="ed" aria-label="Edit ${esc(p.name)}" title="Edit this look">✎</button>` : ''}${edit || o.onDelete ? `<button class="rm" aria-label="Delete ${esc(p.name)}" title="Delete this look">🗑</button>` : ''}<button class="st ${p.favorite?'on':''}" aria-label="favourite" aria-pressed="${!!p.favorite}">★</button></div>`);
   el.onclick = tap;
   el.onkeydown = e => { if (e.target !== el) return; if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); tap() } };
   const rm = el.querySelector('.rm'); if (rm) rm.onclick = e => { e.stopPropagation(); deleteLook(p, o.onDelete) };
@@ -1599,13 +1600,13 @@ async function shareSheet(){
   const all = [...new Set(PRESETS.flatMap(x => x.tags || []))].filter(t => !['Community', 'Featured'].includes(t)).sort(), on = new Set(r.tags.filter(t => t !== 'Community'));
   const el = h(`<div class="ask"><p>Share <b>${esc(r.name)}</b> with everyone who has this app?</p>
     <button class="ghost" data-a="how" aria-expanded="false" style="text-align:left">ⓘ How sharing works</button>
-    <ol class="help" id="shHow" hidden style="margin:8px 0;padding-left:20px">${r.mailbox ? '<li>Press <b>Send it</b>. You need no account.</li>' : '<li>GitHub opens with your look filled in. You need a free GitHub account, and your GitHub name will show there.</li><li>Press <b>Create</b> on that page to send it.</li>'}<li>Somebody looks at it first. Once it is approved, everyone gets it with their next update, tagged <b>Community</b>.</li><li>Only the look goes along: its name, tags, effects and colours${r.mailbox ? ', and the name you send it as' : ''}. Nothing about your house, your lights or your network.</li><li>Anyone may use and change what you share (the app's MIT licence).</li></ol>
+    <ol class="help" id="shHow" hidden style="margin:8px 0;padding-left:20px">${r.mailbox ? '<li>Press <b>Send it</b>. You need no account.</li>' : '<li>GitHub opens with your look filled in. You need a free GitHub account, and your GitHub name will show there.</li><li>Press <b>Create</b> on that page to send it.</li>'}<li>Somebody looks at it first. Once it is approved, everyone gets it with their next update, tagged <b>Community</b>.</li><li>Only the look goes along: its name, tags, effects and colours${r.mailbox ? ' and a made-up name' : ''}. Nothing about your house, your lights or your network.</li><li>Anyone may use and change what you share (the app's MIT licence).</li></ol>
     ${r.notes.map(n => `<p class="help">${esc(n)}</p>`).join('')}
     <div class="grp">Tags, up to 5</div><div class="tgt" id="shT"></div>
-    ${r.mailbox ? `<div class="grp">Send it as</div><input type="text" id="shBy" maxlength="30" autocomplete="off" aria-label="Send it as" placeholder="${esc(r.by)}" value="${esc(store.get('shareBy', '') || r.by)}">${[r.by, ''].includes(store.get('shareBy', '')) ? '<p class="help">A made-up name this app picked for you. Change it if you like.</p>' : ''}<button class="pri" data-a="send">Send it</button>` : ''}
+    <p class="help">It goes out as <b>${esc(r.by)}</b>, the name this app gave you.</p>${r.mailbox ? `<button class="pri" data-a="send">Send it</button>` : ''}
     <a class="btn ${r.mailbox ? 'plain' : 'pri'}" id="shGo" target="_blank" rel="noopener">${r.mailbox ? 'Or send it through GitHub' : 'Open GitHub to send it'}</a><button data-a="n">Not now</button></div>`);
-  const sb = el.querySelector('[data-a=send]'); if (sb) sb.onclick = async () => { const by = el.querySelector('#shBy').value.trim(); store.set('shareBy', by); sb.disabled = true; sb.textContent = 'Sending…';
-    const ok = await post('share/send', {id: p.id, tags: [...on], by}); if (ok){ closeSheet(); return toast(`Sent “${r.name}”. Thank you! Once it is approved it comes with an update.`, 4500) } sb.disabled = false; sb.textContent = 'Send it' };
+  const sb = el.querySelector('[data-a=send]'); if (sb) sb.onclick = async () => { sb.disabled = true; sb.textContent = 'Sending…';
+    const ok = await post('share/send', {id: p.id, tags: [...on]}); if (ok){ closeSheet(); return toast(`Sent “${r.name}”. Thank you! Once it is approved it comes with an update.`, 4500) } sb.disabled = false; sb.textContent = 'Send it' };
   const go = el.querySelector('#shGo'); go.href = r.url;
   const draw = () => { const b = el.querySelector('#shT'); b.innerHTML = '<span class="chip on" style="opacity:.7">Community</span>';
     [...new Set([...on, ...all])].forEach(t => { const c = h(`<button class="chip ${on.has(t) ? 'on' : ''}" aria-pressed="${on.has(t)}">${esc(t)}</button>`);
@@ -1614,13 +1615,14 @@ async function shareSheet(){
   el.querySelector('[data-a=how]').onclick = e => { const o = el.querySelector('#shHow'); o.hidden = !o.hidden; e.currentTarget.setAttribute('aria-expanded', !o.hidden) };
   go.addEventListener('click', () => setTimeout(closeSheet, 300)); el.querySelector('[data-a=n]').onclick = closeSheet;
   openSheet('Share this look', el) }
+async function shareName(){ const r = await post('share/name', {}); if (r) $('shName').textContent = r.by }
 /* Looks people sent, each playing on this house, before the app's owner approves them. */
 async function waitingSheet(){
   const el = h('<div><p class="help" role="status">Looking…</p></div>'); openSheet('Shared looks waiting', el);
   const r = await get('shared').catch(() => null), say = el.firstChild;
   if (!r || r.error){ say.textContent = `Couldn't reach GitHub${r ? ': ' + r.error : ''}. Try again in a few minutes.`; return }
   say.textContent = r.looks.length ? "People sent these and nobody has checked them yet. They play here on your own house. Only the app's owner can approve them." : 'Nothing is waiting.';
-  r.looks.forEach(q => { const d = new Date(q.date), c = h(`<div class="tck"><b>${esc(q.name)}</b> <span class="dim">from ${esc(q.by)}${isNaN(d) ? '' : ', ' + esc(d.toLocaleDateString([], {month: 'short', day: 'numeric'}))}</span>
+  r.looks.forEach(q => { const d = new Date(q.date), c = h(`<div class="tck"><b>${esc(q.name)}</b><br><span class="dim">by ${esc(q.by || 'somebody')}${isNaN(d) ? '' : ', ' + esc(d.toLocaleDateString([], {month: 'short', day: 'numeric'}))}</span>
       ${q.scene ? `<div class="demo" style="grid-template-columns:1fr"><canvas></canvas></div><p class="help">${esc([...new Set(q.effects)].join(' + '))}. Tags: ${esc(q.tags.join(', '))}.${q.strobe ? ' <b>It flashes.</b>' : ''}</p>` : `<p class="help">This one is broken, so it can't be added: ${esc(q.error)}. You can close it on GitHub.</p>`}
       ${q.approved ? '<p class="help">Already approved. If it is still here in a few minutes, its page says why.</p>' : ''}
       <div class="row wrap">${q.scene ? '<button class="sm" data-a="play">▶ See it on the house</button>' : ''}<a class="btn" href="${esc(q.url)}" target="_blank" rel="noopener">Approve or turn down</a></div></div>`);
@@ -2632,7 +2634,7 @@ function moreTo(p = ''){
   document.querySelectorAll('.mpage').forEach(x => x.hidden = x.dataset.p !== p); $('moreBar').hidden = !p; $('moreMenu').hidden = !!p; if (row) $('moreT').textContent = row[1];
   if (!p) $('moreMenu').replaceChildren(...MORE.map(([g, rows]) => { const el = h(`<div><div class="grp">${g}</div><div class="card"></div></div>`);
     rows.forEach(([id, name, sub, state]) => { const b = h(`<button class="nav1"><span><b>${name}</b><small>${sub}</small></span><span class="pill">${esc(state ? state() : '')}</span><i>›</i></button>`); b.onclick = () => moreTo(id); el.lastChild.appendChild(b) }); return el }));
-  if (p === 'place') smLoad();
+  if (p === 'place') smLoad(); if (p === 'community') shareName();
   window.scrollTo(0, 0) }
 /* More -> Updates. The app restarts itself on an update, so keep asking until it answers again. */
 async function upLoad(){ const u = await get('updates').catch(() => null), box = $('upBox'); if (!u) return;

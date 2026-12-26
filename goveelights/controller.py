@@ -140,6 +140,7 @@ class PresetStore:
             builtin = self.builtin(pid)
             out.append({"id": pid, "name": d.get("name", pid), "tags": d.get("tags", []),
                         "favorite": bool(d.get("favorite")),
+                        "by": str(d.get("by") or "") if f.parent == self.dir else "",      # who shared a Community look
                         # "mine": the owner's own file (a look he saved, or his version of a built-in)
                         "mine": self.split and f.parent == self.user,
                         # a ready-made look you deleted: out of the lists, but what already uses it still plays it

@@ -925,6 +925,9 @@ def make_handler(ctl: Controller, on_quit, auth: Auth):
                 if changed:
                     ctl.build_engine()
                 return {"ok": True, "changed": changed}
+            if a == "share/name":                  # this install's name on what it shares
+                from . import share
+                return {"ok": True, "by": share.nickname(ctl.cfg)}
             if a in ("share", "share/send"):       # Share a look: what would go, and where; "share/send" puts it in the mailbox
                 from . import share
                 look, notes = share.clean(ctl.presets.get(b["id"]), ctl.user_palettes)
@@ -933,9 +936,9 @@ def make_handler(ctl: Controller, on_quit, auth: Auth):
                 if a == "share/send":
                     if not share.MAILBOX:
                         raise ValueError("this copy of the app has no mailbox: send it through GitHub")
-                    share.send(look, str(b.get("by") or "").strip() or share.nickname(ctl.cfg))
+                    share.send(look, share.nickname(ctl.cfg))
                     return {"ok": True}
-                return {"ok": True, "name": look["name"], "tags": look["tags"], "notes": notes, "url": share.issue_url(look),
+                return {"ok": True, "name": look["name"], "tags": look["tags"], "notes": notes, "url": share.issue_url(look, share.nickname(ctl.cfg)),
                         "mailbox": bool(share.MAILBOX), "by": share.nickname(ctl.cfg)}
             if a == "preset/hide":                 # delete a ready-made look, or put it back ({"on": false})
                 ctl.presets.hide(b["id"], b.get("on", True) is not False)

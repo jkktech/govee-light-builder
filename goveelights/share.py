@@ -8,15 +8,16 @@ it to presets/. The next update brings it to everyone, tagged "Community".
 What is written in an issue comes from anyone, so clean() keeps only what a look can have."""
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
-import random
 import re
 import sys
 import unicodedata
 import urllib.error
 import urllib.request
+import uuid
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -34,12 +35,13 @@ REPO = "jkktech/govee-light-builder"
 MAILBOX = os.environ.get("GOVEE_MAILBOX", "https://lights.jkktechinc.com/")      # docs/MAILBOX.md; "": people share through GitHub
 TAG = "Community"
 MAX_JSON = 20000
-_FIRST = ("Amber Autumn Bold Brave Breezy Bright Calm Cheery Clever Copper Cosmic Cozy Crimson Dapper Dizzy Electric Evening Fancy "
-          "Festive Frosty Gentle Golden Happy Humble Indigo Jolly Lucky Lunar Mellow Merry Midnight Mighty Misty Neon Nimble Patient "
-          "Plucky Polar Quiet Rustic Silver Snowy Solar Speedy Starry Sunny Swift Twilight Velvet Winter").split()
-_SECOND = ("Acorn Badger Beacon Bear Bison Candle Cardinal Cedar Comet Coyote Cricket Eagle Ember Falcon Firefly Fox Gable Heron "
-           "Juniper Lantern Lark Lighthouse Lynx Maple Marmot Meadow Moose Moth Otter Owl Panda Pepper Pine Puffin Quail Rabbit "
-           "Raccoon Raven Robin Rooftop Sparrow Spruce Squirrel Star Tiger Turtle Walrus Willow Wolf Wren").split()
+_NAME = ("Acorn Anchor Apple Badger Bagel Balloon Banjo Barn Basket Beacon Bear Bell Bicycle Blanket Blizzard Boat Book Bridge "
+         "Bucket Button Cabin Cactus Camper Candle Canoe Carrot Castle Cedar Chimney Clock Cloud Clover Comet Compass Cookie Coral "
+         "Cricket Daisy Dolphin Dragon Drum Eagle Falcon Feather Fern Firefly Forest Fox Garden Giraffe Glacier Harbor Heron Igloo "
+         "Island Jigsaw Kettle Kite Koala Ladder Lamp Lantern Lemon Lighthouse Llama Maple Marble Meadow Mitten Moose Otter Owl "
+         "Paddle Pancake Panda Parade Pebble Pencil Penguin Piano Pillow Pine Planet Pretzel Pumpkin Puzzle Quilt Rabbit Raccoon "
+         "Rainbow River Robot Rocket Sailboat Scarf Snowflake Sparrow Spoon Squirrel Star Sunflower Teacup Thimble Tiger Toaster "
+         "Tractor Trumpet Turtle Umbrella Violin Waffle Wagon Walrus Whistle Willow Window Wizard Yarn Zebra").split()
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 _BLOCK = re.compile(r"```json\s*(\{.*?\})\s*```", re.S)
 _PARTS = {z.lower() for z in ZONES.values()} | set(ROLES) | {"all"}      # names every house has
@@ -51,13 +53,23 @@ def _words(s, most: int) -> str:
     return re.sub(r"\s+", " ", s).strip()[:most].strip()
 
 
+def _name(s) -> str:
+    """s when it is one of our names (BearPillow), else "": nobody types these, so nothing rude or a link gets in."""
+    m = re.fullmatch(r"([A-Z][a-z]+)([A-Z][a-z]+)", str(s or ""))
+    return m[0] if m and m[1] in _NAME and m[2] in _NAME else ""
+
+
 def nickname(cfg) -> str:
-    """This install's name on the looks it shares: two words, picked once at random and kept in its settings.
-    Not made from the hardware: that could be traced back, and copies of one container would all be the same person."""
-    if not cfg.data.get("share_name"):
-        cfg.data["share_name"] = f"{random.choice(_FIRST)} {random.choice(_SECOND)}"
+    """This install's name on the looks it shares, picked from this computer's hardware (network) id, so installing
+    again gives the same one. Kept in the settings: a new network card doesn't change it. Thousands of ids share
+    each name, so the id can't be worked out from it."""
+    if not _name(cfg.data.get("share_name")):
+        n = int(hashlib.sha256(f"house-lights {uuid.getnode()}".encode()).hexdigest(), 16)
+        first = _NAME[n % len(_NAME)]
+        rest = [w for w in _NAME if w != first]
+        cfg.data["share_name"] = first + rest[n // len(_NAME) % len(rest)]
         cfg.save()
-    return str(cfg.data["share_name"])
+    return cfg.data["share_name"]
 
 
 def _part(name) -> bool:
@@ -134,20 +146,20 @@ def clean(d: dict, palettes: dict | None = None) -> tuple[dict, list[str]]:
     return out, list(dict.fromkeys(notes))
 
 
-def body(look: dict) -> str:
+def body(look: dict, by: str) -> str:
     """The issue's text: what it is in words, then the look itself."""
     what = ", ".join(EFFECTS[L["effect"]].label for L in look["layers"])
-    return (f"A look shared from the app.\n\n**Name:** {look['name']}\n**Tags:** {', '.join(look['tags'])}\n**Effects:** {what}\n\n"
+    return (f"A look shared from the app.\n\n**Name:** {look['name']}\n**From:** {by}\n**Tags:** {', '.join(look['tags'])}\n**Effects:** {what}\n\n"
             f"```json\n{json.dumps(look, separators=(',', ':'), ensure_ascii=False)}\n```\n")
 
 
-def issue_url(look: dict) -> str:
-    return f"https://github.com/{REPO}/issues/new?" + urlencode({"title": f"Shared look: {look['name']}", "body": body(look)})
+def issue_url(look: dict, by: str) -> str:
+    return f"https://github.com/{REPO}/issues/new?" + urlencode({"title": f"Shared look: {look['name']}", "body": body(look, by)})
 
 
-def send(look: dict, by: str = "") -> None:
+def send(look: dict, by: str) -> None:
     """Drop a look in the mailbox. ValueError, in plain words, when it isn't taken."""
-    req = urllib.request.Request(MAILBOX, json.dumps({"look": look, "by": _words(by, 30)}).encode(),
+    req = urllib.request.Request(MAILBOX, json.dumps({"look": look, "by": by}).encode(),
                                  {**UA, "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
@@ -172,9 +184,17 @@ def look_in(text: str) -> dict:
     return clean(json.loads(m.group(1)))[0]
 
 
+def sender(text) -> str:
+    """The app's name for who shared the look in an issue, "" when there is none (or somebody typed their own)."""
+    m = re.search(r"\*\*From:\*\* (\S+)", str(text or ""))
+    return _name(m[1]) if m else ""
+
+
 def add(text: str, folder: Path) -> Path:
     """Add the look in an issue's text to the ready-made ones."""
     look = look_in(text)
+    if sender(text):
+        look["by"] = sender(text)
     base = f"community-{slug(look['name'])}"[:56].rstrip("-")
     path, k = folder / f"{base}.json", 2
     while path.exists():
@@ -189,11 +209,7 @@ def waiting() -> list[dict]:
     for i in fetch_json(f"https://api.github.com/repos/{REPO}/issues?state=open&per_page=50"):
         if "pull_request" in i or not str(i.get("title")).startswith("Shared look:"):
             continue
-        by = str((i.get("user") or {}).get("login") or "")
-        typed = re.search(r"\*\*From:\*\* ([^\n]*)", str(i.get("body")))
-        if typed and by == REPO.split("/")[0]:         # from the mailbox, which files them in the owner's name
-            by = _words(typed.group(1), 30)
-        row = {"url": f"https://github.com/{REPO}/issues/{int(i['number'])}", "by": by,
+        row = {"url": f"https://github.com/{REPO}/issues/{int(i['number'])}", "by": sender(i.get("body")),
                "date": str(i.get("created_at") or ""), "approved": any(q.get("name") == "approved" for q in i.get("labels") or [])}
         try:
             look = look_in(i.get("body"))
