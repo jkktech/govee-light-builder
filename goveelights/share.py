@@ -35,13 +35,32 @@ REPO = "jkktech/govee-light-builder"
 MAILBOX = os.environ.get("GOVEE_MAILBOX", "https://lights.jkktechinc.com/")      # docs/MAILBOX.md; "": people share through GitHub
 TAG = "Community"
 MAX_JSON = 20000
-_NAME = ("Acorn Anchor Apple Badger Bagel Balloon Banjo Barn Basket Beacon Bear Bell Bicycle Blanket Blizzard Boat Book Bridge "
-         "Bucket Button Cabin Cactus Camper Candle Canoe Carrot Castle Cedar Chimney Clock Cloud Clover Comet Compass Cookie Coral "
-         "Cricket Daisy Dolphin Dragon Drum Eagle Falcon Feather Fern Firefly Forest Fox Garden Giraffe Glacier Harbor Heron Igloo "
-         "Island Jigsaw Kettle Kite Koala Ladder Lamp Lantern Lemon Lighthouse Llama Maple Marble Meadow Mitten Moose Otter Owl "
-         "Paddle Pancake Panda Parade Pebble Pencil Penguin Piano Pillow Pine Planet Pretzel Pumpkin Puzzle Quilt Rabbit Raccoon "
-         "Rainbow River Robot Rocket Sailboat Scarf Snowflake Sparrow Spoon Squirrel Star Sunflower Teacup Thimble Tiger Toaster "
-         "Tractor Trumpet Turtle Umbrella Violin Waffle Wagon Walrus Whistle Willow Window Wizard Yarn Zebra").split()
+_NAME = ("Abacus Acorn Airplane Almond Alpaca Amber Anchor Antler Apple Apricot Apron Aquarium Armadillo Arrow Artichoke "
+         "Aspen Atlas Aurora Avocado Backpack Badger Bagel Bakery Balloon Bamboo Banjo Barn Barrel Basil Basket Bathtub "
+         "Beacon Bear Bee Bell Bench Bicycle Birch Bison Blanket Blizzard Blossom Blueberry Boat Bobcat Bonfire Book "
+         "Bookshelf Boot Bottle Boulder Bowtie Brick Bridge Broccoli Brook Broom Bucket Buffalo Burrito Butterfly Button "
+         "Cabin Cactus Calendar Camel Camera Camper Canary Candle Canoe Canyon Caramel Caravan Cardinal Caribou Carousel "
+         "Carrot Castle Cedar Cello Chair Cheetah Chestnut Chimney Chipmunk Cinnamon Clarinet Clipboard Clock Cloud Clover "
+         "Cobbler Coconut Coffee Comet Compass Cookie Copper Coral Corn Cottage Cottonwood Coyote Crane Crayon Creek Cricket "
+         "Crystal Curtain Cushion Cypress Daisy Dandelion Desert Dogwood Dolphin Doorbell Dragon Dragonfly Drum Duckling Dune "
+         "Eagle Easel Elephant Elk Elm Ember Emerald Engine Envelope Evergreen Falcon Feather Fence Fern Ferry Finch Firefly "
+         "Fireplace Flamingo Flannel Flashlight Flute Forest Fountain Fox Garden Garlic Gazebo Gecko Ginger Giraffe Glacier "
+         "Gondola Goose Granite Grape Grasshopper Guitar Hammock Hamster Harbor Harp Harvest Hazel Hedgehog Helicopter Helmet "
+         "Heron Hickory Honey Horizon Hummingbird Iceberg Igloo Iguana Island Ivy Jaguar Jasmine Jellyfish Jigsaw Jukebox "
+         "Juniper Kangaroo Kayak Kettle Kite Koala Ladder Ladybug Lagoon Lake Lamp Lantern Lavender Leaf Lemon Lemonade "
+         "Leopard Library Lighthouse Lilac Lily Llama Lynx Magnet Magnolia Mailbox Mango Maple Marble Marigold Marmot "
+         "Marshmallow Meadow Meteor Mirror Mitten Moon Moose Mosaic Moss Mountain Mustard Napkin Narwhal Nebula Notebook "
+         "Oasis Oatmeal Ocean Octopus Olive Onion Orchard Orchid Origami Ostrich Otter Oven Owl Paddle Pagoda Paintbrush Palm "
+         "Pancake Panda Panther Papaya Paper Parade Parrot Pasta Peanut Pebble Pelican Pencil Penguin Pepper Petunia Piano "
+         "Pigeon Pillow Pine Pineapple Pinecone Pinwheel Pizza Planet Platypus Pond Popcorn Poppy Porch Potato Prairie "
+         "Pretzel Puffin Pumpkin Puzzle Quail Quartz Quilt Rabbit Raccoon Radio Raft Railroad Rainbow Raven Reindeer Ribbon "
+         "River Robin Robot Rocket Rooftop Rooster Rosemary Ruby Sage Sailboat Salamander Sandcastle Sandwich Sapphire "
+         "Satellite Scarf Scooter Seagull Seahorse Seashell Shovel Skateboard Skylark Sled Snowball Snowflake Snowman Sofa "
+         "Sparkler Sparrow Spinach Spoon Spruce Squirrel Stapler Star Starfish Stream Submarine Suitcase Sunflower Sunrise "
+         "Sunset Swan Sweater Table Taco Tambourine Tangerine Teacup Teapot Telescope Thimble Thistle Thunder Tiger Toaster "
+         "Tomato Topaz Tortoise Toucan Tractor Train Treehouse Tricycle Trumpet Tuba Tugboat Tulip Tundra Turtle Umbrella "
+         "Unicorn Valley Vanilla Velvet Village Violin Volcano Waffle Wagon Walrus Waterfall Watermelon Wheelbarrow Whistle "
+         "Willow Windmill Window Wizard Wolf Wombat Wren Yak Yarn Yogurt Zebra Zeppelin Zucchini").split()
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 _BLOCK = re.compile(r"```json\s*(\{.*?\})\s*```", re.S)
 _PARTS = {z.lower() for z in ZONES.values()} | set(ROLES) | {"all"}      # names every house has
@@ -61,7 +80,7 @@ def _name(s) -> str:
 
 def nickname(cfg) -> str:
     """This install's name on the looks it shares, picked from this computer's hardware (network) id, so installing
-    again gives the same one. Kept in the settings: a new network card doesn't change it. Thousands of ids share
+    again gives the same one. Kept in the settings: a new network card doesn't change it. Many ids share
     each name, so the id can't be worked out from it."""
     if not _name(cfg.data.get("share_name")):
         n = int(hashlib.sha256(f"house-lights {uuid.getnode()}".encode()).hexdigest(), 16)
