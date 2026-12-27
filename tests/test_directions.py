@@ -35,5 +35,19 @@ class Directions(unittest.TestCase):
                         self.assertTrue(all(abs(p - q) < 1e-6 for p, q in zip(f[i], g[20 - i])), (n, i))
 
 
+class Steady(unittest.TestCase):
+    def test_northern_lights_stays_calm(self):
+        """A flare-up must not leap, however long the lights have been on."""
+        s = Scene.from_dict({"layers": [{"effect": "aurora"}]})
+        for start in (0, 200000):
+            last, worst = None, 0
+            for k in range(1800 * 4):                               # half an hour, four looks a second
+                f = s.render(start + k / 4, L)
+                if last:
+                    worst = max(worst, max(abs(a - b) for p, q in zip(f, last) for a, b in zip(p, q)))
+                last = f
+            self.assertLess(worst, .35)
+
+
 if __name__ == "__main__":
     unittest.main()

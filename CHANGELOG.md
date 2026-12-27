@@ -9,6 +9,11 @@ What is new in the app, newest first. **More → Updates** gets the newest versi
   name, and it joins the list with the ready-made parts. You can change, rename or delete it later.
 * **Effects can run the other way:** right to left, top to bottom, and backwards along the lights.
 * **Drag the effects of a look** up and down to change which one goes on top.
+* **A speed slider for the whole look in Create,** next to Brightness. It is the same one as on Play.
+
+### Fixed
+* Northern lights went wild for a few seconds a few times an hour, and more so the longer the lights had been on.
+* Games show the right ball or puck for their sport, and only football and soccer "kick off".
 
 ## December 25, 2026
 

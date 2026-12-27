@@ -680,7 +680,8 @@ def aurora(t, p, P):
     surge = _surge(t)
     # curtains: bright folds drifting along the house, fine vertical rays inside them
     fold = fbm2(x / sc + tr, t * 0.04, 3, 11)
-    ray = noise2(x / (sc * 0.16) + tr * 2.5, t * (0.3 + 0.5 * surge), 13)
+    # (the flare is added to the time, never multiplied into it: hours in, that would leap through the noise)
+    ray = noise2(x / (sc * 0.16) + tr * 2.5, t * 0.3 + 6 * surge, 13)
     n = 0.72 * fold + 0.28 * ray
     v = clamp((n - 0.5) * P["contrast"] * (1 + 0.6 * surge) + 0.5 + 0.12 * surge)
     # each curtain is brightest at its rippling lower edge and fades upward

@@ -278,7 +278,7 @@ delete lights in My house.
 Effects that move can run along the lights, left to right or bottom to top, and the opposite way for each.
 
 Quick changes such as *Calmer*, *Livelier* and *More sparkle* change the whole look at once. **See what each one does**
-plays each of them next to yours.
+plays each of them next to yours. Below them are sliders for the brightness and the speed of the whole look.
 
 To colour bulbs by hand, tap **Add another effect**, then **Paint bulbs myself**. Pick a colour and tap or drag over the
 bulbs. The ones you leave alone show the effect below.

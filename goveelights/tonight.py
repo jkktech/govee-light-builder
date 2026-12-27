@@ -404,9 +404,10 @@ def _build(ctl, now: datetime) -> dict:
         teams = [f"{t.get('league')}:{t.get('team')}" for t in g.get("teams") or [] if isinstance(t, dict)]
         for key in teams:
             v = (ctl.games or {}).get(key)
-            team = key.split(":", 1)[-1]
+            lg, team = key.split(":", 1)
+            kicks = lg in ("nfl", "college-football", "mls")
             if not isinstance(v, dict):
-                games_out.append({"team": team, "text": "no game data yet", "state": "unknown"})
+                games_out.append({"league": lg, "team": team, "text": "no game data yet", "state": "unknown"})
                 continue
             kick = None
             try:
@@ -415,14 +416,14 @@ def _build(ctl, now: datetime) -> dict:
             except ValueError:
                 kick = None
             if v.get("state") == "in":
-                games_out.append({"team": v.get("team", team), "state": "in", "text":
+                games_out.append({"league": lg, "team": v.get("team", team), "state": "in", "text":
                                   f"playing now: {v.get('team', team)} {v.get('score', 0)} – "
                                   f"{v.get('opponent', '?')} {v.get('opp_score', 0)} ({v.get('detail', '')})"})
             elif kick and kick.date() in (now.date(), d) and v.get("state") in ("pre", "post"):
-                txt = (f"{v.get('team', team)} vs {v.get('opponent', '?')}, kickoff {fmt_time(kick)}"
+                txt = (f"{v.get('team', team)} vs {v.get('opponent', '?')}, {'kickoff' if kicks else 'starts'} {fmt_time(kick)}"
                        if v.get("state") == "pre" else
                        f"final: {v.get('team', team)} {v.get('score', 0)} – {v.get('opponent', '?')} {v.get('opp_score', 0)}")
-                games_out.append({"team": v.get("team", team), "state": v.get("state"), "text": txt,
+                games_out.append({"league": lg, "team": v.get("team", team), "state": v.get("state"), "text": txt,
                                   "kickoff": kick.isoformat(timespec="minutes")})
                 if v.get("state") == "pre" and kick >= now:
                     if g.get("when_lights_off") or (prog and on <= kick < off):
@@ -435,16 +436,16 @@ def _build(ctl, now: datetime) -> dict:
                     else:
                         detail = ("the lights are off then: no score celebrations (a win waits up to an hour for "
                                   "lights-on; Game day → Celebrate even when the lights are off)")
-                    at(kick, f"Kickoff: {v.get('team', team)} vs {v.get('opponent', '?')}", "game", detail)
+                    at(kick, f"{'Kickoff' if kicks else 'Game starts'}: {v.get('team', team)} vs {v.get('opponent', '?')}", "game", detail)
             elif v.get("error") and not v.get("id"):
-                games_out.append({"team": team, "state": "error", "text": "couldn't reach the scores"})
+                games_out.append({"league": lg, "team": team, "state": "error", "text": "couldn't reach the scores"})
             elif (kick and v.get("state") == "pre" and now < kick
                   and kick.date() <= now.date() + timedelta(days=NEXT_GAME_DAYS)):
-                games_out.append({"team": v.get("team", team), "state": "next", "text":
+                games_out.append({"league": lg, "team": v.get("team", team), "state": "next", "text":
                                   f"next game: {v.get('team', team)} vs {v.get('opponent', '?')}, "
                                   f"{kick:%a} {fmt_time(kick)}", "kickoff": kick.isoformat(timespec="minutes")})
             else:
-                games_out.append({"team": team, "state": "none", "text": "no game today"})
+                games_out.append({"league": lg, "team": team, "state": "none", "text": "no game today"})
     plan["games"] = games_out
 
     w = cfg.get("weather") or {}
