@@ -17,7 +17,7 @@ from urllib.parse import parse_qs, urlparse
 from .auth import COOKIE, Auth
 from .color import hex_to_rgb
 from .config import Config, make_private
-from .controller import Controller, PresetStore, migrate_presets, updates
+from .controller import SAVED, Controller, PresetStore, migrate_presets, saved_tag, stale, updates
 from .diag_server import Server, build_report, lan_ips
 from .effects import EFFECTS, GROUP_ORDER
 from .fx import FX
@@ -397,6 +397,8 @@ def make_handler(ctl: Controller, on_quit, auth: Auth):
                     self.send_header("Cache-Control", cache)
                     self.send_header("Vary", "Accept-Encoding")
                     self._sec_headers()
+                    for k, v in (headers or {}).items():
+                        self.send_header(k, v)
                     try:
                         self.end_headers()
                     except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
@@ -543,7 +545,7 @@ def make_handler(ctl: Controller, on_quit, auth: Auth):
                         raise KeyError(pid)
                     return self._json(ctl.thumbnail(ctl.presets.get(pid), (pid, meta["mtime"])), revalidate=True)
                 if path == "/api/presets":
-                    return self._json(ctl.presets.list(), revalidate=True)
+                    return self._json(ctl.presets.list(), headers={"X-Saved": saved_tag(ctl, "looks")}, revalidate=True)
                 if path == "/api/preset":
                     return self._json(ctl.presets.get(q.get("id", [""])[0]), revalidate=True)
                 if path == "/api/preset/colours":     # Play -> Colours: the look, and whether it has an original
@@ -556,11 +558,11 @@ def make_handler(ctl: Controller, on_quit, auth: Auth):
                     d, now = (on["scene"], on["playing"]) if on else (ctl.scene_dict, ctl.playing)
                     return self._json({"scene": d, "playing": now, **ctl.scene_cost(d)})
                 if path == "/api/playlists":
-                    return self._json(ctl.cfg.data.get("playlists", {}), revalidate=True)
+                    return self._json(ctl.cfg.data.get("playlists", {}), headers={"X-Saved": saved_tag(ctl, "playlists")}, revalidate=True)
                 if path == "/api/shows":           # built-in and user shows, for pickers
                     return self._json(ctl.shows_list())
                 if path == "/api/schedule":
-                    return self._json(ctl.cfg.data.get("schedule", {}), revalidate=True)
+                    return self._json(ctl.cfg.data.get("schedule", {}), headers={"X-Saved": saved_tag(ctl, "schedule")}, revalidate=True)
                 if path == "/api/shared":             # looks people sent, to see before approving them
                     from . import share
                     try:
@@ -597,7 +599,7 @@ def make_handler(ctl: Controller, on_quit, auth: Auth):
                 if path == "/api/extras":
                     from .live import LEAGUES
                     from .engine import Engine
-                    return self._json({"events": ctl.events, "game": ctl.cfg.data.get("game", {}),
+                    return self._json({"saved": {k: saved_tag(ctl, k) for k in SAVED}, "events": ctl.events, "game": ctl.cfg.data.get("game", {}),
                                        "weather": ctl.cfg.data.get("weather", {}),
                                        "shows": ctl.cfg.data.get("shows", {}), "showtimes": ctl.cfg.data.get("showtimes", []),
                                        "builtin_shows": shows_builtin.builtin_shows(),
@@ -979,21 +981,25 @@ def make_handler(ctl: Controller, on_quit, auth: Auth):
                 if not isinstance(pls, dict):
                     raise ValueError("playlists must be an object")
                 with cfg.lock:
+                    if old := stale(ctl, a, b):
+                        return old
                     cfg.data["playlists"] = pls
                     cfg.save()
-                return {"ok": True}
+                    return {"ok": True, "saved": saved_tag(ctl, a)}
             if a == "schedule":
                 if not isinstance(b["schedule"], dict):
                     raise ValueError("schedule must be an object")
                 merged = {**cfg.data.get("schedule", {}), **b["schedule"]}
                 validate_schedule(merged)
                 with cfg.lock:
+                    if old := stale(ctl, a, b):
+                        return old
                     cfg.data["schedule"] = {**cfg.data.get("schedule", {}), **b["schedule"]}
                     if cfg.data.get("showtimes"):          # the calendar's Santa show stays after lights-on
                         cfg.data["showtimes"] = calendar_builtin.refit(cfg.data["showtimes"], cfg.data["schedule"])
                     cfg.save()
                 ctl.resume_schedule()
-                return {"ok": True}
+                return {"ok": True, "saved": saved_tag(ctl, a)}
             if a == "calendar/apply":
                 dis = b.get("disable") or []
                 if not isinstance(dis, list):
@@ -1019,11 +1025,13 @@ def make_handler(ctl: Controller, on_quit, auth: Auth):
                 elif a in ("game", "weather") and not isinstance(val, dict):
                     raise ValueError(f"{a} must be an object")
                 with cfg.lock:
+                    if old := stale(ctl, a, b):
+                        return old
                     if a == "game":
                         val = ctl.keep_team_colours(val, cfg.data.get("game"))
                     cfg.data[a] = val
                     cfg.save()
-                return {"ok": True}
+                    return {"ok": True, "saved": saved_tag(ctl, a)}
             if a == "show/copy":                  # e.g. copy a built-in show to edit it
                 return {"ok": True, "name": ctl.copy_show(str(b["name"]), str(b.get("as") or ""))}
             if a == "show/play":                  # "from": the cue to start at (0 = the first)

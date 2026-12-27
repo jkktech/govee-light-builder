@@ -1027,7 +1027,7 @@ const hist = {u: [], r: [], last: null};
 function toast(m, ms){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),ms||2000) }
 function authFail(r){ if (r.status === 401) { location.href = '/login'; return true } return false }
 async function get(p){ const pf = PREFETCH.get(p); if (pf){ PREFETCH.delete(p); return pf }      // boot() asked already
-  const r = await fetch('/api/'+p); if (authFail(r)) throw new Error('login'); if(!r.ok) throw new Error(r.status); return r.json() }
+  const r = await fetch('/api/'+p); if (authFail(r)) throw new Error('login'); if(!r.ok) throw new Error(r.status); const t = r.headers.get('X-Saved'), j = await r.json(); if (t) SAVED[p === 'presets' ? 'looks' : p] = t; return j }
 const PREFETCH = new Map();
 /* The effects' long words (descriptions, blurbs, search words, each setting's help, the blend
    modes' explanations) come apart from the list, so the first open stays light however many
@@ -1049,11 +1049,31 @@ function fxText(){
     .catch(() => false).finally(() => { fxTextP = null });
 }
 const STAGED = new Set(['play', 'scene', 'colours/try', 'look/speed', 'master', 'stop', 'show/play', 'live/test']);     // stage.py
-async function post(p, body={}){
+/* What this page last read of each saved part (controller.py: saved_tag). Another device may change it:
+   newest() reads it again, unless you are in the middle of something here. */
+const SAVED = {}, XPARTS = ['events', 'game', 'weather', 'shows', 'showtimes'];
+let touched = 0, newestBusy = false;
+['pointerdown', 'input', 'keydown'].forEach(t => document.addEventListener(t, () => touched = Date.now(), true));
+async function newest(now = ST.saved, force){
+  const old = k => SAVED[k] && now?.[k] && now[k] !== SAVED[k];
+  if (newestBusy || !Object.keys(SAVED).some(old)) return;
+  if (!force && (Date.now() - touched < 5000 || $('sheet').classList.contains('on') || XPARTS.some(w => w in XSAVED && XSAVED[w] !== JSON.stringify(extrasValue(w))))) return;
+  newestBusy = true;
+  try {
+    if (old('looks')) await loadPresets();
+    if (old('playlists')){ PL = await get('playlists'); plSelect(); if ($('plEd').offsetParent) plEditor() }
+    if (old('schedule')){ SCH = await get('schedule'); schedForm() }
+    if ([...XPARTS, 'heal'].some(old)) await loadExtras();
+    loadTonight();
+  } catch(e){} finally { newestBusy = false }
+}
+const SENDING = {};                       // one save of a part at a time: each goes out with the tag the last one got back
+function post(p, body={}){ return SAVED[p] ? SENDING[p] = (SENDING[p] || Promise.resolve()).catch(() => {}).then(() => send(p, {...body, base: SAVED[p]})) : send(p, body) }
+async function send(p, body){
   if (STAGED.has(p) && !('blackout' in body)) body = {...body, stage: true};      // only the preview changes, until Push to LIVE
   const r = await fetch('/api/'+p,{method:'POST',headers:{'Content-Type':'application/json','X-Requested-With':'lights'},body:JSON.stringify(body)});
   if (authFail(r)) return null;
-  const j = await r.json().catch(()=>({})); if(!r.ok||j.ok===false){ const m = String(j.error || `That didn't work (${r.status})`); toast(m[0].toUpperCase() + m.slice(1), 3500); return null } if (j.staged !== undefined) pushUI(j.staged || !ST.live); return j;
+  const j = await r.json().catch(()=>({})); if (j.saved) SAVED[p] = j.saved; if(!r.ok||j.ok===false){ if (j.stale){ closeSheet(); await newest((await get('status').catch(() => ({}))).saved, true) } const m = String(j.error || `That didn't work (${r.status})`); toast(m[0].toUpperCase() + m.slice(1), 3500); return null } if (j.staged !== undefined) pushUI(j.staged || !ST.live); return j;
 }
 const store = { get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:v }catch(e){ return d } }, set(k,v){ try{ localStorage.setItem(k,v) }catch(e){} } };
 
@@ -1247,7 +1267,7 @@ async function refresh(){
   document.querySelectorAll('#palChips .pals .pal').forEach(el => el.classList.toggle('on', el.dataset.p === (s.master.palette||'')));
   const di = s.runs.map(r => `<b>${esc(r.name)}</b><span>${r.visible}/${r.count} bulbs · ${esc(r.ip||'no IP')}</span>`).join('');
   if ($('devInfo')._h !== di) $('devInfo').innerHTML = $('devInfo')._h = di;
-  schedStatus(); liveStatus(); drawMatch(); drawOH(s.output);
+  schedStatus(); liveStatus(); drawMatch(); drawOH(s.output); newest();
   if ($('featStrip')._k !== JSON.stringify(tonightIds(s))) drawFeatured();      // tonight's program changed
   if (document.activeElement !== $('dthEn')) $('dthEn').checked = s.dither !== false;
 }
@@ -2765,7 +2785,7 @@ function addToPlaylist(id){
     if (p && pl.items.some(it => it.preset === p.id)){ closeSheet(); return toast(`${p.name} is already in ${n}`) }
     if (p) pl.items.push({preset: p.id, minutes: 5});
     if (!await post('playlists', {playlists: {...saved, [n]: pl}})) return;
-    PL[n] = pl; closeSheet(); plSelect(); if (!p){ plCur = n; segTo('list') }
+    PL = {...saved, [n]: pl}; closeSheet(); plSelect(); if (!p){ plCur = n; segTo('list') }
     toast(p ? `Added ${p.name} to ${n}` : `Made the playlist ${n}`);
   };
   el.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => add(b.dataset.pl));
@@ -3062,7 +3082,7 @@ async function calendarSheet(){
 }
 async function afterCalendar(){
   PL = await get('playlists'); plSelect(); SCH = await get('schedule'); schedForm();   // playlists first: the rule editor checks them
-  const x = await get('extras'); EXTRAS.showtimes = x.showtimes || []; drawShowtimes(); loadTonight(); setTimeout(refresh, 300) }
+  await loadExtras(); loadTonight(); setTimeout(refresh, 300) }
 
 // ------------------------------------------------------------- the big house view + paint mode
 /* Full screen, landscape-friendly: the house at 2-3x, pinch (or "Zoom on the Peak") to get
@@ -3587,7 +3607,7 @@ document.querySelectorAll('#nav button').forEach(b => b.addEventListener('click'
 
 // ------------------------------------------------------------- live: events, game day, weather
 let EXTRAS = {};
-async function loadExtras(){ EXTRAS = await get('extras'); if (!EXTRAS.shows || typeof EXTRAS.shows !== 'object') EXTRAS.shows = {}; EXTRAS.events ||= []; drawEvents(); drawGame(); drawWeather(); shSelect(); ['shows', 'showtimes', 'events', 'game', 'weather'].forEach(w => XSAVED[w] = JSON.stringify(extrasValue(w))); xRows();
+async function loadExtras(){ EXTRAS = await get('extras'); Object.assign(SAVED, ...[...XPARTS, 'heal'].map(k => ({[k]: EXTRAS.saved?.[k]}))); if (!EXTRAS.shows || typeof EXTRAS.shows !== 'object') EXTRAS.shows = {}; EXTRAS.events ||= []; drawEvents(); drawGame(); drawWeather(); shSelect(); ['shows', 'showtimes', 'events', 'game', 'weather'].forEach(w => XSAVED[w] = JSON.stringify(extrasValue(w))); xRows();
   $('shEn').checked = EXTRAS.self_heal !== false; setSel($('reEn'), String(EXTRAS.reenable_min || 0)) }
 /* Countdowns: a list, and one sheet for each. */
 const COUNTS = [[0, 'No countdown'], [10, 'The last 10 seconds'], [20, 'The last 20 seconds'], [30, 'The last 30 seconds'], [60, 'The last minute'], [300, 'The last 5 minutes']];
@@ -3600,7 +3620,7 @@ function drawEvents(){
     el.querySelector('button').onclick = () => eventSheet(k); el.querySelector('input').onchange = e => { ev.enabled = e.target.checked; keepEvents() }; box.appendChild(el) });
   if (!EXTRAS.events.length) box.innerHTML = '<p class="help">None yet.</p>';
 }
-function keepEvents(){ drawEvents(); return saveExtras('events').then(r => { if (r) XSAVED.events = JSON.stringify(EXTRAS.events) }) }
+function keepEvents(){ drawEvents(); return saveExtras('events') }
 function addEvent(){ EXTRAS.events.push({name:'Birthday', month:1, day:1, time:'19:00', countdown:10, count:'out', celebrate:'fireworks', minutes:5, lights_on:true, enabled:true}); keepEvents(); eventSheet(EXTRAS.events.length-1) }
 function eventSheet(k){
   const ev = EXTRAS.events[k]; if (!ev) return; const again = () => { keepEvents(); eventSheet(k) }, cd = +ev.countdown || 0, st = ev.count || 'fill', mins = [...new Set([0, 1, 2, 5, 10, 15, 30, 60, +ev.minutes || 0])].sort((a, b) => a - b);
@@ -3645,7 +3665,7 @@ function drawGame(){
 /* Every team in turn: ESPN knows it, its colours, its next game, and each celebration to try in its own colours. */
 async function checkTeams(){
   const g = EXTRAS.game, ts = (g.teams || []).filter(t => t.team); if (!ts.length) return toast('Add a team first');
-  if (!await saveExtras('game', '')) return; XSAVED.game = JSON.stringify(extrasValue('game'));
+  if (!await saveExtras('game', '')) return;
   const el = h(`<div class="tchk"><p class="help" style="margin-top:0">${g.enabled ? '' : '<b>Celebrations are switched off.</b> You can still check and try them. '}Tap one to see it here and in the picture at the top. Your lights don't change.</p></div>`);
   openSheet('Check my teams', el);
   await Promise.all(ts.map(async t => {
@@ -3671,7 +3691,7 @@ async function checkTeams(){
 const MOMENTS = [['touchdown', 'Touchdown', 30], ['field goal', 'Field goal', 15], ['score', 'Goal, run or basket', 15], ['win', 'We won', 90]];
 const secSay = s => s < 60 ? `${s} seconds` : s % 60 ? `${Math.floor(s/60)} min ${s % 60} s` : plural(s/60, 'minute');
 function momentOf(k){ return ((EXTRAS.game.moments ||= {})[k] ||= {}) }
-function keepMoments(){ drawMoments(); return saveExtras('game').then(r => { if (r) XSAVED.game = JSON.stringify(extrasValue('game')) }) }
+function keepMoments(){ drawMoments(); return saveExtras('game') }
 function drawMoments(){ const box = $('gMoments'); box.innerHTML = '';
   MOMENTS.forEach(([k, name, secs]) => { const m = momentOf(k), on = m.on !== false;
     const el = h(`<div class="sdate ${on ? '' : 'off'}"><button><b>${name}</b><small>${m.look ? esc(presetName(m.look)) : 'Bursts from your roof peaks'}${!m.look || m.team !== false ? ', team colours' : ''}, ${secSay(m.seconds || secs)}</small></button><input type="checkbox" role="switch" ${on ? 'checked' : ''} aria-label="${name} on"></div>`);
@@ -3717,11 +3737,11 @@ function xRows(){ const box = $('xRows'), X = EXTRAS; if (!X.events) return; box
     navRow('weather', 'Weather', 'Add real snow, rain or lightning to the lights', w.enabled ? 'On' : 'Off', w.enabled)) }
 const extrasValue = which => which === 'shows' ? userShows() : which === 'game' ? {...EXTRAS.game, teams: (EXTRAS.game.teams || []).filter(t => t.team)} : EXTRAS[which], XSAVED = {};
 [['v-shows', 'shows'], ['timesCard', 'showtimes'], ['evCard', 'events'], ['gameCard', 'game'], ['weatherCard', 'weather']].forEach(([id, which]) => ['change', 'click'].forEach(t => $(id).addEventListener(t, () => { clearTimeout($(id)._s);
-  $(id)._s = setTimeout(async () => { const j = JSON.stringify(extrasValue(which)); if (EXTRAS[which] && j !== XSAVED[which] && await saveExtras(which)) XSAVED[which] = j }, 350) })));
+  $(id)._s = setTimeout(async () => { const j = JSON.stringify(extrasValue(which)); if (EXTRAS[which] && j !== XSAVED[which]) saveExtras(which) }, 350) })));
 async function saveExtras(which, msg = 'Saved'){
   const value = extrasValue(which);
   if (which === 'shows') for (const [n, sh] of Object.entries(value)){ const k = cuesBad(sh); if (k >= 0){ toast(`"${n}" cue ${k+1}: pick a preset or a time`); return false } }
-  const r = await post(which, {value}); if (r && msg) toast(msg); if (r) loadTonight(); if (r && which === 'game'){ thumbs.data = {}; mini.data = {}; loadPalettes().catch(() => {}) } return r }
+  const j = JSON.stringify(value), r = await post(which, {value}); if (r) XSAVED[which] = j; if (r && msg) toast(msg); if (r) loadTonight(); if (r && which === 'game'){ thumbs.data = {}; mini.data = {}; loadPalettes().catch(() => {}) } return r }
 function liveStatus(){
   const g = Object.entries(ST.games || {}).map(([k, v]) => `<span aria-hidden="true">${sportIcon(k.split(':')[0])}</span> ` + (v.error ? `${esc(k)}: couldn't reach scores (${esc(v.error)})` :
     v.state === 'none' || !v.id ? `${esc(v.team||k)}: no game on the current scoreboard` :
@@ -4649,7 +4669,7 @@ async function setupFinish(){
   const t = store.get('tab', 'play');
   // ask for everything the first screen needs at once (each is picked up by get() below, in order)
   ['effects?part=core', 'layout', 'palettes', 'playlists', 'schedule', 'presets', 'extras', 'status', 'auth', 'setup', ...(t === 'create' ? ['scene', 'effects?part=text'] : [])].forEach(p => {
-    const pr = (async () => { const r = await fetch('/api/'+p); if (authFail(r)) throw new Error('login'); if (!r.ok) throw new Error(r.status); return r.json() })();
+    const pr = get(p);
     pr.catch(() => {}); PREFETCH.set(p, pr) });
   const e = await get('effects?part=core'); e.effects.forEach(x => EFX[x.name] = x); e.fx.forEach(x => FXD[x.name] = x); BLENDS = e.blends; SHAPES = e.shapes; BLEND_INFO = e.blend_info || {}; GROUP_ORDER = e.group_order || [];
   effectsIn(); if (t === 'create') fxText();         // Create first: its long words too (the rest of the app never needs them)

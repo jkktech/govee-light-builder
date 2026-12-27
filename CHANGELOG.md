@@ -2,6 +2,13 @@
 
 What is new in the app, newest first. **More → Updates** gets the newest version.
 
+## December 27, 2026
+
+### Fixed
+* **Settings stay the same on every phone and computer.** A change made on one shows up on the others within a few
+  seconds. Before, a page that was already open kept showing the old settings, and could put them back when you
+  changed something there.
+
 ## December 26, 2026
 
 ### New

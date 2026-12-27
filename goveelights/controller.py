@@ -395,6 +395,34 @@ def updates(auto=None, now: bool = False) -> dict:
     return {"can": True, "auto": not off.exists(), "asked": ask.exists(), **last}
 
 
+# Several phones and computers can have the app open. Each page notes the tag of what it read: another
+# tag in /api/status means someone changed it since, and a save made from an older one is refused.
+SAVED = ("events", "game", "weather", "shows", "showtimes", "schedule", "playlists", "heal", "looks")
+
+
+def saved_tag(ctl, name: str) -> str:
+    d = ctl.cfg.data
+    if name == "looks":
+        try:
+            v = ctl.presets.user.stat().st_mtime_ns        # every look and _meta.json is replaced, never edited in place
+        except OSError:
+            v = 0
+    elif name == "heal":
+        v = [ctl.ecfg.get("self_heal", True), ctl.ecfg.get("reenable_min", 0)]
+    elif name == "game":                                   # the app fills in team colours by itself
+        g = d.get("game") or {}
+        v = {**g, "teams": [{k: x for k, x in t.items() if k != "colors"} if isinstance(t, dict) else t for t in g.get("teams") or []]}
+    else:
+        v = d.get(name)
+    return hashlib.sha1(json.dumps(v).encode()).hexdigest()[:12]
+
+
+def stale(ctl, name: str, b: dict) -> dict | None:
+    if b.get("base") in (None, saved_tag(ctl, name)):
+        return None
+    return {"ok": False, "stale": True, "error": "this was changed on another device. You now see the newest, so make your change again"}
+
+
 class Controller:
     CLOUD_THREAD = True                             # the cloud output's own thread (tests pump it by hand)
 
@@ -2850,6 +2878,7 @@ class Controller:
         if self.playlist:
             pl = {"name": self.playlist["name"], "next_in": max(0, round(self.playlist["next_at"] - time.time()))}
         return {
+            "saved": {k: saved_tag(self, k) for k in SAVED},
             "live": e.live, "phone_only": self.phone_only and not e.live,
             "version": getattr(self, "version", ""), "started": round(self.started),
             "staged": self.stage.view(),           # the preview, when it isn't what the house shows

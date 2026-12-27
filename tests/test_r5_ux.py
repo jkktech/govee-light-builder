@@ -86,7 +86,7 @@ class PhoneOnlyTests(_Denver, unittest.TestCase):
 class WhereItShowsTests(unittest.TestCase):
     """Taps only change the preview; Push to LIVE puts it on the house."""
     def test_taps_are_staged(self):
-        self.assertIn("stage: true", extract(APP, "post"))
+        self.assertIn("stage: true", extract(APP, "send"))
         for fn in ("playPreset", "playlistChips"):
             self.assertNotIn("live:", extract(APP, fn))
         self.assertIn("post('push')", extract(APP, "pushLive"))
