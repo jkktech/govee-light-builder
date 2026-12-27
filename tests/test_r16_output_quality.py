@@ -193,6 +193,8 @@ class Verdicts(unittest.TestCase):
         self.assertIn("600 ms", say)
 
     def test_not_answering(self):
+        lvl, say = self.v(polls=18, answered=3, missed_in_a_row=10)              # a box that never answers much
+        self.assertEqual(lvl, "warn")
         lvl, say = self.v(polls=10, answered=8, missed_in_a_row=2)
         self.assertEqual(lvl, "bad")
         self.assertIn("not answering", say)

@@ -338,7 +338,7 @@ class TonightTests(_Denver, unittest.TestCase):
                                   "date": espn}
         p = r.ctl.tonight()
         self.assertEqual(p["games"][0]["text"], "DEN vs KC, kickoff 2:25 pm")
-        self.assertEqual(p["games"][1]["text"], "no game data yet")
+        self.assertEqual(p["games"][1]["text"], f"{p['games'][1]['team']}: no game data yet")
         self.assertIn("Kickoff: DEN vs KC", [x["label"] for x in p["timeline"]])
 
     def test_broken_bits_never_break_the_plan(self):
@@ -496,6 +496,10 @@ class ReviewFixTests(_Denver, unittest.TestCase):
         c = self.by(r.ctl.tonight(), "boxes")[0]
         self.assertEqual(c["level"], "fail")
         self.assertIn("not answering", c["detail"])
+
+        r.ctl.health[macs[2]] = {"miss": 5, "seen": r.clock.t - 4 * 60}        # answers now and then: there, but hard to reach
+        c = self.by(r.ctl.tonight(), "boxes")[0]
+        self.assertEqual((c["level"], "4 min ago" in c["detail"]), ("warn", True))
 
     def test_bulb_counts_are_visible_bulbs_by_run(self):
         p = self.rig(datetime(2026, 12, 2, 12, 0)).ctl.tonight()

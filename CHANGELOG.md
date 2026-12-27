@@ -13,7 +13,8 @@ What is new in the app, newest first. **More → Updates** gets the newest versi
 
 ### Fixed
 * Northern lights went wild for a few seconds a few times an hour, and more so the longer the lights had been on.
-* Games show the right ball or puck for their sport, and only football and soccer "kick off".
+* Games show the right ball or puck for their sport, and only football and soccer "kick off". "No game today" says which team.
+* A light box that answers only now and then is called hard to reach, not gone.
 
 ## December 25, 2026
 

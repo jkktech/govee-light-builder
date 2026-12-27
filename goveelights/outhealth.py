@@ -221,6 +221,9 @@ def verdict(name: str, b: dict, live: bool, reasserts_15min: int = 0, paused: bo
         return BAD, f"{name}: sending fails ({b['last_error'] or 'network error'}). Is this computer on the same network?"
     if not live:
         return IDLE, f"{name}: lights off, nothing to send"
+    if b["answered"] and b["polls"] >= 5 and b["answered"] < b["polls"] / 2:      # it never answers much: not gone
+        return WARN, (f"{name}: answers only {b['answered']} of {b['polls']} status checks. If the lights stutter or "
+                      "freeze, its Wi-Fi signal is probably weak.")
     if b["missed_in_a_row"] >= 2:
         return BAD, f"{name}: not answering. Switched off at the plug, or out of Wi-Fi range?"
     if paused:

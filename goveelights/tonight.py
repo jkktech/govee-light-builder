@@ -407,7 +407,7 @@ def _build(ctl, now: datetime) -> dict:
             lg, team = key.split(":", 1)
             kicks = lg in ("nfl", "college-football", "mls")
             if not isinstance(v, dict):
-                games_out.append({"league": lg, "team": team, "text": "no game data yet", "state": "unknown"})
+                games_out.append({"league": lg, "team": team, "text": f"{team}: no game data yet", "state": "unknown"})
                 continue
             kick = None
             try:
@@ -438,14 +438,14 @@ def _build(ctl, now: datetime) -> dict:
                                   "lights-on; Game day → Celebrate even when the lights are off)")
                     at(kick, f"{'Kickoff' if kicks else 'Game starts'}: {v.get('team', team)} vs {v.get('opponent', '?')}", "game", detail)
             elif v.get("error") and not v.get("id"):
-                games_out.append({"league": lg, "team": team, "state": "error", "text": "couldn't reach the scores"})
+                games_out.append({"league": lg, "team": team, "state": "error", "text": f"{team}: couldn't reach the scores"})
             elif (kick and v.get("state") == "pre" and now < kick
                   and kick.date() <= now.date() + timedelta(days=NEXT_GAME_DAYS)):
                 games_out.append({"league": lg, "team": v.get("team", team), "state": "next", "text":
                                   f"next game: {v.get('team', team)} vs {v.get('opponent', '?')}, "
                                   f"{kick:%a} {fmt_time(kick)}", "kickoff": kick.isoformat(timespec="minutes")})
             else:
-                games_out.append({"league": lg, "team": team, "state": "none", "text": "no game today"})
+                games_out.append({"league": lg, "team": team, "state": "none", "text": f"{team}: no game today"})
     plan["games"] = games_out
 
     w = cfg.get("weather") or {}
@@ -603,7 +603,7 @@ def _device_checks(ctl, now: datetime) -> list[dict]:
     seen = getattr(ctl.diag, "seen", {}) or {}
     t = now.timestamp()
     up = t - float(getattr(ctl, "started", t) or t)
-    dead, quiet = [], []
+    dead, quiet, faint = [], [], []
     for mac, dv in devs.items():
         name = dv.get("name") or mac
         h = (ctl.health or {}).get(mac) or {}
@@ -615,7 +615,10 @@ def _device_checks(ctl, now: datetime) -> list[dict]:
         if not dv.get("ip"):
             dead.append(f"{name} (no address)")
         elif h.get("miss", 0) >= 2 and not heard_since:
-            dead.append(f"{name} (not answering)")
+            if last and t - last <= SEEN_FRESH_S:         # it still answers now and then: there, but hard to reach
+                faint.append(f"{name} last answered {max(1, round((t - last) / 60))} min ago")
+            else:
+                dead.append(f"{name} (not answering)")
         elif not last:
             (quiet if up < 90 else dead).append(name)
         elif t - last > SEEN_FRESH_S:
@@ -624,6 +627,9 @@ def _device_checks(ctl, now: datetime) -> list[dict]:
     if dead:
         out.append(_check("boxes", FAIL, f"{len(dead)} of {n} box{'es' if n != 1 else ''} not responding",
                           ", ".join(dead), "Check power and Wi-Fi, then Diagnostics → Scan", "devices"))
+    elif faint:
+        out.append(_check("boxes", WARN, "A light box is hard to reach", ", ".join(faint),
+                          "If the lights look right, ignore this. If they stutter or freeze, its Wi-Fi is probably weak", "devices"))
     elif quiet:
         out.append(_check("boxes", WARN, "Waiting for the boxes to answer", ", ".join(quiet),
                           "Give it a minute after starting the app", "devices"))

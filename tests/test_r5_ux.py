@@ -204,7 +204,7 @@ class NextGameTonightTests(_Denver, unittest.TestCase):
         self.assertEqual(p["games"][0]["text"], "next game: DEN vs PIT, Fri 1:00 pm")
         self.assertEqual(p["games"][0]["state"], "next")
         r.ctl.games["nfl:DEN"]["date"] = (kick + timedelta(days=6)).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
-        self.assertEqual(tonight.build(r.ctl, datetime(2026, 11, 26, 18, 40).astimezone())["games"][0]["text"], "no game today")
+        self.assertEqual(tonight.build(r.ctl, datetime(2026, 11, 26, 18, 40).astimezone())["games"][0]["text"], "DEN: no game today")
 
 
 # ------------------------------------------------------------------ 13: "if it were on" includes showtimes
