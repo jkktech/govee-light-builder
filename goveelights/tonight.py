@@ -285,9 +285,9 @@ def _build(ctl, now: datetime) -> dict:
     checks: list[dict] = []
     timeline: list[dict] = []
 
-    def at(dt, label, kind, detail=""):
+    def at(dt, label, kind, detail="", league=None):
         timeline.append({"at": dt.isoformat(timespec="minutes"), "time": fmt_time(dt), "label": label,
-                         "kind": kind, "detail": detail})
+                         "kind": kind, "detail": detail, **({"league": league} if league else {})})
 
     enabled = bool(sch.get("enabled"))
     failed = False
@@ -436,7 +436,7 @@ def _build(ctl, now: datetime) -> dict:
                     else:
                         detail = ("the lights are off then: no score celebrations (a win waits up to an hour for "
                                   "lights-on; Game day → Celebrate even when the lights are off)")
-                    at(kick, f"{'Kickoff' if kicks else 'Game starts'}: {v.get('team', team)} vs {v.get('opponent', '?')}", "game", detail)
+                    at(kick, f"{'Kickoff' if kicks else 'Game starts'}: {v.get('team', team)} vs {v.get('opponent', '?')}", "game", detail, lg)
             elif v.get("error") and not v.get("id"):
                 games_out.append({"league": lg, "team": team, "state": "error", "text": f"{team}: couldn't reach the scores"})
             elif (kick and v.get("state") == "pre" and now < kick

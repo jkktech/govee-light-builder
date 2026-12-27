@@ -1832,6 +1832,7 @@ class Controller:
                         self.weather = {**self.weather, "error": str(e)}
                 self._apply_weather()
                 g = self.cfg.data.get("game", {})
+                self._drop_games(g, next_game)
                 if g.get("enabled"):
                     for t in g.get("teams", []):
                         key = f"{t.get('league')}:{t.get('team')}"
@@ -1843,6 +1844,13 @@ class Controller:
                 self._pending_tick(now, force_live=bool(g.get("when_lights_off")))
             except Exception:  # noqa: BLE001
                 log.exception("live data loop failed")
+
+    def _drop_games(self, g: dict, next_game: dict):
+        """A team taken off the list goes with its last score; put back, it is asked about at once."""
+        mine = {f"{t.get('league')}:{t.get('team')}" for t in g.get("teams") or []} if g.get("enabled") else set()
+        for key in (set(self.games) | set(next_game)) - mine:
+            self.games.pop(key, None)
+            next_game.pop(key, None)
 
     def _poll_game(self, t: dict, key: str) -> float:
         """Check one team; returns seconds until the next check."""

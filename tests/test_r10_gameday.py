@@ -119,6 +119,12 @@ class KickoffTests(unittest.TestCase):
         self.assertLessEqual(gd.ctl._poll_game(TEAM, KEY), 60)           # five minutes out
         gd.r.clock.t = local(13, 4).timestamp()
         self.assertLessEqual(gd.ctl._poll_game(TEAM, KEY), 60)           # late start: still pre
+        waits = {KEY: 9e9, "nba:DAL": 9e9}
+        gd.ctl.games["nba:DAL"] = {"state": "in"}
+        gd.ctl._drop_games({"enabled": True, "teams": [TEAM]}, waits)     # a team taken off the list goes with its last score
+        self.assertEqual((list(gd.ctl.games), list(waits)), ([KEY], [KEY]))
+        gd.ctl._drop_games({"enabled": False, "teams": [TEAM]}, waits)
+        self.assertEqual(gd.ctl.games, {})
 
 
 class AfternoonFinalTests(unittest.TestCase):

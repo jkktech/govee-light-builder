@@ -184,11 +184,11 @@ console.log(JSON.stringify(seen))""")
 class GameStatusTests(unittest.TestCase):
     def test_pre_game_shows_when_not_a_score(self):
         out = run_node("""const els = {gStatus: {innerHTML: ''}, wStatus: {innerHTML: ''}}; const $ = id => els[id];
-const esc = s => String(s ?? ''); let EXTRAS = {game:{enabled:true}};
+const esc = s => String(s ?? ''), sportIcon = l => l; let EXTRAS = {game:{enabled:true}};
 let ST = {games: {'nfl:DEN': {id:'1', state:'pre', team:'DEN', opponent:'PIT', score:0, opp_score:0, detail:'11/27 - 3:00 PM EST', date:'2026-11-27T20:00Z'}}};
 """ + extract(APP, "tfmt") + "\n" + extract(APP, "liveStatus") + """
 liveStatus(); console.log(JSON.stringify(els.gStatus.innerHTML))""")
-        self.assertTrue(out.startswith("Next: <b>DEN vs PIT</b>, "), out)
+        self.assertTrue(out.startswith('<span aria-hidden="true">nfl</span> Next: <b>DEN vs PIT</b>, '), out)
         self.assertNotIn("0 –", out)
         self.assertNotIn("EST", out)
 
