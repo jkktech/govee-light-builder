@@ -47,9 +47,9 @@ plays on. Colours, speed and timing change while you watch.
 |---|---|
 | ![The Play page: what's on, and the ready-made looks](docs/img/looks.png) | ![The effect editor, choosing where an effect plays](docs/img/create.png) |
 
-You can also colour the bulbs by hand:
+You can also colour the bulbs by hand, then see them on the house:
 
-![Dragging over the bulbs to paint them red, green and gold](docs/img/paint.gif)
+![Painting the bulbs by hand, then the house lit in those colours](docs/img/paint.gif)
 
 ### The schedule
 
