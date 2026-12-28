@@ -2,6 +2,11 @@
 
 What is new in the app, newest first. **More → Updates** gets the newest version.
 
+## December 28, 2026
+
+### Fixed
+* Before any lights were set up, some pages flickered at the top and wouldn't scroll, More most of all.
+
 ## December 27, 2026
 
 ### Fixed

@@ -1140,7 +1140,7 @@ addEventListener('resize', () => { layoutPreview(); thumbs.resize(); if (HV.open
 let hdPinned = false, hdFull = 0;
 function headerMini(e){ const hd = document.querySelector('header'), st = $('stage'), y = Math.max(0, window.scrollY);
   if (e) hdPinned = false;                        // a real scroll ends a tap-open
-  if (!hd.classList.contains('h3')) hdFull = geo ? geo.H + 2 : 112; else if (!hd.classList.contains('mini')) hdFull = $('h3').offsetHeight;
+  if (hd.classList.contains('h3') ? !hd.classList.contains('mini') : !st.style.height) hdFull = (hd.classList.contains('h3') ? $('h3') : st).offsetHeight;
   const keep = hdPinned || painting || document.querySelector('#s-create').classList.contains('on');
   const h = keep ? hdFull : Math.max(44, hdFull - y), small = h < hdFull;
   hd.classList.toggle('mini', small && h <= 44);

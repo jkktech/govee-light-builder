@@ -171,7 +171,10 @@ const document = {querySelector: q => q === 'header' ? hd : create}, window = {s
 const px = v => parseFloat(v) || 0, seen = [];
 for (const [y, p] of [[0,false],[100,false],[256,false],[900,false],[900,true],[0,false]]){ window.scrollY = y; painting = p; headerMini({}); headerMini({});
   seen.push([els.stage.style.height, cls.has('mini'), (px(els.stage.style.height) || 300) + px(hd.style.marginBottom)]) }
+cls.clear(); els.stage = {style: {}, offsetHeight: 324}; window.scrollY = 18; headerMini({});      // no lights set up yet: an empty picture, 324 high
+seen.push(els.stage.style.height, hd.style.marginBottom);
 console.log(JSON.stringify(seen))""")
+        self.assertEqual([out.pop(), out.pop()], ["18px", "306px"])
         self.assertEqual([x[:2] for x in out], [["", False], ["200px", False], ["44px", True], ["44px", True], ["", False], ["", False]])
         self.assertEqual({x[2] for x in out}, {300})      # the page never changes length, so it can't bounce back
         self.assertIn("header.mini #pv{height:44px!important;object-fit:contain}", CSS)
