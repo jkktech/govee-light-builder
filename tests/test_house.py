@@ -93,6 +93,22 @@ class Parts(unittest.TestCase):
         self.assertEqual(cfg.data["house"][M], [{"p": [1.0, 2.0, 3.0], "inj": True}, {"p": [4.0, 5.0, 6.0]}])
 
 
+class BeforeTheBox(unittest.TestCase):
+    def test_lights_placed_early_move_to_the_boxes_when_they_come(self):
+        cfg, none, porch = Cfg([]), Layout([]), Layout([Run(mac="P", name="Porch", count=1)])
+        cfg.data = {}
+        for L in (none, porch):                                    # a porch bulb is not a light box
+            house.set_lights(cfg, L, house.PLAN, LIGHTS)
+            v = house.view(cfg, L)["runs"][-1]
+            self.assertTrue(v["plan"] and len(v["lights"]) == N and any("peak" in p for p in v["parts"]))
+        two = Layout([Run(mac="A", name="A", count=5), Run(mac="B", name="B", count=3)])
+        v = house.view(cfg, two)
+        self.assertEqual([(r["mac"], len(r["lights"])) for r in v["runs"]], [("A", 5), ("B", N - 5)])
+        self.assertNotIn(house.PLAN, cfg.data["house"])
+        with self.assertRaises(ValueError):
+            house.set_lights(cfg, two, house.PLAN, LIGHTS)
+
+
 class HouseFile(unittest.TestCase):
     def test_a_house_file_is_kept_beside_the_config_or_refused(self):
         good = {"faces": [{"c": "wall", "p": [[0, 0, 0], [1, 0, 0], [1, 1, 0]]}], "photo": "data:image/jpeg;base64,AA==",

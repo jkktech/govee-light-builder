@@ -118,6 +118,9 @@ You can run this again from More → App. Your settings are in one file, `govee_
 
 ## My house (3D)
 
+You can do this before a light box is connected. The lights you place are kept, and they move to your box when you set it
+up. After that, press **Save to my lights** once.
+
 Open House in the menu and press **Draw a line of lights**. Tap the roof edge where the first light is, then where they
 end. The page puts a light every 20 inches along the edge, over peaks and round corners.
 

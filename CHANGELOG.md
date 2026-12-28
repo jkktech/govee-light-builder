@@ -4,6 +4,10 @@ What is new in the app, newest first. **More → Updates** gets the newest versi
 
 ## December 28, 2026
 
+### New
+* **Place your lights before the light box is connected.** Load your 3D house and put the lights on it at any time. They
+  move to the box by themselves when you set it up.
+
 ### Fixed
 * Before any lights were set up, some pages flickered at the top and wouldn't scroll, More most of all.
 * **Load your 3D house** is on the House page even before a light box is set up.

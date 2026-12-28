@@ -108,7 +108,7 @@ let H = null, MODEL = {}, mac = '', cur = -1, walking = false, tab = 'edit', loo
 const VIEW = !!window.HOUSE_VIEW || /[?&]view=1/.test(location.search); if (VIEW){ document.body.classList.add('view'); tab = 'looks' }
 const setH = v => { H = {...v, ...MODEL} };         // the lights as the lights' computer has them, on the house itself
 const run = () => H.runs.find(r => r.mac === mac), list = () => run() ? run().lights : [];
-const strand = () => (H.runs.find(r => !r.lamp) || H.runs[0] || {}).mac || '', isLamp = () => !!(run() && run().lamp);   // a porch light is a run of one bulb
+const strand = () => (H.runs.find(r => !r.lamp) || H.runs[0] || {}).mac || '', isLamp = () => !!(run() && run().lamp), isPlan = () => !!(run() && run().plan);   // a porch light is a run of one bulb; a plan is lights placed before there is a light box
 /* ------------------------------------------------------------------ 3D: plain WebGL */
 const gl = $('gl').getContext('webgl', {antialias: true, alpha: true});
 const cam = {yaw: -20, pitch: 4, zoom: 1, day: 0, c: [0, 0, 0], t: null, r: 20};
@@ -288,7 +288,7 @@ const snap = () => JSON.stringify([mac, cur, H.runs.map(q => [q.mac, q.lights]),
 const remember = q => { past.push(q || snap()); if (past.length > 100) past.shift() };
 async function change(next, sel = cur){ remember(); await keep(next, sel) }
 async function keep(next, sel){
-  run().lights = next; run().parts = []; cur = Math.min(sel, next.length - 1); unsaved = true; place(); drawEdit(); shine();
+  run().lights = next; run().parts = []; cur = Math.min(sel, next.length - 1); unsaved = !isPlan(); place(); drawEdit(); shine();
   const me = ++sent, v = await post('house/lights', {mac, lights: next}); if (v && me === sent){ setH(v); place(); drawEdit() } }
 $('undo').onclick = () => { if (draft) return dropPoint(); const q = past.pop(); if (q) back(JSON.parse(q)) };
 async function back([m, c, runs, edges, lines]){
@@ -378,7 +378,7 @@ function tapFix(x, y){
     if (!fix.start) fix.start = p; else if (dist(p, fix.start) > .5){ remember(); keepEdges([...H.edges, [fix.start, p]], H.lines || []); fix = {e: H.edges.length-1, end: null, add: false, start: null} } }
   $('say').textContent = say(); drawEdit(); place() }
 
-const say = () => lamp ? (lamp.mac ? 'Tap the house where this light hangs.' : ({lan: 'Looking for bulbs on your Wi-Fi…', look: 'Looking in your Govee account…', key: 'Your Govee key comes first, below.'})[lamp.step] || (lamp.found.length ? 'First pick the bulb from the list below.' : 'No bulb found yet. What to do is below.')) : fix ? (fix.add ? (fix.start ? 'Now tap where the new line ends.' : 'Tap where the new line starts.') : 'Drag a round corner, or drag a line.') : tab === 'looks' ? 'What the house is showing now.' : draft ? (draft.stops.length ? 'Now tap where the line ends. Keep tapping to go further.' : 'Tap the roof edge where the first light is.') : cur >= 0 ? 'Drag the white light to move it. Nothing else moves.' : list().length ? 'Tap a light to move it, delete it or add one next to it.' : !run() ? 'Add your light boxes in the app first.' : 'Press Draw a line of lights to begin.';
+const say = () => lamp ? (lamp.mac ? 'Tap the house where this light hangs.' : ({lan: 'Looking for bulbs on your Wi-Fi…', look: 'Looking in your Govee account…', key: 'Your Govee key comes first, below.'})[lamp.step] || (lamp.found.length ? 'First pick the bulb from the list below.' : 'No bulb found yet. What to do is below.')) : fix ? (fix.add ? (fix.start ? 'Now tap where the new line ends.' : 'Tap where the new line starts.') : 'Drag a round corner, or drag a line.') : tab === 'looks' ? 'What the house is showing now.' : draft ? (draft.stops.length ? 'Now tap where the line ends. Keep tapping to go further.' : 'Tap the roof edge where the first light is.') : cur >= 0 ? 'Drag the white light to move it. Nothing else moves.' : list().length ? 'Tap a light to move it, delete it or add one next to it.' : 'Press Draw a line of lights to begin.';
 function draw(){
   requestAnimationFrame(draw);
   if (!dirty || !H) return; dirty = false; if (showing && !drag) sendReal();
@@ -478,7 +478,7 @@ function nearBulbs(el, d){
 function lampPlace(m){ if (list().length === 0 || m !== mac) mac = m; cur = -1; lamp = {mac: m}; $('say').textContent = say(); drawEdit() }
 function tapLamp(x, y){ if (!lamp.mac) return toast(say()); const p = onWall(x, y); if (!p) return toast('Tap on the house'); mac = lamp.mac; lamp = null; change([{p, new: true}], 0).then(() => { $('say').textContent = say() }) }
 function lampEnd(){ lamp = null; mac = strand(); $('say').textContent = say(); drawEdit() }
-async function lampGone(){ const m = mac; if (!await post('run/remove', {mac: m})) return; past.length = 0; const v = await get('house').catch(() => null); if (v){ setH(v); cur = -1; mac = strand(); unsaved = true; place(); $('say').textContent = say(); drawEdit() } }
+async function lampGone(){ const m = mac; if (!await post('run/remove', {mac: m})) return; past.length = 0; const v = await get('house').catch(() => null); if (v){ setH(v); cur = -1; mac = strand(); unsaved = !isPlan(); place(); $('say').textContent = say(); drawEdit() } }
 const X = {prev: 'm15 5-7 7 7 7', next: 'm9 5 7 7-7 7', plus: 'M12 5v14M5 12h14', bin: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6', pen: 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3', up: 'M12 16V4m-5 5 5-5 5 5M4 20h16'};
 const lines = () => { const out = []; list().forEach((x, j) => { if (!out.length || x.new) out.push([]); out[out.length-1].push(j) }); return out };
 const loadBtn = () => `${DEMO ? '' : `<label class="file">${icon(X.up)}${(H.faces || []).length ? 'Replace the 3D house' : 'Load your 3D house'}<input id="hf" type="file" accept=".json,application/json"></label>`}`;
@@ -489,7 +489,7 @@ function loadOn(){
 function drawEdit(){
   $('undo').disabled = !(draft ? draft.stops.length : past.length); $('use').textContent = unsaved ? 'Save to my lights' : 'Saved'; $('use').disabled = !unsaved;
   if (tab !== 'edit') return; const el = $('t-edit'), r = run(), top = el.scrollTop, on = (i, f) => { if ($(i)) $(i).onclick = f };
-  if (!r){ el.innerHTML = '<h2>No lights yet</h2><p class="help">Add your light boxes in the app first, then come back here to place them.</p>' + loadBtn(); loadOn(); return }
+  if (!r) return;
   const L = r.lights, box = r.bulbs.length, x = L[cur], open = !!el.querySelector('.lines[open]');
   if (draft){
     el.innerHTML = `<h2>Draw a line of lights</h2><ol class="how"><li>Tap the roof edge where the <b>first light</b> is.</li><li>Tap where the lights <b>end</b>. They follow the roof edge, over peaks and round corners.</li><li>Keep tapping if the line goes on. When the cable jumps to another roof, press Done and draw a new line.</li></ol>
@@ -525,17 +525,17 @@ function drawEdit(){
       <button class="wide" id="zm">Zoom in on it</button>
       <div><h2>This light is at</h2><div class="three" style="margin-top:8px">${[['peak', 'A peak'], ['corner', 'A corner'], ['none', 'Neither']].map(([k, t]) => `<button data-k="${k}" aria-pressed="${k === kind}">${t}</button>`).join('')}</div></div>
       <button class="wide" id="inj" aria-pressed="${!!x.inj}">${x.inj ? '✓ Power injector is here' : 'Mark a power injector here'}</button><p class="help">Just a visual note of where power is fed in. It doesn't change the lights.</p>
-      ${showing ? '<p class="help">Your real lights show this one in white.</p>' : `<button class="wide" id="sh">${walking ? 'Stop shining it on the real house' : 'Shine it on the real house'}</button>`}<button class="wide main" id="ok">Done with this light</button>`;
+      ${isPlan() ? '' : showing ? '<p class="help">Your real lights show this one in white.</p>' : `<button class="wide" id="sh">${walking ? 'Stop shining it on the real house' : 'Shine it on the real house'}</button>`}<button class="wide main" id="ok">Done with this light</button>`;
     on('prev', () => choose((cur - 1 + L.length) % L.length)); on('next', () => choose((cur + 1) % L.length)); on('bef', () => add(false)); on('aft', () => add(true)); on('del', del);
     on('sl', () => slide(-1)); on('sr', () => slide(1)); on('zm', () => zoomTo(x.p, 6)); on('sh', () => shine(!walking)); on('ok', () => { shine(false); choose(-1) }); on('even', even);
     on('inj', () => { const N = copy(); N[cur].inj = !N[cur].inj; change(N) });
     el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const N = copy(); N[cur].k = b.dataset.k; change(N) });
   } else {
     el.innerHTML = `${H.runs.filter(q => !q.lamp).length > 1 ? `<select id="box" aria-label="Light box">${H.runs.filter(q => !q.lamp).map(q => `<option value="${esc(q.mac)}" ${q.mac === mac ? 'selected' : ''}>${esc(q.name)}</option>`).join('')}</select>` : ''}
-      <div><p class="count">${L.length ? `${L.length} lights on the house` : 'Put your lights on the house'}</p><p class="help ${L.length > box ? 'warn' : ''}">${!L.length ? `Your box has ${box} lights.` : L.length === box ? 'The same as your box has.' : L.length > box ? `Your box has ${box}, so delete ${L.length - box}.` : `Your box has ${box}, so ${box - L.length} still to add.`}</p></div>
+      <div><p class="count">${L.length ? `${L.length} lights on the house` : 'Put your lights on the house'}</p><p class="help ${!r.plan && L.length > box ? 'warn' : ''}">${r.plan ? (L.length ? 'Kept here. When you set up your light box, they move to it by themselves.' : (H.edges || []).length ? 'No light box yet? Place them now, and they move to it when you set it up.' : 'Load your 3D house first, then place the lights on it.') : !L.length ? `Your box has ${box} lights.` : L.length === box ? 'The same as your box has.' : L.length > box ? `Your box has ${box}, so delete ${L.length - box}.` : `Your box has ${box}, so ${box - L.length} still to add.`}</p></div>
       ${kept ? '<div class="two"><button id="kmine">Keep the eave lines I moved</button><button id="knew">Use the new ones</button></div>' : ''}
       <button class="wide big main" id="draw">${icon(X.pen)}Draw a line of lights</button>
-      ${L.length ? `<button class="wide" id="real" aria-pressed="${showing}">${showing ? '✓ Your real lights match this picture. Turn off' : 'Show these colours on my real lights'}</button>
+      ${L.length && !r.plan ? `<button class="wide" id="real" aria-pressed="${showing}">${showing ? '✓ Your real lights match this picture. Turn off' : 'Show these colours on my real lights'}</button>
       ${showing ? '<p class="help">Look outside and compare: <b style="color:#ff5a55">red</b> at each peak, <b style="color:#3ee06a">green</b> at each corner, <b style="color:#3cc0ff">cyan</b> at the control box, <b style="color:#ff40ff">magenta</b> at a power injector, dim orange in between. Lights you have not placed stay dark. Wrong spot? Tap that light here and move it, or say it is at a peak or a corner: the house changes with it.</p>' : ''}` : ''}
       ${!L.length && (H.lines || []).length ? '<button class="wide" id="auto">Place them for me to start with</button>' : ''}
       ${L.length ? '<ul class="how"><li><b>Tap a light</b> to delete it, or to add one before or after it.</li><li><b>Drag that light</b> to slide it along the roof edge. Only that one moves.</li><li><b>Pinch or scroll</b> to zoom in, and drag anywhere else to turn the house.</li><li>The <b style="color:#3cc0ff">cyan</b> light is the control-box end; <b style="color:#ff40ff">magenta</b> marks a power injector. Both are just visual notes.</li></ul>' : ''}
@@ -573,6 +573,7 @@ const PARTS = [['peaks', 'Peak lights', '#ff0000'], ['corners', 'Corners', '#00f
 let parts = Object.fromEntries(PARTS.map(p => [p[0], p[2]]));
 const playParts = () => post('play', {stage: true, scene: {name: 'Colour each part', layers: [{effect: 'house_colors', target: 'all', params: parts}]}});
 function drawLooks(){
+  if (isPlan()){ $('t-looks').innerHTML = '<p class="help">Looks play here once your light box is set up.</p>'; return }
   $('t-looks').innerHTML = `<div class="looks">${LOOKS.map(l => `<button class="look" data-l="${l[0]}" aria-pressed="${l[0] === look}"><i style="background:${l[3]}"></i><span><b>${l[1]}</b><small>${l[2]}</small></span></button>`).join('')}</div>
     ${look === 'parts' ? `<div class="parts">${PARTS.map(p => `<label><span>${p[1]}</span><input type="color" data-p="${p[0]}" value="${parts[p[0]]}"></label>`).join('')}</div>
       <button class="wide" id="keep">Save as a look</button>` : ''}
@@ -596,7 +597,7 @@ function stream(){
 (async () => {
   H = DEMO ? DEMO.view : await get('house').catch(() => null); MODEL = DEMO ? DEMO.model : await get('house/model').catch(() => ({}));
   if (!H || !H.runs){ $('say').textContent = 'Can\'t reach the lights\' computer. Reload to try again.'; return }
-  if (H.runs.length) mac = H.walk ? H.walk.mac : strand(); if (H.walk){ walking = true; cur = run().bulbs.indexOf(H.walk.bulb) } unsaved = !H.used && list().length > 0;
+  if (H.runs.length) mac = H.walk ? H.walk.mac : strand(); if (H.walk){ walking = true; cur = run().bulbs.indexOf(H.walk.bulb) } unsaved = !H.used && list().length > 0 && !isPlan();
   setH(H); pictures(); const keepCur = cur; build(); if (!VIEW) await tabTo('edit'); if (keepCur >= 0) choose(keepCur); if (DEMO) DEMO.start(h => { hex = h; if (tab === 'looks') dirty = true }, {tabTo, look: v => { look = v; drawLooks() }}); else stream(); draw();
 })();
 }
