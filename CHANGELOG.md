@@ -7,6 +7,8 @@ What is new in the app, newest first. **More → Updates** gets the newest versi
 ### New
 * **Place your lights before the light box is connected.** Load your 3D house and put the lights on it at any time. They
   move to the box by themselves when you set it up.
+* **Mark the eaves with dots.** In My house, tap each corner and peak and the app draws the lines between them, then puts
+  lights on them. Drag a dot to move it: it stays on the house and jumps to a corner close by.
 
 ### Fixed
 * Before any lights were set up, some pages flickered at the top and wouldn't scroll, More most of all.

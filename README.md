@@ -124,6 +124,9 @@ up. After that, press **Save to my lights** once.
 Open House in the menu and press **Draw a line of lights**. Tap the roof edge where the first light is, then where they
 end. The page puts a light every 20 inches along the edge, over peaks and round corners.
 
+If the roof edges in the house file are off, press **Mark the eaves with dots**. Tap each corner and peak in order, and a
+straight line joins them. Press **Start a new line** when the lights go on to another roof.
+
 Then fix single lights. Tap one to delete it or to add another before or after it, or drag it to where it really hangs.
 Only that light moves, and **Undo** takes back any change. Two lights beside a point count as a peak, and one at a turn
 counts as a corner. If the app guessed wrong, change it with the buttons under the light. **Shine it on the real house**

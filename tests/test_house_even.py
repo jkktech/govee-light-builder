@@ -30,6 +30,16 @@ const at = [0, 1, 3, 4, 5].map(straight); cur = 1; even(); console.log(JSON.stri
         self.assertEqual(xs, [0, 3.333, 6.667, 10, 13, 20])
         self.assertTrue(re.match(r"Lights 1 to 4 are now 70\.7 inches", said), said)
 
+    def test_a_dot_goes_to_a_corner_then_an_edge_then_the_wall(self):
+        js = cut("const segs =", "\n") + cut("function dotSpot(", "function tapDot(") + """
+const stage = () => [1, 1], onScreen = p => p, hidden = p => p[2] > 5, corners = () => [[0, 0, 0], [30, 0, 9]], onWall = (x, y) => [x, y, 1],
+  edgeAt = (x, y) => y < 12 ? {p: [x, 0, 0]} : null;
+let dots = {lines: [[[50, 50, 0], [90, 50, 0]], [[7, 7, 0]]]};
+console.log(JSON.stringify([dotSpot(2, 1), dotSpot(31, 4), dotSpot(60, 90), dotSpot(52, 47), dotSpot(52, 47, [0, 0]), segs().length]));"""
+        p = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=30)
+        self.assertEqual(json.loads(p.stdout or self.fail(p.stderr)),       # a corner; one that is behind the house is not; the wall; another dot; not itself
+                         [[0, 0, 0], [31, 0, 0], [60, 90, 1], [50, 50, 0], [52, 47, 1], 1])
+
 
 if __name__ == "__main__":
     unittest.main()
