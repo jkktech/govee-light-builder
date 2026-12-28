@@ -37,7 +37,7 @@ def state(cfg) -> dict:
     where = sched.location(sch)
     has_layout = any(x["pixel_count"] and x["enabled"] for x in devs)
     game = cfg.data.get("game") or {}
-    return {"needed": not has_layout or where is None, "has_layout": has_layout,
+    return {"needed": not (has_layout or cfg.data.get("house")) or where is None, "has_layout": has_layout,
             "location": list(where) if where else None, "devices": devs,
             "schedule_enabled": bool(sch.get("enabled")), "teams": list(game.get("teams") or []),
             "cities": [{"name": n, "lat": la, "lon": lo} for n, la, lo in CITIES]}

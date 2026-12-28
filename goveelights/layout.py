@@ -28,7 +28,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from . import calibrate
+from . import calibrate, house
 
 
 class Pixel:
@@ -461,6 +461,9 @@ class Layout:
                             dead=dead_bulbs(d),
                             extends=str(d["extends"]) if d.get("extends") else None,
                             aspect=run_aspect(d)))
+        plan = house.lights(cfg, house.PLAN)
+        if len(plan) > 1 and not any(r.count > 1 for r in runs):     # no light box yet: the lights placed on the 3D house stand in for it
+            runs.append(Run(mac=house.PLAN, name="Your lights", count=len(plan), geometry=house.knots(house.flat(plan, list(range(len(plan)))))))
         return cls(runs, cfg.data.get("zones", []), cfg.data.get("target_aliases"), dark + _house_names(cfg))
 
     def summary(self) -> str:

@@ -10,7 +10,7 @@ import threading
 import time
 from typing import Protocol, Sequence
 
-from . import colororder
+from . import colororder, house
 from . import protocol as p
 from .lan import GoveeLan
 from .streamer import Streamer
@@ -101,6 +101,8 @@ class GoveeRazerOutput:
         """Everything before the UDP send: the box's colour order (colororder.py, the very
         last step, after calibration), the unchanged-frame check, a pending enable retry,
         and the razer packet. Returns (pixels, packet) to send, or None."""
+        if run_id == house.PLAN:                 # lights placed before their box: nothing to send to
+            return None
         pixels = colororder.apply(colororder.of(self.devices.get(run_id)), pixels)
         key = tuple(pixels)
         now = time.monotonic()

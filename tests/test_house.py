@@ -102,11 +102,39 @@ class BeforeTheBox(unittest.TestCase):
             v = house.view(cfg, L)["runs"][-1]
             self.assertTrue(v["plan"] and len(v["lights"]) == N and any("peak" in p for p in v["parts"]))
         two = Layout([Run(mac="A", name="A", count=5), Run(mac="B", name="B", count=3)])
+        self.assertEqual([r.mac for r in house.hand_over(cfg, two)], ["A", "B"])
         v = house.view(cfg, two)
         self.assertEqual([(r["mac"], len(r["lights"])) for r in v["runs"]], [("A", 5), ("B", N - 5)])
         self.assertNotIn(house.PLAN, cfg.data["house"])
         with self.assertRaises(ValueError):
             house.set_lights(cfg, two, house.PLAN, LIGHTS)
+
+
+    def test_everything_but_the_real_lights_works_without_a_box(self):
+        ctl = T.Rig(self, datetime(2026, 12, 10, 19, 0).astimezone()).ctl
+        devs = dict(ctl.cfg.devices)
+        ctl.cfg.devices.clear()
+        ctl.cfg.data["zones"] = []
+        ctl.build_engine()
+        v = ctl.house_lights(house.PLAN, LIGHTS)
+        L = ctl.engine.layout
+        self.assertEqual((L.n, v["used"], ctl.status()["no_box"]), (N, True, True))
+        self.assertEqual(len(L.zones["Peak lights"]), 2)
+        ctl.part_save("Mine", [0, 8])
+        ctl.stage.api("play", {"preset": "warm-white"})
+        self.assertTrue(ctl.stage.on)
+        for go in (ctl.stage.push, lambda: ctl.set_live(True)):
+            with self.assertRaises(ValueError):
+                go()
+        self.assertTrue(ctl.stage.on)                               # the preview is still there
+        mac = next(m for m, d in devs.items() if d.get("pixel_count"))
+        ctl.cfg.devices[mac] = {**devs[mac], "pixel_count": N, "hidden": [], "geometry": [[0, 0, 0], [N - 1, N - 1, 0]]}
+        ctl.build_engine()                                          # its box is here
+        L = ctl.engine.layout
+        self.assertEqual([r.mac for r in L.runs], [mac])
+        self.assertGreater(L.maxy - L.miny, 1)                      # hung as it was planned, not in a straight line
+        self.assertEqual((len(L.zones["Peak lights"]), L.zones["Mine"], ctl.status()["no_box"]), (2, [0, 8], False))
+        self.assertNotIn(house.PLAN, ctl.cfg.data["house"])
 
 
 class HouseFile(unittest.TestCase):

@@ -217,31 +217,35 @@ def save_edges(cfg, edges, lines) -> None:
 
 
 def strands(layout) -> list:
-    return [r for r in layout.runs if r.count > 1]
+    return [r for r in layout.runs if r.count > 1 and r.mac != PLAN]
 
 
-def hand_over(cfg, layout) -> None:
-    """A light box is here now: the lights placed before it are its own, as many as it has bulbs, then the next box's."""
+def hand_over(cfg, layout) -> list:
+    """A light box is here now: the lights placed before it are its own, as many as it has bulbs, then the next box's.
+    Parts made by hand go along. -> the runs that got lights. Call with cfg.lock held, and save."""
     boxes, ls = [r for r in strands(layout) if not lights(cfg, r.mac)], lights(cfg, PLAN)
     if not ls or not boxes:
-        return
+        return []
+    new = [(r.mac, k) for r in boxes for k in bulbs_in(r)]       # the plan's lights in order -> each one's box and bulb
+    for z in cfg.data.get("zones") or []:
+        if isinstance(z, dict) and z.get("mine"):
+            z["parts"] = [{"run": new[p["from"]][0], "from": new[p["from"]][1], "to": new[p["from"]][1]} if p.get("run") == PLAN else p
+                          for p in z.get("parts") or [] if p.get("run") != PLAN or p["from"] < len(new)]
     for i, r in enumerate(boxes):
         n = len(ls) if r is boxes[-1] else len(bulbs_in(r))
         cfg.data["house"][r.mac], ls = ls[:n], ls[n:]
     del cfg.data["house"][PLAN]
-    cfg.save()
+    return [r for r in boxes if lights(cfg, r.mac)]
 
 
 def view(cfg, layout) -> dict:
-    """What the House page draws. Call with cfg.lock held."""
-    hand_over(cfg, layout)
     out = []
     for r in layout.runs:
         ls = lights(cfg, r.mac)
         out.append({"mac": r.mac, "name": r.name, "bulbs": bulbs_in(r), "lights": ls, "names": names(cfg, ls),
-                    "parts": [sorted(p) for p in parts_of(r, ls)], "lamp": r.count == 1,
+                    "parts": [sorted(p) for p in parts_of(r, ls)], "lamp": r.count == 1, "plan": r.mac == PLAN,
                     "cloud": bool((cfg.devices.get(r.mac, {}).get("cloud") or {}).get("enabled"))})
-    if not strands(layout):
+    if not strands(layout) and not any(r["plan"] for r in out):      # nothing placed yet
         ls = lights(cfg, PLAN)
         out.append({"mac": PLAN, "name": "Your lights", "bulbs": [], "lights": ls, "names": names(cfg, ls),
                     "parts": [sorted(p) for p in parts(ls)], "lamp": False, "cloud": False, "plan": True})

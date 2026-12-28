@@ -1260,7 +1260,7 @@ async function refresh(){
     : `<div class="banner">The bulb check is on the lights (${esc(s.bulb_check.name)}). <button class="sm" onclick="bcOpen()">Open</button> <button class="sm" onclick="bcStop()">Done</button></div>`);
   if (s.mapping) b.push(`<div class="banner">The camera-mapping pattern is running. <button class="sm" onclick="post('map/stop').then(refresh)">Stop it</button></div>`);
   if (s.diag_active) b.push(`<div class="banner">Diagnostics paused the effects. <button class="sm" onclick="post('diag/exit').then(refresh)">Resume effects</button></div>`);
-  if (!s.runs.length) b.push(`<div class="banner">No runs have a confirmed bulb count. Open <a href="/diag">diagnostics</a>.</div>`);
+  if (!s.runs.length) b.push(`<div class="banner">No lights yet. <a href="/house">Place them on your 3D house</a> to make looks before the light box is connected, or <button class="sm" onclick="openSetup()">connect the light box</button></div>`);
   else if (s.devices_without_count.length) b.push(`<div class="banner">Not in the effects yet (no bulb count): ${esc(s.devices_without_count.join(', '))}</div>`);
   if ($('banners')._h !== b.join('')) $('banners').innerHTML = $('banners')._h = b.join('');
   document.querySelectorAll('.pc').forEach(el => el.classList.toggle('on', !!p && p.kind==='preset' && el.dataset.id===p.id));
@@ -1274,13 +1274,14 @@ async function refresh(){
 /* What the picture shows (a preview, or the house itself), and Push to LIVE while the two differ. */
 let pushing = false;
 function pushUI(need){
-  const t = $('pvTag'), say = need ? 'PREVIEW' : ST.live ? 'ON THE HOUSE' : 'LIGHTS OFF', c = need ? 'pv' : ST.live ? 'live' : '';
+  const t = $('pvTag'), say = need ? 'PREVIEW' : ST.live ? 'ON THE HOUSE' : ST.no_box ? 'NO LIGHT BOX YET' : 'LIGHTS OFF', c = need ? 'pv' : ST.live ? 'live' : '';
   if (t.textContent !== say) t.textContent = say; t.className = c;
   $('pvBar').hidden = !need && !pushing; $('backBtn').hidden = pushing;
-  $('liveBtn').disabled = pushing; $('liveBtn').textContent = pushing ? 'Pushing…' : '▶ Push to LIVE';
+  $('liveBtn').disabled = pushing; $('liveBtn').textContent = pushing ? 'Pushing…' : ST.no_box ? 'Connect a light box' : '▶ Push to LIVE';
 }
 async function editsSent(){ for (let k = 0; k < 40 && (pushWant || pushBusy); k++) await new Promise(r => setTimeout(r, 50)) }
 async function pushLive(){
+  if (ST.no_box) return openSetup();               // nothing to push to yet: everything else works on the picture
   if (pushing) return; pushing = true; pushUI(true);
   try { await editsSent();                                      // the last edit goes with it
     if (await post('push')) toast('Live on the house') } finally { pushing = false; await refresh() }

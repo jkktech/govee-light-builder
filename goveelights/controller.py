@@ -494,19 +494,33 @@ class Controller:
     def ecfg(self) -> dict:
         return self.cfg.data.setdefault("engine", {})
 
+    @property
+    def no_box(self) -> bool:
+        """Nothing to light yet: only the lights planned on the 3D house, if any."""
+        return all(r.mac == house.PLAN for r in self.engine.layout.runs)
+
     def build_engine(self):
         """(Re)build the virtual strip from config. Keeps the scene and live state."""
         livedata.set_home(sched.location(self.cfg.data.get("schedule")))   # the dusk sky follows the house
+        if house.lights(self.cfg, house.PLAN):
+            with self.cfg.lock:
+                L = Layout.from_config(self.cfg)
+                for r in (got := house.hand_over(self.cfg, L)):              # its first light box: laid out as it was planned
+                    d = self.cfg.devices[r.mac]
+                    d["geometry"] = house.knots(house.flat(house.lights(self.cfg, r.mac), house.bulbs_in(r)))
+                    d.pop("geometry_guess", None)
+                if got:
+                    self._house_zones(L)
         with self.lock:
             old = self.engine
             was_live = bool(old and old.live)
             layout = Layout.from_config(self.cfg)
             refresh = float(self.ecfg.get("refresh_s", 1.0))
             cloud = {r.mac: self.cfg.devices[r.mac] for r in layout.runs
-                     if self.cfg.devices[r.mac].get("kind", "govee") == "govee"
-                     and (self.cfg.devices[r.mac].get("cloud") or {}).get("enabled")}
+                     if self.cfg.devices.get(r.mac, {}).get("kind", "govee") == "govee"
+                     and (self.cfg.devices.get(r.mac, {}).get("cloud") or {}).get("enabled")}
             govee = {r.mac: self.cfg.devices[r.mac] for r in layout.runs
-                     if self.cfg.devices[r.mac].get("kind", "govee") == "govee" and r.mac not in cloud}
+                     if self.cfg.devices.get(r.mac, {}).get("kind", "govee") == "govee" and r.mac not in cloud and r.mac != house.PLAN}
             bulbs = {m: govee.pop(m) for m in list(govee) if addrun.BULB.match(govee[m].get("sku") or "")}
             out = GoveeRazerOutput(self.lan, govee, refresh_s=refresh, streamers=self.diag.streamers)
             out.health = self.outhealth
@@ -573,7 +587,7 @@ class Controller:
             self.exit_diag()
         if on and not any(d.get("ip") or (d.get("cloud") or {}).get("enabled")
                           for d in self.cfg.devices.values() if d.get("pixel_count")):
-            raise ValueError("no devices with a known IP; scan first")
+            raise ValueError("connect your light box first (More, Run first-time setup again)")
         if manual and self.interrupt is not None:
             with self.lock:
                 if self.interrupt is not None:
@@ -2328,7 +2342,16 @@ class Controller:
     def house_lights(self, mac: str, ls) -> dict:
         with self.cfg.lock:
             house.set_lights(self.cfg, self.engine.layout, mac, ls)
+            if mac == house.PLAN:                       # no light box yet: every look follows them at once
+                self._house_zones(Layout.from_config(self.cfg))
+        if mac == house.PLAN:
+            self.build_engine()
         return self.house_view()
+
+    def _house_zones(self, L):
+        self.cfg.data["zones"] = house.zones(self.cfg, L) + [
+            z for z in self.cfg.data.get("zones") or [] if isinstance(z, dict) and not z.get("house")]
+        self.cfg.save()
 
     def house_apply(self) -> dict:
         """'Save to my lights': where the lights hang becomes what every effect draws on, with a zone
@@ -2351,9 +2374,7 @@ class Controller:
                     d["camera_mapped_prev"] = d.pop("camera_mapped")
                 sm["outline"].pop(mac, None)         # the street map finds its corners again from this shape
                 sm["marks"].pop(mac, None)
-            self.cfg.data["zones"] = house.zones(self.cfg, L) + [
-                z for z in self.cfg.data.get("zones") or [] if isinstance(z, dict) and not z.get("house")]
-            self.cfg.save()
+            self._house_zones(L)
         self.bulbcheck.stop("house applied")
         self.build_engine()
         return self.house_view()
@@ -2395,7 +2416,7 @@ class Controller:
         zones = [z.get("name") for z in self.cfg.data.get("zones") or [] if isinstance(z, dict) and z.get("name")]
         return {"boxes": addrun.candidates(self.cfg, L), "locations": addrun.locations(),
                 "zones": zones, "suggest": {k: addrun.suggest_zone(zones, k) for k in addrun.LOCATIONS},
-                "runs": [{"id": r.mac, "name": r.name} for r in L.runs if not self.cfg.devices[r.mac].get("added_run")],
+                "runs": [{"id": r.mac, "name": r.name} for r in L.runs if not self.cfg.devices.get(r.mac, {}).get("added_run")],
                 "suggest_follow": {k: addrun.suggest_follow(L, zones, k) for k in addrun.LOCATIONS},
                 "tip": self._tip_info(L), "cloud": self.cloud_state()}
 
@@ -2653,8 +2674,8 @@ class Controller:
             self.engine.dim = dim                 # after lights-off, or faded lights would flash full just before it
 
     def _schedule_apply(self, now: datetime, ev: dict, sch: dict):
-        if not sch.get("enabled") or self.diag_active or self.map_state:
-            return
+        if not sch.get("enabled") or self.diag_active or self.map_state or self.no_box:
+            return                # (it starts as soon as there is a light box)
         if self.override_until:
             if now < self.override_until:
                 return
@@ -2879,6 +2900,7 @@ class Controller:
             pl = {"name": self.playlist["name"], "next_in": max(0, round(self.playlist["next_at"] - time.time()))}
         return {
             "saved": {k: saved_tag(self, k) for k in SAVED},
+            "no_box": self.no_box,
             "live": e.live, "phone_only": self.phone_only and not e.live,
             "version": getattr(self, "version", ""), "started": round(self.started),
             "staged": self.stage.view(),           # the preview, when it isn't what the house shows
@@ -2911,7 +2933,7 @@ class Controller:
                       "cloud": bool((self.cfg.devices.get(r.mac, {}).get("cloud") or {}).get("enabled")),
                       "added": bool(self.cfg.devices.get(r.mac, {}).get("added_run")),
                       "color_order": colororder.of(self.cfg.devices.get(r.mac)),
-                      "ip": self.cfg.devices[r.mac].get("ip")} for r in e.layout.runs],
+                      "ip": self.cfg.devices.get(r.mac, {}).get("ip")} for r in e.layout.runs],
             "devices_without_count": [d.get("name") for d in self.cfg.devices.values() if not d.get("pixel_count")],
             "cloud": self.cloud_state() if self.cloud_out is not None else None,
             "output": self.output_health(),

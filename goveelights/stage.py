@@ -286,6 +286,8 @@ class Stage:
     def push(self):
         """The house shows what the preview shows, and the stage is empty again."""
         c = self.ctl
+        if c.no_box:
+            raise ValueError("connect your light box first (More, Run first-time setup again)")
         with c.lock:
             on, self.on = self.on, None
             try:
