@@ -6,6 +6,7 @@ What is new in the app, newest first. **More → Updates** gets the newest versi
 
 ### Fixed
 * Before any lights were set up, some pages flickered at the top and wouldn't scroll, More most of all.
+* **Load your 3D house** is on the House page even before a light box is set up.
 
 ## December 27, 2026
 

@@ -378,7 +378,7 @@ function tapFix(x, y){
     if (!fix.start) fix.start = p; else if (dist(p, fix.start) > .5){ remember(); keepEdges([...H.edges, [fix.start, p]], H.lines || []); fix = {e: H.edges.length-1, end: null, add: false, start: null} } }
   $('say').textContent = say(); drawEdit(); place() }
 
-const say = () => lamp ? (lamp.mac ? 'Tap the house where this light hangs.' : ({lan: 'Looking for bulbs on your Wi-Fi…', look: 'Looking in your Govee account…', key: 'Your Govee key comes first, below.'})[lamp.step] || (lamp.found.length ? 'First pick the bulb from the list below.' : 'No bulb found yet. What to do is below.')) : fix ? (fix.add ? (fix.start ? 'Now tap where the new line ends.' : 'Tap where the new line starts.') : 'Drag a round corner, or drag a line.') : tab === 'looks' ? 'What the house is showing now.' : draft ? (draft.stops.length ? 'Now tap where the line ends. Keep tapping to go further.' : 'Tap the roof edge where the first light is.') : cur >= 0 ? 'Drag the white light to move it. Nothing else moves.' : list().length ? 'Tap a light to move it, delete it or add one next to it.' : 'Press Draw a line of lights to begin.';
+const say = () => lamp ? (lamp.mac ? 'Tap the house where this light hangs.' : ({lan: 'Looking for bulbs on your Wi-Fi…', look: 'Looking in your Govee account…', key: 'Your Govee key comes first, below.'})[lamp.step] || (lamp.found.length ? 'First pick the bulb from the list below.' : 'No bulb found yet. What to do is below.')) : fix ? (fix.add ? (fix.start ? 'Now tap where the new line ends.' : 'Tap where the new line starts.') : 'Drag a round corner, or drag a line.') : tab === 'looks' ? 'What the house is showing now.' : draft ? (draft.stops.length ? 'Now tap where the line ends. Keep tapping to go further.' : 'Tap the roof edge where the first light is.') : cur >= 0 ? 'Drag the white light to move it. Nothing else moves.' : list().length ? 'Tap a light to move it, delete it or add one next to it.' : !run() ? 'Add your light boxes in the app first.' : 'Press Draw a line of lights to begin.';
 function draw(){
   requestAnimationFrame(draw);
   if (!dirty || !H) return; dirty = false; if (showing && !drag) sendReal();
@@ -481,10 +481,15 @@ function lampEnd(){ lamp = null; mac = strand(); $('say').textContent = say(); d
 async function lampGone(){ const m = mac; if (!await post('run/remove', {mac: m})) return; past.length = 0; const v = await get('house').catch(() => null); if (v){ setH(v); cur = -1; mac = strand(); unsaved = true; place(); $('say').textContent = say(); drawEdit() } }
 const X = {prev: 'm15 5-7 7 7 7', next: 'm9 5 7 7-7 7', plus: 'M12 5v14M5 12h14', bin: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6', pen: 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3', up: 'M12 16V4m-5 5 5-5 5 5M4 20h16'};
 const lines = () => { const out = []; list().forEach((x, j) => { if (!out.length || x.new) out.push([]); out[out.length-1].push(j) }); return out };
+const loadBtn = () => `${DEMO ? '' : `<label class="file">${icon(X.up)}${(H.faces || []).length ? 'Replace the 3D house' : 'Load your 3D house'}<input id="hf" type="file" accept=".json,application/json"></label>`}`;
+function loadOn(){
+    if ($('hf')) $('hf').onchange = async e => { const f = e.target.files[0]; if (!f) return; let m = null; try { m = JSON.parse(await f.text()) } catch (_) { return toast('That isn\'t a house file') }
+      const mine = MODEL.moved && {edges: H.edges, lines: H.lines || []}, v = await post('house/model', m); if (v){ kept = mine; MODEL = m; setH(v); pictures(); build(); drawEdit(); $('say').textContent = say(); toast('Your house is in. It stays on this computer.') } };
+}
 function drawEdit(){
   $('undo').disabled = !(draft ? draft.stops.length : past.length); $('use').textContent = unsaved ? 'Save to my lights' : 'Saved'; $('use').disabled = !unsaved;
   if (tab !== 'edit') return; const el = $('t-edit'), r = run(), top = el.scrollTop, on = (i, f) => { if ($(i)) $(i).onclick = f };
-  if (!r){ el.innerHTML = '<h2>No lights yet</h2><p class="help">Add your light boxes in the app first, then come back here.</p>'; return }
+  if (!r){ el.innerHTML = '<h2>No lights yet</h2><p class="help">Add your light boxes in the app first, then come back here to place them.</p>' + loadBtn(); loadOn(); return }
   const L = r.lights, box = r.bulbs.length, x = L[cur], open = !!el.querySelector('.lines[open]');
   if (draft){
     el.innerHTML = `<h2>Draw a line of lights</h2><ol class="how"><li>Tap the roof edge where the <b>first light</b> is.</li><li>Tap where the lights <b>end</b>. They follow the roof edge, over peaks and round corners.</li><li>Keep tapping if the line goes on. When the cable jumps to another roof, press Done and draw a new line.</li></ol>
@@ -539,7 +544,7 @@ function drawEdit(){
       <div><h2>Porch lights</h2><p class="help">Single Govee bulbs, like the lanterns by the garage. They play along with the eaves.</p></div>${H.runs.map((q, i) => q.lamp ? `<button class="wide" data-lp="${i}">${esc(q.name)}: ${q.lights.length ? 'move it' : 'put it on the house'}</button>` : '').join('')}<button class="wide" id="ladd">${icon(X.plus)}Add a porch light</button>
       <label class="inch">New lines get a light every <input id="inch" type="number" inputmode="decimal" min="4" max="60" value="${inches()}"> inches</label>
       ${L.length ? `<details class="lines" ${open ? 'open' : ''}><summary>Your lines, in the order the cable runs</summary>${lines().map((q, i) => `<div class="line"><span>${esc((r.names || [])[i] || `Line ${i+1}`)}<small>${q.length} lights, ${q[0]+1} to ${q[q.length-1]+1}</small></span><button data-up="${i}" ${i ? '' : 'disabled'}>Earlier</button><button data-flip="${i}">Flip</button><button class="del" data-dl="${i}">Delete</button></div>`).join('')}<p class="help">Flip a line if its lights run the other way.</p></details>` : ''}
-      ${DEMO ? '' : `<label class="file">${icon(X.up)}${(H.faces || []).length ? 'Replace the 3D house' : 'Load your 3D house'}<input id="hf" type="file" accept=".json,application/json"></label>`}`;
+      ${loadBtn()}`;
     on('real', () => showReal(!showing)); on('draw', startDraw); on('fix', () => fixMode(true)); on('ladd', lampAdd); on('knew', () => { kept = null; drawEdit() });
     on('kmine', () => { const far = Math.max(...H.edges.flat().map(q => q[2])), cut = ([a, b]) => { if (a[2] > far && b[2] > far) return null; const at = (p, q) => p[2] > far ? mix(p, q, (far - p[2])/(q[2] - p[2])) : p; return [at(a, b), at(b, a)] };
       keepEdges(kept.edges.map(cut).filter(q => q && dist(q[0], q[1]) > .3), kept.lines); kept = null; drawEdit() });     // none of them past where the new house ends
@@ -552,8 +557,7 @@ function drawEdit(){
     el.querySelectorAll('[data-flip]').forEach(b => b.onclick = () => redoLines(g => g[b.dataset.flip].reverse()));
     on('flipstrand', () => redoLines(g => { g.reverse(); g.forEach(l => l.reverse()) }));   // whole strand: the other end becomes light 1 / the control box
     el.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => redoLines(g => g.splice(+b.dataset.dl, 1)));
-    if ($('hf')) $('hf').onchange = async e => { const f = e.target.files[0]; if (!f) return; let m = null; try { m = JSON.parse(await f.text()) } catch (_) { return toast('That isn\'t a house file') }
-      const mine = MODEL.moved && {edges: H.edges, lines: H.lines || []}, v = await post('house/model', m); if (v){ kept = mine; MODEL = m; setH(v); pictures(); build(); drawEdit(); $('say').textContent = say(); toast('Your house is in. It stays on this computer.') } };
+    loadOn();
   }
   el.scrollTop = x ? 0 : top;
 }
