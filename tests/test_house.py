@@ -120,6 +120,9 @@ class BeforeTheBox(unittest.TestCase):
         L = ctl.engine.layout
         self.assertEqual((L.n, v["used"], ctl.status()["no_box"]), (N, True, True))
         self.assertEqual(len(L.zones["Peak lights"]), 2)
+        ctl.cfg.data["zones"] = []
+        ctl.build_engine()                                          # placed with a version that kept no parts
+        self.assertTrue(ctl.house_view()["used"])
         ctl.part_save("Mine", [0, 8])
         ctl.stage.api("play", {"preset": "warm-white"})
         self.assertTrue(ctl.stage.on)

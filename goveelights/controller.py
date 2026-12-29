@@ -509,7 +509,7 @@ class Controller:
                     d = self.cfg.devices[r.mac]
                     d["geometry"] = house.knots(house.flat(house.lights(self.cfg, r.mac), house.bulbs_in(r)))
                     d.pop("geometry_guess", None)
-                if got:
+                if got or not any(isinstance(z, dict) and z.get("house") for z in self.cfg.data.get("zones") or []):     # (or placed with an older version)
                     self._house_zones(L)
         with self.lock:
             old = self.engine

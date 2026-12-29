@@ -11,6 +11,7 @@ What is new in the app, newest first. **More → Updates** gets the newest versi
   lights on them. Drag a dot to move it: it stays on the house and jumps to a corner close by.
 
 ### Fixed
+* Lights placed before the last update showed as plain dots at the top of the app. It shows your 3D house now.
 * Before any lights were set up, some pages flickered at the top and wouldn't scroll, More most of all.
 * **Load your 3D house** is on the House page even before a light box is set up.
 
