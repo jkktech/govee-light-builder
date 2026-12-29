@@ -280,7 +280,9 @@ goes over the ones below; drag them to change the order. Each effect has tabs fo
 Under Where, tap the drawing or choose from the list: the whole house, or a part such as the peak lights or the garage.
 **Make your own part** lets you tap or drag along any bulbs and give them a name, and it then sits in the list with the
 others. If you rename one, the looks that use it follow. Your parts belong to the bulbs, so check them if you later add or
-delete lights in My house.
+delete lights in My house. **Edit this list** shows
+every part with a small picture, where you can rename, change or delete any of them, the ready-made ones too, and bring the
+ready-made ones back.
 
 Effects that move can run along the lights, left to right or bottom to top, and the opposite way for each.
 

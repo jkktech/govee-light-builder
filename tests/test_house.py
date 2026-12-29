@@ -292,7 +292,7 @@ class App(unittest.TestCase):
         self.assertEqual(ctl.part_save("  Left   side ", [5, 2, 2, 9]), "Left side")
         self.assertEqual((lit("Left side"), ctl.layout_info()["mine"]), ([2, 5, 9], ["Left side"]))
         for name, bulbs, old in (("left side", [1], None), (run.name, [1], None), ("All", [1], None), ("", [1], None), ("X", [], None),
-                                 ("X", [10 ** 6], None), ("X", ["1"], None), ("X", [1], run.name)):
+                                 ("X", [10 ** 6], None), ("X", ["1"], None), ("X", [1], run.name), ("X", [1], "nope")):
             with self.assertRaises(ValueError):
                 ctl.part_save(name, bulbs, old)
         ctl.house_lights(run.mac, LIGHTS)
@@ -303,6 +303,26 @@ class App(unittest.TestCase):
         self.assertEqual(lit("Door"), [3])
         ctl.part_save("", [], "Door")
         self.assertEqual(ctl.layout_info()["mine"], [])
+
+
+    def test_ready_made_parts_can_be_changed_deleted_and_brought_back(self):
+        ctl = T.Rig(self, datetime(2026, 12, 10, 19, 0).astimezone()).ctl
+        mac = ctl.engine.layout.runs[0].mac
+        lit, parts = lambda t: ctl.engine.layout.layer_indices(t), lambda: ctl.layout_info()["parts"]          # noqa: E731
+        ctl.house_lights(mac, LIGHTS)
+        ctl.house_apply()
+        before = {n: lit(n) for n in parts()}
+        ctl.part_save("Peak lights", [1, 2, 3], "Peak lights")           # changed, same name
+        ctl.part_save("Slopes", [4], "Gable slopes")                     # renamed: looks follow
+        ctl.part_save("", [], "Corners" if "Corners" in before else "Flat eaves")
+        ctl.part_save("Mine", [0])
+        now = {n: lit(n) for n in parts()}
+        self.assertEqual((now["Peak lights"], lit("Gable slopes"), len(now)), ([1, 2, 3], [4], len(before)))
+        ctl.house_apply()                                                # saving the house keeps it that way
+        self.assertEqual({n: lit(n) for n in parts()}, now)
+        ctl.parts_reset()
+        self.assertEqual({n: lit(n) for n in parts()}, {**before, "Mine": [0]})
+        self.assertFalse(ctl.layout_info()["parts_off"])
 
 
 class Celebrations(unittest.TestCase):

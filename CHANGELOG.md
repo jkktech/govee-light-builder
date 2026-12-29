@@ -9,6 +9,8 @@ What is new in the app, newest first. **More → Updates** gets the newest versi
   it, make and save your own, and set up playlists, shows and the schedule. The lights move to your box when you set it up.
 * **Mark the eaves with dots.** In My house, tap each corner and peak and the app draws the lines between them, then puts
   lights on them. Drag a dot to move it: it stays on the house and jumps to a corner close by.
+* **Change the ready-made parts of the house.** Create → Where → *Choose from the list* → *Edit this list* shows every part
+  with a small picture. Rename, change or delete any of them, add your own, or bring the ready-made ones back.
 
 ### Fixed
 * Lights placed before the last update showed as plain dots at the top of the app. It shows your 3D house now.

@@ -355,6 +355,7 @@ h2 .sp{flex:1}
 .pc .st{width:44px;height:44px}
 .pc .ed{position:absolute;left:0;top:0;width:44px;height:44px;background:#0b0e13c0;border:none;border-radius:0 0 14px 0;padding:0;display:flex;align-items:center;justify-content:center;font-size:17px;color:#fff}
 .pc .rm{position:absolute;right:0;bottom:0;width:44px;height:44px;background:none;border:none;padding:0;font-size:15px;opacity:.75}.pc .rm:hover{opacity:1}.pc:has(.rm) .nm{padding-right:42px}
+.partrow{display:grid;grid-template-columns:96px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.partrow canvas{width:96px;height:44px;background:#05070a;border-radius:8px}.partrow small{display:block;color:var(--dim)}.partrow button{min-height:44px}
 .pc .mine{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--acc);margin-right:5px}
 .plpick{display:flex;flex-direction:column;gap:6px}
 .plpick button{text-align:left;min-height:48px}
@@ -2168,9 +2169,27 @@ function whereChips(L, box){
       if (n==='all') cur = ['all']; else { cur = cur.filter(x => x!=='all'); cur = cur.includes(n) ? cur.filter(x=>x!==n) : [...cur, n]; if (!cur.length) cur = ['all'] }
       setTarget(L, cur.length===1 ? cur[0] : cur) };
     b.addEventListener('pointerenter', () => highlight(n)); box.appendChild(b) });
-  tg.filter(n => LAYOUT.mine?.includes(n)).forEach(n => { const b = h(`<button class="chip">✎ Change ${esc(n)}</button>`); b.onclick = () => groupOpen(n); box.appendChild(b) });
-  const add = h('<button class="chip">＋ Make your own part</button>'); add.onclick = () => groupOpen(); box.appendChild(add);
+  const add = h('<button class="chip">＋ Make your own part</button>'), ed = h('<button class="chip">✎ Edit this list</button>'); add.onclick = () => groupOpen(); ed.onclick = partsSheet; box.append(add, ed);
 }
+/* Every part of the house, ready-made or your own: see it, change it, delete it. */
+function partsSheet(){
+  const el = h('<div><p class="help" style="margin-top:0">These are the parts you can pick under Where. Change or delete any of them, the ready-made ones too.</p></div>');
+  const add = h('<button class="wide1 pri" style="margin-bottom:8px">＋ New part</button>'); add.onclick = () => { closeSheet(); groupOpen() }; el.appendChild(add);
+  (LAYOUT.parts || LAYOUT.mine || []).forEach(n => { const on = new Set(tgtIdx(n)), mine = LAYOUT.mine?.includes(n);
+    const row = h(`<div class="partrow"><canvas aria-hidden="true"></canvas><div><b>${esc(n)}</b><small>${plural(on.size, 'bulb')}${mine ? ' · yours' : ''}</small></div><button aria-label="Change ${esc(n)}">✎ Change</button><button class="bad" aria-label="Delete ${esc(n)}">🗑</button></div>`), [e, d] = row.querySelectorAll('button');
+    e.onclick = () => { closeSheet(); groupOpen(n) }; d.onclick = async () => { if (confirm(`Delete ${n}? Looks that use it will play somewhere else, often the whole house.`) && await partSave(n, '', [])) partsSheet() };
+    el.appendChild(row); row._draw = () => { const c = row.querySelector('canvas'); paintHouse(c, fitHouse(c, 44), 'ffc66d'.repeat(LAYOUT.pixels.length), on) } });
+  if (LAYOUT.parts_off){ const b = h('<button class="wide1" style="margin-top:12px">Bring back the ready-made parts</button>');
+    b.onclick = async () => { if (!confirm('Bring back the ready-made parts? The ones you changed go back to how they were. Parts you made yourself stay.') || !await post('parts/reset')) return; LAYOUT = await get('layout'); renderEditor(); reloadLayout(); partsSheet(); toast('The ready-made parts are back') }; el.appendChild(b) }
+  openSheet('Parts of the house', el); el.querySelectorAll('.partrow').forEach(r => r._draw());
+}
+/* Keep a part (no bulbs: delete it), here and in the look being edited. */
+async function partSave(old, name, bulbs){
+  const r = await post('part', {name, bulbs, old}); if (!r) return false;
+  LAYOUT = await get('layout');
+  draft.layers.forEach(L => { const t = tgtList(L.target); if (old && t.includes(old)){ const k = t.map(x => x === old ? (bulbs.length ? r.name : '') : x).filter(Boolean); L.target = k.length > 1 ? k : k[0] || 'all' } });
+  if (bulbs.length && !old) draft.layers[sel].target = r.name;
+  changed(true); renderEditor(); reloadLayout(); toast(bulbs.length ? `${r.name} saved. It is in the list with the other parts` : `${old} deleted`); return true }
 /* A part of your own: pick bulbs on the big picture, name it, and it joins the list. old: the one being changed. */
 let GR = null;
 function groupOpen(old){ GR = {old, name: old || '', set: new Set(old ? tgtIdx(old) : []), last: -1}; hvOpen('group') }
@@ -2190,11 +2209,7 @@ function groupPanel(box){
   $('grCancel').onclick = hvClose; $('grClear').onclick = () => { GR.set.clear(); groupSay() };
   LAYOUT.targets.filter(n => n !== GR.old).forEach(n => { const b = h(`<button class="chip">${esc(tgtName(n))}</button>`);
     b.onclick = () => { const ix = tgtIdx(n), all = ix.every(i => GR.set.has(i)); ix.forEach(i => GR.set[all ? 'delete' : 'add'](i)); groupSay() }; $('grParts').appendChild(b) });
-  const save = async bulbs => { const old = GR.old, r = await post('part', {name: GR.name, bulbs, old}); if (!r) return;
-    LAYOUT = await get('layout');
-    draft.layers.forEach(L => { const t = tgtList(L.target); if (old && t.includes(old)){ const k = t.map(x => x === old ? (bulbs.length ? r.name : '') : x).filter(Boolean); L.target = k.length > 1 ? k : k[0] || 'all' } });
-    if (bulbs.length && !old) draft.layers[sel].target = r.name;
-    hvClose(); changed(true); reloadLayout(); toast(bulbs.length ? `${r.name} saved. It is in the list with the other parts` : `${old} deleted`) };
+  const save = async bulbs => { if (await partSave(GR.old, GR.name, bulbs)) hvClose() };
   $('grSave').onclick = () => save([...GR.set]);
   if (GR.old) $('grDel').onclick = () => { if (confirm(`Delete ${GR.old}? Other looks that use it will play somewhere else, often the whole house.`)) save([]) };
   groupSay();

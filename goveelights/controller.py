@@ -2349,8 +2349,9 @@ class Controller:
         return self.house_view()
 
     def _house_zones(self, L):
-        self.cfg.data["zones"] = house.zones(self.cfg, L) + [
-            z for z in self.cfg.data.get("zones") or [] if isinstance(z, dict) and not z.get("house")]
+        kept = [z for z in self.cfg.data.get("zones") or [] if isinstance(z, dict) and not z.get("house")]
+        off = {z.get("name") for z in kept} | set(self.cfg.data.get("parts_off") or [])     # changed or deleted ready-made ones stay so
+        self.cfg.data["zones"] = [z for z in house.zones(self.cfg, L) if z["name"] not in off] + kept
         self.cfg.save()
 
     def house_apply(self) -> dict:
@@ -2381,13 +2382,15 @@ class Controller:
 
     def part_save(self, name, bulbs, old=None) -> str:
         """A part of the house made by hand: the bulbs somebody picked, under a name of their own. `old` is the
-        part being changed; bulbs [] deletes it. Kept as the box's own bulb numbers, like every zone."""
+        part being changed, ready-made or not; bulbs [] deletes it. Kept as the box's own bulb numbers, like every zone."""
         L = self.engine.layout
         name = " ".join("".join(c for c in str(name or "") if c.isprintable()).split())[:30].strip()
         with self.cfg.lock:
-            zs = [z for z in self.cfg.data.get("zones") or [] if not (isinstance(z, dict) and z.get("mine") and z.get("name") == old)]
-            if old and len(zs) == len(self.cfg.data.get("zones") or []):
-                raise ValueError("that part isn't one you made")
+            was = self.cfg.data.get("zones") or []
+            gone = [z for z in was if old and isinstance(z, dict) and z.get("name") == old]
+            zs = [z for z in was if z not in gone]
+            if old and not gone:
+                raise ValueError("there is no such part")
             if not isinstance(bulbs, list) or not all(type(i) is int and 0 <= i < L.n for i in bulbs) or not (bulbs or old):
                 raise ValueError("pick at least one bulb")
             if bulbs:
@@ -2404,9 +2407,22 @@ class Controller:
                     al[old] = name                   # looks saved with the old name follow it
                 self.cfg.data["target_aliases"] = al
             self.cfg.data["zones"] = zs
+            if any(z.get("house") for z in gone):       # saving the house again doesn't bring it back
+                self.cfg.data["parts_off"] = sorted({*(self.cfg.data.get("parts_off") or []), old})
             self.cfg.save()
         self.build_engine()
         return name
+
+    def parts_reset(self) -> None:
+        """The ready-made parts as they were: changed ones go back, deleted ones return. Parts of your own stay."""
+        with self.cfg.lock:
+            off, al = set(self.cfg.data.pop("parts_off", None) or []), self.cfg.data.get("target_aliases")
+            al = al if isinstance(al, dict) else {}
+            drop = off | {al[n] for n in off if isinstance(al.get(n), str)}         # what they were changed into
+            self.cfg.data["target_aliases"] = {k: v for k, v in al.items() if k not in off}
+            self.cfg.data["zones"] = [z for z in self.cfg.data.get("zones") or [] if not (isinstance(z, dict) and z.get("mine") and z.get("name") in drop)]
+            self._house_zones(Layout.from_config(self.cfg))
+        self.build_engine()
 
     # ------------------------------------------------- the fourth run (add a run)
     def fourth_state(self) -> dict:
@@ -3029,6 +3045,7 @@ class Controller:
         L = self.engine.layout
         return {"runs": [r.name for r in L.runs], "targets": L.target_names(), "zones": L.zones,
                 "mine": [z["name"] for z in L.zone_specs if z.get("mine") and z.get("name") in L.zones],       # made by hand
+                "parts": list(L.zones), "parts_off": bool(self.cfg.data.get("parts_off")),        # what can be changed; are ready-made ones?
                 "runs_idx": {r.name: [p.i for p in r.pixels] for r in L.runs},
                 # the bulbs the engine really lights for each target (the Peak's include the
                 # Tip that continues it), so the Create screen highlights exactly those
