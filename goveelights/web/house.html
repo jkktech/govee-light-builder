@@ -247,6 +247,9 @@ function matrix(w, h){
   const out = new Float32Array([0, 1, 2].flatMap(i => [X[i]*f/a, Y[i]*f, Z[i]*A, Z[i]]).concat([-dot(X)*f/a, -dot(Y)*f, tz*A + Bz, tz])); out.eye = [ox, oy, oz].map((v, i) => v - Z[i]*d); Object.assign(out, {X, Y, Z, d, f}); return out;
 }
 const onScreen = (p, w, h) => { const q = [0, 1, 3].map(r => mat[r]*p[0] + mat[4+r]*p[1] + mat[8+r]*p[2] + mat[12+r]); return [(q[0]/q[2]*.5+.5)*w, (.5-q[1]/q[2]*.5)*h] };
+if (VIEW) window.lightSpots = () => mat && H ? H.pixels.map(([m, j]) => { const q = H.runs.find(r => r.mac === m), l = q && q.lights[j]; return l ? onScreen(l.p, ...stage()) : null }) : null;      // where the app sees each light
+// A way across the picture as a way on the house's front: [right, up].
+if (VIEW) window.houseWay = (nx, ny) => { const m = cam.c, at = p => onScreen(p, ...stage()), o = at(m), go = d => { const q = at(m.map((v, i) => v + d[i])); return nx*(q[0]-o[0]) + ny*(q[1]-o[1]) }; return [go([1, 0, 0]), go([0, 1, 0])] };
 /* Can't p be seen? A light hangs behind its own roof edge, so the edge just above and around it counts as seeing it. */
 const hidden = p => blocked(p) && ![0, 1, 2, 3, 4, 5, 6, 7].some(k => !blocked([p[0] + Math.cos(k*.7854)*.75, p[1] + .62, p[2] + Math.sin(k*.7854)*.75], .3));
 function blocked(p, gap = 1.3){

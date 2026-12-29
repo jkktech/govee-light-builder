@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from .color import BLACK, clamp, luminance, palette as sample
-from .effects import Effect, Param, coord
+from .effects import Effect, P_axis, Param, coord
 
 FX: dict[str, Effect] = {}
 
@@ -272,6 +272,21 @@ from .color import hash01  # noqa: E402
 from .sparkle import SWELL_MAX, glint, glint_star, swell, wobble  # noqa: E402
 
 
+@fx("wave", "Sweep of light", [
+    P_axis("x"),
+    Param("speed", "number", 14, "Speed (bulbs/s)", 0.5, 80, 0.5),
+    Param("length", "number", 30, "From one wave to the next (bulbs)", 4, 200, 1),
+    Param("depth", "number", 0.85, "How dark between", 0, 1, 0.05),
+], "Waves of light cross the house, in any look and any direction.")
+def wave(frame, ctx, P, st):
+    d = st["d"] = st["d"] + P["speed"] * ctx.dt if "d" in st else P["speed"] * ctx.clock
+    px, out, w = ctx.layout.pixels, list(frame), 2 * math.pi / P["length"]
+    for i in ctx.idx:
+        k = 1.0 - P["depth"] * (0.5 - 0.5 * math.cos((coord(px[i], P["axis"])[0] - d) * w))
+        out[i] = tuple(v * k for v in frame[i])
+    return out
+
+
 @fx("glitter", "Glitter", [
     Param("density", "number", 0.6, "Glints per bulb per second", 0.01, 6, 0.01),
     Param("decay", "number", 0.2, "Flash decay (s)", 0.02, 2, 0.01),
@@ -391,6 +406,10 @@ HELP = {
     ("colorize", "offset"): "Slides which colour goes with which brightness.",
     ("pixelate", "size"): "How many bulbs share one colour.",
     ("gate", "threshold"): "Bulbs dimmer than this turn off.",
+    ("wave", "axis"): "Which way the light goes over the house.",
+    ("wave", "speed"): "How fast the light crosses the house.",
+    ("wave", "length"): "How far apart the bright waves are. Longer is calmer.",
+    ("wave", "depth"): "How dark it gets between two waves. 0 leaves the look as it is.",
     ("glitter", "density"): "How often each bulb flashes. Higher is busier.",
     ("glitter", "decay"): "How long each flash takes to fade.",
     ("glitter", "attack"): "How quickly each flash lights up.",

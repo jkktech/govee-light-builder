@@ -49,6 +49,7 @@ header{position:sticky;top:0;z-index:20;background:var(--bg)}
 .npstop.arm{background:#3b1517;border-color:var(--bad);color:#fecaca}
 #stage{position:relative;overflow:hidden}
 /* the picture says what it shows; Push to LIVE floats on it while that isn't what the house shows */
+#stage:has(#sweep) :is(#pvTag,#pvBar){display:none}#sweep{position:absolute;inset:0;z-index:5;background:#0b0e1326;touch-action:none;cursor:crosshair}#sweep canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#sweep p{position:absolute;left:10px;right:110px;top:8px;margin:0;font-weight:700;font-size:15px;color:#fff;text-shadow:0 1px 4px #000;pointer-events:none}#sweep button{position:absolute;right:10px;top:6px;min-height:44px}
 #pvTag{position:absolute;z-index:3;left:10px;top:8px;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.05em;background:#0b0e13cc;border:1px solid var(--line);color:var(--dim);pointer-events:none}
 #pvTag.pv{color:#dbe8ff;border-color:var(--blue)}#pvTag.live{color:#d9fbe5;border-color:#2f9e5a}
 #pvBar{position:absolute;z-index:3;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:8px;pointer-events:none}#pvBar[hidden]{display:none}
@@ -692,7 +693,8 @@ body.hvon{overflow:hidden}
           <button data-q="calmer">Calmer</button><button data-q="livelier">Livelier</button><button data-q="more sparkle">More sparkle</button>
           <button data-q="dimmer">Dimmer</button><button data-q="brighter">Brighter</button><button data-q="new colours">New colours</button>
         </div>
-        <button class="wide1" onclick="quickSheet()">▶ See what each one does</button>
+        <button class="wide1" style="margin-top:8px" onclick="quickSheet()">▶ See what each one does</button>
+        <button class="wide1" style="margin-top:8px" onclick="sweepDraw()">✎ Draw which way the lights go</button>
         <div class="prm"><div class="top"><span class="lbl" id="sbrL">Brightness</span><output id="sbrO"></output></div><input id="sbrR" type="range" min="0" max="1" step="0.01" aria-labelledby="sbrL"></div>
         <div class="prm"><div class="top"><span class="lbl" id="sspL">Speed</span><output id="sspO"></output></div><input id="sspR" type="range" min="0" max="3" step="0.05" aria-labelledby="sspL"><p class="help">Slows down or speeds up the whole look. All the way left freezes it.</p></div>
       </details>
@@ -1154,7 +1156,8 @@ $('stage').addEventListener('click', e => {
 if (window.ResizeObserver) new ResizeObserver(() => { if ($('s-create').classList.contains('on')) document.documentElement.style.setProperty('--hdh', document.querySelector('header').offsetHeight + 'px') }).observe(document.querySelector('header'));
 /* In Create, a tap on the preview opens the big house view. */
 cv.addEventListener('click', () => { if (!painting && draft && document.querySelector('#s-create').classList.contains('on')) hvOpen('look') });
-function openStream(){ const es = new EventSource('/api/stream'); es.onmessage = e => { draw(e.data); dispatchEvent(new CustomEvent('frame', {detail: e.data})) }; es.onerror = () => { es.close(); setTimeout(openStream, 2000) } }
+const showFrame = hex => { draw(hex); dispatchEvent(new CustomEvent('frame', {detail: hex})) };
+function openStream(){ const es = new EventSource('/api/stream'); es.onmessage = e => { if (!SW || !SW.off) showFrame(e.data) }; es.onerror = () => { es.close(); setTimeout(openStream, 2000) } }
 
 // ------------------------------------------------------------- thumbnails
 /* Draw one frame of a mini house preview into a canvas. */
@@ -1893,8 +1896,9 @@ const BLEND_WORDS = {
 };
 const blendName = m => (BLEND_WORDS[m || 'normal'] || [m])[0];
 const SHAPE_WORDS = {sine: 'Gentle wave', triangle: 'Rise and fall', saw: 'Ramp', square: 'Pulse', random: 'Flicker', step: 'Steps'};
-const AXIS_WORDS = {strip: 'along the lights', 'strip-': 'along, backwards', run: 'each run', 'run-': 'each run, backwards', x: 'left → right', 'x-': 'right → left', y: 'bottom → top', 'y-': 'top → bottom'};
-const axisFlip = a => a.endsWith('-') ? a.slice(0, -1) : a + '-';
+const AXIS_WORDS = {swirl: 'every way', strip: 'along the lights', 'strip-': 'along, backwards', run: 'each run', 'run-': 'each run, backwards', x: 'left → right', 'x-': 'right → left', y: 'bottom → top', 'y-': 'top → bottom'};
+const isDrawn = a => /^angle:/.test(a), arrowOf = a => '→↗↑↖←↙↓↘'[Math.round((((+a.slice(6) % 360) + 360) % 360)/45) % 8];
+const axisFlip = a => isDrawn(a) ? 'angle:' + ((+a.slice(6) + 540) % 360) : a.endsWith('-') ? a.slice(0, -1) : a + '-';
 // looks made to go over another one (their dark parts are meant to show what's under them)
 const OVERLAYS = new Set(['glitter', 'twinkle', 'sparkle', 'comet', 'fizz', 'fireflies', 'sequins', 'snowfall', 'rain', 'lightning', 'shimmer', 'paint', 'scanner', 'bursts']);
 const SPARKLY = new Set(['glitter', 'twinkle', 'sparkle', 'sequins', 'fizz', 'fireflies', 'shimmer']);
@@ -2408,6 +2412,7 @@ function paramRow(obj, p, owner){
     const back = p.options.includes('x-') && obj.params.speed < 0, now = back ? axisFlip(val(obj,p)) : val(obj,p);      // a negative speed runs the other way: show the way it really goes
     p.options.forEach(o => { const on = o===now, b = h(`<button class="chip ${on?'on':''}" aria-pressed="${on}">${esc(words[o] || o)}</button>`);
       b.onclick = () => { if (back && obj.params.speed < 0) obj.params.speed *= -1; set(o); if (back) return renderEditor(); tg.querySelectorAll('.chip').forEach(x => { x.classList.toggle('on', x===b); x.setAttribute('aria-pressed', x===b) }) }; tg.appendChild(b) });
+    if (p.options.includes('x-')){ const drawn = isDrawn(now), b = h(`<button class="chip ${drawn?'on':''}" aria-pressed="${drawn}">${drawn ? arrowOf(now) + ' the way you drew it' : '✎ Draw it on the house'}</button>`); b.onclick = () => sweepDraw(obj); tg.appendChild(b) }
     el.appendChild(tg);
   } else if (p.kind === 'bool'){
     const lb = h('<label class="top hck"></label>'); while (top.firstChild) lb.appendChild(top.firstChild); top.replaceWith(lb);
@@ -2415,6 +2420,45 @@ function paramRow(obj, p, owner){
   }
   return el;
 }
+/* Draw which way the lights go: a line over the house, then drag it. Every light changes as the line reaches it, by
+   where it is on the house and not by the string it is on. one: only this effect; else all of them that travel. */
+let SW = null;
+function sweepDraw(one){
+  if (!draft || SW) return;
+  const st = $('stage'), W = st.clientWidth, H = st.clientHeight, dpr = devicePixelRatio || 1, spots = houseSpots();
+  if (!spots) return toast('Put some lights on the house first');
+  const el = h('<div id="sweep"><canvas></canvas><p aria-live="polite"></p><button>Cancel</button></div>'), c = el.querySelector('canvas'), g = c.getContext('2d'), say = t => { el.querySelector('p').textContent = t };
+  c.width = W*dpr; c.height = H*dpr; g.scale(dpr, dpr); st.appendChild(el); st.scrollIntoView({block: 'nearest'});
+  SW = {off: false}; let a = null, b = null, from = null, by = 0, id = null;
+  const end = () => { SW = null; el.remove(); showFrame(lastHex) }, at = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] };
+  const nrm = () => { const x = b[1]-a[1], y = a[0]-b[0], l = Math.hypot(x, y) || 1; return [x/l, y/l] };
+  const paint = () => { g.clearRect(0, 0, W, H); if (!a || !b) return; const [nx, ny] = nrm(), s = (p, q, w, col) => { g.lineWidth = w; g.strokeStyle = col; g.lineCap = 'round'; g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke() };
+    const P = [a[0]+nx*by, a[1]+ny*by], Q = [b[0]+nx*by, b[1]+ny*by], far = from ? 2000 : 0, ux = ny*-1*far, uy = nx*far;
+    if (from) s([P[0]-ux, P[1]-uy], [Q[0]+ux, Q[1]+uy], 2, '#ff8a3d88'); s(P, Q, 5, '#ff8a3d');
+    const m = [(P[0]+Q[0])/2, (P[1]+Q[1])/2]; for (const d of from ? [Math.sign(by) || 1] : SW.ready ? [1, -1] : []){ const t = [m[0]+nx*34*d, m[1]+ny*34*d]; s(m, t, 4, '#fff'); s(t, [t[0]-(nx*d-ny*.7)*11, t[1]-(ny*d+nx*.7)*11], 4, '#fff'); s(t, [t[0]-(nx*d+ny*.7)*11, t[1]-(ny*d-nx*.7)*11], 4, '#fff') } };
+  /* What the line has passed so far lights up. */
+  const passed = () => { const [nx, ny] = nrm(), d = Math.sign(by) || 1; showFrame(spots.map(p => { if (!p) return '000000'; const s = ((p[0]-a[0])*nx + (p[1]-a[1])*ny)*d; return s <= Math.abs(by) ? 'ff8a3d' : '1c2430' }).join('')) };
+  say('Draw a line across the house'); el.querySelector('button').onclick = end;
+  c.onpointerdown = e => { if (id != null) return; id = e.pointerId; c.setPointerCapture(id); if (SW.ready){ from = at(e); by = 0 } else a = b = at(e) };
+  c.onpointermove = e => { if (e.pointerId !== id) return; const p = at(e); if (from){ const [nx, ny] = nrm(); by = (p[0]-from[0])*nx + (p[1]-from[1])*ny; SW.off = true; passed() } else b = p; paint() };
+  c.onpointercancel = () => { id = null; if (from){ from = null; by = 0; SW.off = false } else a = b = null; paint() };
+  c.onpointerup = e => { if (e.pointerId !== id) return; id = null;
+    if (!from){ if (Math.hypot(b[0]-a[0], b[1]-a[1]) < 30){ a = b = null; return paint() } SW.ready = true; say('Now drag the line the way the lights should go'); return paint() }
+    if (Math.abs(by) < 15){ from = null; by = 0; SW.off = false; return paint() }
+    const n = nrm().map(v => v*Math.sign(by)), deg = houseAngle(n); end(); sweepSet(deg, one) } }
+/* Where each light is in the picture at the top: the 3D house, or the dots. */
+function houseSpots(){ if (!LAYOUT || !LAYOUT.pixels.length) return null; const f = $('h3'); let q = null;
+  if (document.querySelector('header').classList.contains('h3')) try { q = f.contentWindow.lightSpots() } catch (_) {} else if (geo) q = geo.pts;
+  return q && q.length === LAYOUT.pixels.length && q.filter(Boolean).length > 1 ? q : null }
+/* A way in the picture as degrees on the front of the house (0: right, 90: up). The picture is turned; the dots are stretched. */
+function houseAngle([nx, ny]){ const v = document.querySelector('header').classList.contains('h3') ? $('h3').contentWindow.houseWay(nx, ny) : [nx, -ny*2.2];
+  return (Math.round(Math.atan2(v[1], v[0])*180/Math.PI) + 360) % 360 }
+function sweepSet(deg, one){
+  const goes = L => EFX[L.effect]?.params.some(p => p.name === 'axis' && p.options.includes('x-')), way = 'angle:' + deg, waves = draft.layers.flatMap(L => (L.fx || []).filter(u => u.type === 'wave'));
+  const to = one ? [one] : [...draft.layers.filter(goes), ...waves], wave = !to.length;
+  to.forEach(L => { L.params ||= {}; L.params.axis = way; if (L.params.speed < 0) L.params.speed *= -1 });
+  if (wave) draft.layers.forEach(L => { if (L.blend !== 'mask') (L.fx ||= []).push({type: 'wave', params: {axis: way}, mod: {}, enabled: true}) });      // nothing in it travels: light does
+  changed(true); renderEditor(); toast(wave ? `Light sweeps ${arrowOf(way)} over the whole house now. It is under Extras, to change or take out` : `The lights go ${arrowOf(way)} now, across the whole house`, 3500) }
 const BEATS = [0.25, 0.5, 1, 2, 4, 8, 16, 32];
 function modSheet(obj, p){
   // opens Off: just looking changes nothing; the modulation is made on its first real change

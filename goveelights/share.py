@@ -23,7 +23,7 @@ from urllib.parse import urlencode
 
 from . import modulation
 from .controller import slug
-from .effects import EFFECTS
+from .effects import EFFECTS, way_ok
 from .fx import FX
 from .house import ZONES
 from .layout import ROLES, role_of
@@ -105,7 +105,7 @@ def _params(fx, params) -> dict:
         v = (params or {}).get(p.name)
         num = isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
         if (p.kind in ("number", "int") and num or p.kind == "bool" and isinstance(v, bool)
-                or p.kind == "choice" and v in (p.options or []) or p.kind == "color" and _color(v)
+                or p.kind == "choice" and way_ok(p, v) or p.kind == "color" and _color(v)
                 or p.kind == "colors" and isinstance(v, list) and 0 < len(v) <= 16 and all(map(_color, v))
                 or p.kind == "text" and isinstance(v, str) and re.fullmatch(r"\d\d:\d\d", v)):       # a time; nothing you typed
             out[p.name] = v

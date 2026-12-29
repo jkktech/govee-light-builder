@@ -17,7 +17,9 @@ and each of them the other way round with a minus after it ("x-" is right to lef
 """
 from __future__ import annotations
 
+import functools
 import math
+import re
 import threading
 from dataclasses import dataclass, field
 from typing import Any, Callable
@@ -149,7 +151,7 @@ class Effect:
                     v = float(v)
                 elif prm.kind == "bool":
                     v = bool(v)
-                elif prm.kind == "choice" and v not in (prm.options or []):
+                elif prm.kind == "choice" and not way_ok(prm, v):
                     v = prm.default
                 elif prm.kind == "text":          # free text: always a plain, bounded string
                     v = ("" if v is None else str(v))[:200]
@@ -199,6 +201,18 @@ def frame_effect(name: str, label: str, params: list[Param], description: str = 
 
 # ------------------------------------------------------------ helpers
 AXES = ["strip", "strip-", "run", "run-", "x", "x-", "y", "y-"]
+DRAWN = re.compile(r"angle:-?\d{1,3}$")        # or any way you draw it: degrees, 0 = right, 90 = up
+
+
+def way_ok(prm, v) -> bool:
+    """A setting's choice: one of its options, or for a direction also one that was drawn."""
+    return v in (prm.options or []) or "x-" in (prm.options or []) and isinstance(v, str) and bool(DRAWN.match(v))
+
+
+@functools.lru_cache(maxsize=256)
+def _drawn(axis: str) -> tuple[float, float]:
+    a = math.radians(int(axis[6:]))
+    return math.cos(a), math.sin(a)
 
 
 def coord(p: Pixel, axis: str) -> tuple[float, float]:
@@ -208,6 +222,10 @@ def coord(p: Pixel, axis: str) -> tuple[float, float]:
         return span - 1.0 - s, span
     if axis == "run":
         return float(p.ri), float(p.rn)
+    if axis[0] == "a":                          # a line sweeping over the house: by where a light is, whatever string it is on
+        c, s = _drawn(axis)
+        return (p.sx * c + p.sy * s - min(0.0, c * p.spanx) - min(0.0, s * p.spany),
+                abs(c) * p.spanx + abs(s) * p.spany + 1.0)
     if axis == "x":
         return p.sx, p.spanx + 1.0
     if axis == "y":
@@ -625,9 +643,16 @@ def sweep(t, p, P):
     P_speed(3, -20, 20, "Flow"),
     Param("contrast", "number", 0.5, "Dark seams", 0, 1, 0.05,
           help="0 = colour everywhere; higher draws dark seams between the blobs so each stands out"),
+    Param("axis", "choice", "swirl", "Direction", options=["swirl", *AXES[4:]],
+          help="swirl: blobs that go every way; the others: bands of colour that cross the house that way"),
 ], "Swirling colour blobs across the whole house.")
 def plasma(t, p, P):
     sc = P["scale"]
+    if P["axis"] != "swirl":                                 # bands: every light on the same line has the same colour
+        s = (coord(p, P["axis"])[0] - travel(t, P)) / sc
+        v = 1.6 * math.sin(s) + 1.2 * math.sin(s * 0.43 + 1.7) + 0.8 * math.sin(s * 1.9 + t * 0.05)
+        c, k = palette(P["colors"], v / 6 + s * 0.12 + 0.5 + t / 240.0), P["contrast"]
+        return scale(c, 1 - k * (0.5 + 0.5 * math.cos(v * 2.4)) ** 4) if k > 0 else c
     x, y, tr = p.sx / sc, p.sy / sc, travel(t, P) * 0.1     # true proportions: round blobs
     z = street.depth(p) * street.DEPTH / sc                  # the Accent sits a little behind
     v = (math.sin(x + tr) + math.sin(y * 1.3 - tr * 0.7 + z) + math.sin((x + y) * 0.7 + tr * 0.5)

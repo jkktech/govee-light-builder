@@ -9,6 +9,10 @@ What is new in the app, newest first. **More → Updates** gets the newest versi
   it, make and save your own, and set up playlists, shows and the schedule. The lights move to your box when you set it up.
 * **Mark the eaves with dots.** In My house, tap each corner and peak and the app draws the lines between them, then puts
   lights on them. Drag a dot to move it: it stays on the house and jumps to a corner close by.
+* **Draw which way the lights go.** Create → Quick changes → *Draw which way the lights go*. Draw a line over the house and
+  drag it: every light changes as the line reaches it, whichever string or peak it is on. Any angle works, in every look.
+  A look with nothing that travels gets a sweep of light that way, in its own colours. One effect can have its own way too:
+  Adjust → Direction → *Draw it on the house*. Plasma has directions now.
 * **Change the ready-made parts of the house.** Create → Where → *Choose from the list* → *Edit this list* shows every part
   with a small picture. Rename, change or delete any of them, add your own, or bring the ready-made ones back.
 

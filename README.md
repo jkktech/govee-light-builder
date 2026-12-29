@@ -286,6 +286,10 @@ ready-made ones back.
 
 Effects that move can run along the lights, left to right or bottom to top, and the opposite way for each.
 
+To send a look across the house at any angle, press **Draw which way the lights go** under Quick changes. Draw a line over
+the house, then drag it the way the lights should move. Lights change when the line reaches them, so two peaks side by side
+act as one picture and not as separate strings. In a look where nothing travels, a sweep of light goes that way instead.
+
 Quick changes such as *Calmer*, *Livelier* and *More sparkle* change the whole look at once. **See what each one does**
 plays each of them next to yours. Below them are sliders for the brightness and the speed of the whole look.
 
